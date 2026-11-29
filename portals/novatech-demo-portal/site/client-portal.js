@@ -35,6 +35,8 @@
     const frame = $("filePreviewFrame");
     const body = frame.closest(".preview-dialog-body") || frame.parentElement;
     const pct = (previewZoom * 100) + "%";
+    // Images : on redimensionne l'image elle-même (réduire le cadre ne ferait que la rogner).
+    $("filePreviewImage").style.width = pct;
     if (previewZoom === 1) {
       // Position absolue : remplit exactement la zone
       body.classList.remove("zoomed");
@@ -81,6 +83,10 @@
     previewZoom = 1;
     applyPreviewZoom();
     frame.src = "about:blank";
+    const image = $("filePreviewImage");
+    image.removeAttribute("src");
+    image.hidden = true;
+    frame.hidden = false;
     if (activePreviewUrl) URL.revokeObjectURL(activePreviewUrl);
     activePreviewUrl = "";
     if (typeof dialog.showModal === "function" && !dialog.open) dialog.showModal();
@@ -98,7 +104,12 @@
       if (!blob.size) throw new Error("Le fichier récupéré est vide.");
       const safeType = /^(image\/(png|jpe?g|gif|webp|avif)|application\/pdf|audio\/[\w.+-]+|video\/[\w.+-]+)$/i.test(blob.type);
       activePreviewUrl = URL.createObjectURL(safeType ? blob : new Blob([blob], { type: "text/plain;charset=utf-8" }));
-      frame.src = activePreviewUrl;
+      if (safeType && blob.type.startsWith("image/")) {
+        image.alt = previewName;
+        image.src = activePreviewUrl;
+        image.hidden = false;
+        frame.hidden = true;
+      } else frame.src = activePreviewUrl;
     } catch (error) {
       dialog.close?.();
       showMessage("pageMessage", "Aperçu impossible : " + error.message, true);
