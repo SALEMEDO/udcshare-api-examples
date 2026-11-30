@@ -3,6 +3,7 @@ const multer = require("multer");
 const crypto = require("node:crypto");
 const dns = require("node:dns").promises;
 const net = require("node:net");
+const { verifyIdToken } = require("./oauth-oidc");
 
 const app = express();
 app.disable("x-powered-by");
@@ -68,6 +69,7 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "128kb" }));
 
 const windows = new Map();
+const oauthRefreshInFlight = new Map();
 function limit(maximum, windowMs) {
   return (req, res, next) => {
     const key = req.ip || "unknown";
@@ -225,13 +227,16 @@ function decryptValue(ciphertext, iv, tag) {
 }
 function sha256Hex(value) { return crypto.createHash("sha256").update(String(value)).digest("hex"); }
 function oauthRedirectUri(req) {
-  return String(process.env.NOVATECH_OAUTH_REDIRECT_URI || (req.protocol + "://" + req.get("host") + "/api/oauth-demo/callback")).replace(/\\/+$/, "");
+  return String(process.env.NOVATECH_OAUTH_REDIRECT_URI || (req.protocol + "://" + req.get("host") + "/api/oauth-demo/callback")).replace(/\/+$/, "");
 }
-function oauthIssuer() { return String(process.env.UDCSHARE_OIDC_ISSUER || "https://udcshare.com").replace(/\\/+$/, ""); }
+function oauthIssuer() {
+  return String(process.env.UDCSHARE_OIDC_ISSUER || "https://udcshare.com").replace(/\/+$/, "");
+}
 function oauthCookieName(slug) { return slug === "oauth-api" ? "novatech_oauth_api" : "novatech_oauth_only"; }
 function oauthCookie(res, name, value, maxAge) {
+  const seconds = Math.max(0, Math.floor(Number(maxAge) || 0));
   res.append("Set-Cookie", name + "=" + encodeURIComponent(value || "") + "; Path=/api/oauth-demo; HttpOnly; " +
-    (COOKIE_SECURE ? "Secure; " : "") + "SameSite=None; Max-Age=" + maxAge);
+    (COOKIE_SECURE ? "Secure; " : "") + "SameSite=None; Max-Age=" + seconds);
 }
 function oauthScopes(slug) {
   return slug === "oauth-api"
@@ -243,14 +248,153 @@ async function oauthConnection(req, slug) {
   const rows = await db(req, "userdemo_oauth_connections?demo_slug=eq." + encodeURIComponent(slug) + "&select=*&limit=1");
   return rows?.[0] || null;
 }
-async function oauthSession(req, slug) {
+
+let oauthJwksCache = null;
+let oauthJwksCacheUntil = 0;
+async function fetchOAuthJwks(force = false) {
+  if (!force && oauthJwksCache && Date.now() < oauthJwksCacheUntil) return oauthJwksCache;
+  const response = await fetch(oauthIssuer() + "/oauth/jwks", {
+    cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) throw Object.assign(new Error("Impossible de charger les clés publiques OIDC UDCShare."), { code: "OIDC_JWKS_UNAVAILABLE", status: 502 });
+  const data = await response.json().catch(() => null);
+  if (!data || !Array.isArray(data.keys) || !data.keys.length) {
+    throw Object.assign(new Error("Le document JWKS UDCShare est invalide."), { code: "OIDC_JWKS_INVALID", status: 502 });
+  }
+  oauthJwksCache = data;
+  oauthJwksCacheUntil = Date.now() + 5 * 60 * 1000;
+  return data;
+}
+async function verifyOAuthIdToken(token, clientId, nonce) {
+  let jwks = await fetchOAuthJwks();
+  try {
+    return verifyIdToken(token, { clientId, issuer: oauthIssuer(), jwks, nonce });
+  } catch (error) {
+    if (error.code !== "ID_TOKEN_SIGNING_KEY_NOT_FOUND") throw error;
+    jwks = await fetchOAuthJwks(true);
+    return verifyIdToken(token, { clientId, issuer: oauthIssuer(), jwks, nonce });
+  }
+}
+async function oauthSessionRecord(req, slug) {
   const token = parseCookies(req.headers.cookie || "")[oauthCookieName(slug)] || "";
   if (!token) return null;
   const rows = await db(req, "userdemo_oauth_tokens?session_token_hash=eq." + sha256Hex(token) +
     "&demo_slug=eq." + encodeURIComponent(slug) + "&select=*&limit=1");
   const row = rows?.[0];
-  if (!row || row.revoked_at || Date.parse(row.access_expires_at) <= Date.now()) return null;
-  return row;
+  return !row || row.revoked_at ? null : row;
+}
+async function refreshOAuthSession(req, slug, row) {
+  const inflight = oauthRefreshInFlight.get(row.id);
+  if (inflight) return inflight;
+
+  const refreshPromise = (async () => {
+    if (!row.refresh_token_ciphertext || !row.refresh_token_iv || !row.refresh_token_tag ||
+        !Number.isFinite(Date.parse(row.refresh_expires_at)) || Date.parse(row.refresh_expires_at) <= Date.now()) {
+      return null;
+    }
+    const connectionRows = await db(req, "userdemo_oauth_connections?id=eq." + encodeURIComponent(row.connection_id) + "&select=*&limit=1");
+    const connection = connectionRows?.[0];
+    if (!connection || connection.userdemo_id !== req.user.id || connection.demo_slug !== slug || !connection.is_active) return null;
+
+    const refreshToken = decryptValue(row.refresh_token_ciphertext, row.refresh_token_iv, row.refresh_token_tag);
+    const clientSecret = decryptValue(connection.oauth_client_secret_ciphertext, connection.oauth_client_secret_iv, connection.oauth_client_secret_tag);
+    const response = await fetch(oauthIssuer() + "/oauth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        client_id: connection.client_id,
+        client_secret: clientSecret,
+        refresh_token: refreshToken
+      }),
+      cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(15000)
+    });
+    const tokenData = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      // Another request/instance may already have rotated this one-time refresh token.
+      const latestRows = await db(req, "userdemo_oauth_tokens?id=eq." + encodeURIComponent(row.id) + "&select=*&limit=1");
+      const latest = latestRows?.[0];
+      if (latest && latest.refresh_token_hash !== row.refresh_token_hash &&
+          Date.parse(latest.access_expires_at) > Date.now() + 5000 && !latest.revoked_at) return latest;
+      if (response.status === 400 && tokenData.error === "invalid_grant") return null;
+      throw Object.assign(new Error(tokenData.error_description || tokenData.error || "Le renouvellement OAuth a échoué."), { code: "OAUTH_REFRESH_FAILED", status: 502 });
+    }
+    if (!tokenData.access_token || !tokenData.refresh_token || !tokenData.id_token) {
+      throw Object.assign(new Error("UDCShare n'a pas retourné le nouvel ensemble de jetons attendu."), { code: "OAUTH_REFRESH_RESPONSE_INVALID", status: 502 });
+    }
+
+    const claims = await verifyOAuthIdToken(tokenData.id_token, connection.client_id);
+    if (claims.sub !== row.identity?.sub) {
+      throw Object.assign(new Error("Le sujet OIDC a changé pendant le renouvellement."), { code: "OAUTH_SUBJECT_MISMATCH", status: 401 });
+    }
+    const userInfoResponse = await fetch(oauthIssuer() + "/oauth/userinfo", {
+      headers: { Authorization: "Bearer " + tokenData.access_token },
+      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000)
+    });
+    const identity = await userInfoResponse.json().catch(() => ({}));
+    if (!userInfoResponse.ok || !identity.sub || identity.sub !== claims.sub) {
+      throw Object.assign(new Error("L'identité UserInfo ne correspond pas à l'ID Token renouvelé."), { code: "OAUTH_USERINFO_SUB_MISMATCH", status: 401 });
+    }
+
+    const scopes = typeof tokenData.scope === "string"
+      ? tokenData.scope.split(/\s+/).filter(Boolean)
+      : row.scopes;
+    if (!Array.isArray(scopes) || !scopes.includes("openid") || scopes.some(scope => !row.scopes.includes(scope))) {
+      throw Object.assign(new Error("Les scopes retournés au renouvellement sont incohérents."), { code: "OAUTH_REFRESH_SCOPE_INVALID", status: 401 });
+    }
+    const accessSeconds = Math.max(60, Math.min(86400, Number(tokenData.expires_in) || 3600));
+    const refreshSeconds = Math.max(60, Math.min(30 * 24 * 60 * 60, Number(tokenData.refresh_expires_in) || 2592000));
+    const access = encryptValue(tokenData.access_token);
+    const refresh = encryptValue(tokenData.refresh_token);
+    const nextRefreshHash = sha256Hex(tokenData.refresh_token);
+    const patch = await db(req,
+      "userdemo_oauth_tokens?id=eq." + encodeURIComponent(row.id) +
+      "&refresh_token_hash=eq." + encodeURIComponent(row.refresh_token_hash),
+      {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          access_token_hash: sha256Hex(tokenData.access_token),
+          refresh_token_hash: nextRefreshHash,
+          access_token_ciphertext: access.ciphertext,
+          access_token_iv: access.iv,
+          access_token_tag: access.tag,
+          refresh_token_ciphertext: refresh.ciphertext,
+          refresh_token_iv: refresh.iv,
+          refresh_token_tag: refresh.tag,
+          scopes,
+          identity,
+          access_expires_at: new Date(Date.now() + accessSeconds * 1000).toISOString(),
+          refresh_expires_at: new Date(Date.now() + refreshSeconds * 1000).toISOString(),
+          updated_at: new Date().toISOString()
+        })
+      });
+    if (patch?.[0]) return patch[0];
+
+    const latestRows = await db(req, "userdemo_oauth_tokens?id=eq." + encodeURIComponent(row.id) + "&select=*&limit=1");
+    const latest = latestRows?.[0];
+    if (latest && latest.refresh_token_hash !== row.refresh_token_hash &&
+        Date.parse(latest.access_expires_at) > Date.now() && !latest.revoked_at) return latest;
+    throw Object.assign(new Error("Le refresh token a été renouvelé mais la nouvelle session n'a pas pu être enregistrée."), { code: "OAUTH_REFRESH_PERSIST_FAILED", status: 502 });
+  })();
+
+  oauthRefreshInFlight.set(row.id, refreshPromise);
+  try {
+    return await refreshPromise;
+  } finally {
+    oauthRefreshInFlight.delete(row.id);
+  }
+}
+async function oauthSession(req, slug) {
+  let row = await oauthSessionRecord(req, slug);
+  if (!row) return null;
+  const expiry = Date.parse(row.access_expires_at);
+  if (!Number.isFinite(expiry)) return null;
+  if (expiry - Date.now() <= 60 * 1000) {
+    row = await refreshOAuthSession(req, slug, row);
+    if (!row) return null;
+  }
+  return Date.parse(row.access_expires_at) > Date.now() ? row : null;
 }
 
 async function db(req, path, options = {}) {
@@ -840,7 +984,7 @@ app.post("/api/oauth-demo/connections/:slug", requireUser, limit(8, 60 * 60 * 10
       return jsonError(res, 400, "API_CREDENTIALS_REQUIRED", "La démo 4 nécessite aussi votre clé API et le api_client_id de la ressource.");
     }
     let apiBaseUrl;
-    try { apiBaseUrl = await validateApiBase(req.body?.api_base_url || "https://udcshare.com/api/v1"); }
+    try { apiBaseUrl = await validateApiBase(req.body?.api_base_url || "https://api.udcshare.com/v1"); }
     catch (error) { return jsonError(res, 400, "API_BASE_URL_INVALID", error.message); }
     const encryptedApiKey = encryptSecret(apiKey);
     Object.assign(payload, {
@@ -900,25 +1044,38 @@ app.get("/api/oauth-demo/:slug/authorize", requireUser, limit(20, 15 * 60 * 1000
 });
 
 app.get("/api/oauth-demo/callback", requireUser, limit(30, 15 * 60 * 1000), async (req, res) => {
-  const code = String(req.query?.code || "");
   const state = String(req.query?.state || "");
-  if (req.query?.error) return res.redirect(302, ALLOWED_ORIGIN + "/oauth-login.html?oauth_error=" + encodeURIComponent(String(req.query.error).slice(0, 80)));
-  if (!code || !state || code.length > 2048 || state.length > 256) return jsonError(res, 400, "OAUTH_CALLBACK_INVALID", "Retour OAuth incomplet.");
+  if (!state || state.length > 256) return jsonError(res, 400, "OAUTH_CALLBACK_INVALID", "Retour OAuth sans state valide.");
   try {
     const states = await db(req, "userdemo_oauth_states?state_hash=eq." + sha256Hex(state) +
       "&userdemo_id=eq." + encodeURIComponent(req.user.id) + "&select=*&limit=1");
     const pending = states?.[0];
-    if (!pending || Date.parse(pending.expires_at) <= Date.now()) return jsonError(res, 400, "OAUTH_STATE_EXPIRED", "La session de connexion a expiré. Recommencez.");
-    await db(req, "userdemo_oauth_states?state_hash=eq." + sha256Hex(state), { method: "DELETE", headers: { Prefer: "return=minimal" } });
+    if (!pending || Date.parse(pending.expires_at) <= Date.now()) {
+      return jsonError(res, 400, "OAUTH_STATE_EXPIRED", "La session de connexion a expiré. Recommencez.");
+    }
+    // Consume state before processing either success or provider-side denial.
+    await db(req, "userdemo_oauth_states?state_hash=eq." + sha256Hex(state), {
+      method: "DELETE", headers: { Prefer: "return=minimal" }
+    });
+    const page = pending.demo_slug === "oauth-api" ? "/oauth-files.html" : "/oauth-login.html";
+    if (req.query?.error) {
+      const errorCode = String(req.query.error).slice(0, 80);
+      return res.redirect(302, ALLOWED_ORIGIN + page + "?oauth_error=" + encodeURIComponent(errorCode));
+    }
+
+    const code = String(req.query?.code || "");
+    if (!code || code.length > 2048) return jsonError(res, 400, "OAUTH_CALLBACK_INVALID", "Retour OAuth sans code valide.");
     const rows = await db(req, "userdemo_oauth_connections?id=eq." + encodeURIComponent(pending.connection_id) + "&select=*&limit=1");
     const connection = rows?.[0];
-    if (!connection || connection.demo_slug !== pending.demo_slug || connection.userdemo_id !== req.user.id) {
+    if (!connection || connection.demo_slug !== pending.demo_slug || connection.userdemo_id !== req.user.id || !connection.is_active) {
       return jsonError(res, 400, "OAUTH_CLIENT_MISMATCH", "Le client OAuth ne correspond pas à cette démonstration.");
     }
+
     const clientSecret = decryptValue(connection.oauth_client_secret_ciphertext, connection.oauth_client_secret_iv, connection.oauth_client_secret_tag);
     const verifier = decryptValue(pending.verifier_ciphertext, pending.verifier_iv, pending.verifier_tag);
     const tokenResponse = await fetch(oauthIssuer() + "/oauth/token", {
-      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         grant_type: "authorization_code", client_id: connection.client_id,
         client_secret: clientSecret, code, redirect_uri: pending.redirect_uri, code_verifier: verifier
@@ -926,21 +1083,41 @@ app.get("/api/oauth-demo/callback", requireUser, limit(30, 15 * 60 * 1000), asyn
       cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(15000)
     });
     const tokenData = await tokenResponse.json().catch(() => ({}));
-    if (!tokenResponse.ok || !tokenData.access_token) return jsonError(res, 401, "OAUTH_CODE_EXCHANGE_FAILED", tokenData.error_description || tokenData.error || "Échange du code OAuth refusé.");
+    if (!tokenResponse.ok || !tokenData.access_token || !tokenData.id_token || !tokenData.refresh_token) {
+      return jsonError(res, 401, "OAUTH_CODE_EXCHANGE_FAILED", tokenData.error_description || tokenData.error || "Échange du code OAuth incomplet ou refusé.");
+    }
+
+    const claims = await verifyOAuthIdToken(tokenData.id_token, connection.client_id);
+    if (!claims.nonce || sha256Hex(claims.nonce) !== pending.nonce_hash) {
+      return jsonError(res, 401, "OAUTH_NONCE_INVALID", "Le nonce de l'ID Token ne correspond pas à la demande de connexion.");
+    }
+
     const userInfoResponse = await fetch(oauthIssuer() + "/oauth/userinfo", {
-      headers: { Authorization: "Bearer " + tokenData.access_token }, cache: "no-store",
-      signal: AbortSignal.timeout(15000)
+      headers: { Authorization: "Bearer " + tokenData.access_token },
+      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000)
     });
     const identity = await userInfoResponse.json().catch(() => ({}));
-    if (!userInfoResponse.ok || !identity.sub) return jsonError(res, 401, "OAUTH_USERINFO_FAILED", "Impossible de vérifier l'identité UDCShare.");
+    if (!userInfoResponse.ok || !identity.sub || identity.sub !== claims.sub) {
+      return jsonError(res, 401, "OAUTH_USERINFO_SUB_MISMATCH", "Le sujet UserInfo ne correspond pas à l'ID Token vérifié.");
+    }
+
+    const grantedScopes = typeof tokenData.scope === "string"
+      ? tokenData.scope.split(/\s+/).filter(Boolean)
+      : connection.scopes;
+    if (!grantedScopes.includes("openid") || grantedScopes.some(scope => !connection.scopes.includes(scope))) {
+      return jsonError(res, 401, "OAUTH_SCOPES_INVALID", "Les scopes accordés ne correspondent pas à la configuration OAuth.");
+    }
+
     const sessionToken = crypto.randomBytes(40).toString("base64url");
     const access = encryptValue(tokenData.access_token);
-    const refresh = tokenData.refresh_token ? encryptValue(tokenData.refresh_token) : null;
+    const refresh = encryptValue(tokenData.refresh_token);
     const accessHash = sha256Hex(tokenData.access_token);
-    const refreshHash = tokenData.refresh_token ? sha256Hex(tokenData.refresh_token) : null;
-    const accessExpiresAt = new Date(Date.now() + Math.max(60, Number(tokenData.expires_in || 3600)) * 1000);
-    const refreshExpiresAt = tokenData.refresh_token
-      ? new Date(Date.now() + Math.max(60, Number(tokenData.refresh_expires_in || 2592000)) * 1000) : null;
+    const refreshHash = sha256Hex(tokenData.refresh_token);
+    const accessSeconds = Math.max(60, Math.min(86400, Number(tokenData.expires_in) || 3600));
+    const refreshSeconds = Math.max(60, Math.min(30 * 24 * 60 * 60, Number(tokenData.refresh_expires_in) || 2592000));
+    const accessExpiresAt = new Date(Date.now() + accessSeconds * 1000);
+    const refreshExpiresAt = new Date(Date.now() + refreshSeconds * 1000);
+
     await db(req, "userdemo_oauth_tokens", {
       method: "POST", headers: { Prefer: "return=minimal" },
       body: JSON.stringify({
@@ -948,18 +1125,18 @@ app.get("/api/oauth-demo/callback", requireUser, limit(30, 15 * 60 * 1000), asyn
         session_token_hash: sha256Hex(sessionToken), access_token_hash: accessHash,
         refresh_token_hash: refreshHash, access_token_ciphertext: access.ciphertext,
         access_token_iv: access.iv, access_token_tag: access.tag,
-        refresh_token_ciphertext: refresh?.ciphertext || null, refresh_token_iv: refresh?.iv || null,
-        refresh_token_tag: refresh?.tag || null, scopes: connection.scopes,
+        refresh_token_ciphertext: refresh.ciphertext, refresh_token_iv: refresh.iv,
+        refresh_token_tag: refresh.tag, scopes: grantedScopes,
         identity, access_expires_at: accessExpiresAt.toISOString(),
-        refresh_expires_at: refreshExpiresAt?.toISOString() || null
+        refresh_expires_at: refreshExpiresAt.toISOString()
       })
     });
     await db(req, "userdemo_oauth_connections?id=eq." + encodeURIComponent(connection.id), {
       method: "PATCH", headers: { Prefer: "return=minimal" },
       body: JSON.stringify({ last_connected_at: new Date().toISOString() })
     });
-    oauthCookie(res, oauthCookieName(pending.demo_slug), sessionToken, 60 * 60);
-    const page = pending.demo_slug === "oauth-api" ? "/oauth-files.html" : "/oauth-login.html";
+    const cookieMaxAge = Math.max(60, Math.floor((refreshExpiresAt.getTime() - Date.now()) / 1000));
+    oauthCookie(res, oauthCookieName(pending.demo_slug), sessionToken, cookieMaxAge);
     return res.redirect(302, ALLOWED_ORIGIN + page + "?connected=1");
   } catch (error) {
     return jsonError(res, error.status || 502, error.code || "OAUTH_CALLBACK_FAILED", error.message || "La connexion OAuth a échoué.");
@@ -978,28 +1155,68 @@ app.get("/api/oauth-demo/:slug/me", requireUser, async (req, res) => {
 app.post("/api/oauth-demo/:slug/logout", requireUser, async (req, res) => {
   const slug = req.params.slug;
   if (!validOAuthSlug(slug)) return jsonError(res, 404, "DEMO_NOT_FOUND", "Démonstration OAuth inconnue.");
+  let providerRevoked = false;
   try {
-    const row = await oauthSession(req, slug);
-    if (row) await db(req, "userdemo_oauth_tokens?id=eq." + encodeURIComponent(row.id), { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ revoked_at: new Date().toISOString() }) });
+    const row = await oauthSessionRecord(req, slug);
+    if (row) {
+      const connectionRows = await db(req, "userdemo_oauth_connections?id=eq." + encodeURIComponent(row.connection_id) + "&select=*&limit=1");
+      const connection = connectionRows?.[0];
+      const tokenCipher = row.refresh_token_ciphertext
+        ? { ciphertext: row.refresh_token_ciphertext, iv: row.refresh_token_iv, tag: row.refresh_token_tag }
+        : { ciphertext: row.access_token_ciphertext, iv: row.access_token_iv, tag: row.access_token_tag };
+      const tokenToRevoke = decryptValue(tokenCipher.ciphertext, tokenCipher.iv, tokenCipher.tag);
+      if (connection && tokenToRevoke) {
+        try {
+          const clientSecret = decryptValue(connection.oauth_client_secret_ciphertext, connection.oauth_client_secret_iv, connection.oauth_client_secret_tag);
+          const revokeResponse = await fetch(oauthIssuer() + "/oauth/revoke", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({
+              client_id: connection.client_id, client_secret: clientSecret, token: tokenToRevoke
+            }),
+            cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(10000)
+          });
+          providerRevoked = revokeResponse.ok;
+        } catch {
+          providerRevoked = false;
+        }
+      }
+      await db(req, "userdemo_oauth_tokens?id=eq." + encodeURIComponent(row.id), {
+        method: "PATCH", headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ revoked_at: new Date().toISOString() })
+      });
+    }
     oauthCookie(res, oauthCookieName(slug), "", 0);
-    return res.json({ authenticated: false });
-  } catch { return jsonError(res, 502, "OAUTH_LOGOUT_FAILED", "Impossible de fermer la session OAuth."); }
+    return res.json({ authenticated: false, provider_revoked: providerRevoked });
+  } catch {
+    oauthCookie(res, oauthCookieName(slug), "", 0);
+    return jsonError(res, 502, "OAUTH_LOGOUT_FAILED", "La session locale n'a pas pu être fermée correctement.");
+  }
 });
 
 async function oauthApiContext(req, res, next) {
-  const row = await oauthSession(req, "oauth-api");
-  if (!row) return jsonError(res, 401, "OAUTH_SESSION_REQUIRED", "Connectez-vous à la démo 4 avec UDCShare.");
-  if (!row.scopes.includes("files:read") && req.method === "GET") return jsonError(res, 403, "OAUTH_SCOPE_REQUIRED", "Le scope files:read est requis.");
-  req.oauthDemoToken = row;
-  req.oauthDemoAccessToken = decryptValue(row.access_token_ciphertext, row.access_token_iv, row.access_token_tag);
-  next();
+  try {
+    const row = await oauthSession(req, "oauth-api");
+    if (!row) return jsonError(res, 401, "OAUTH_SESSION_REQUIRED", "Connectez-vous à la démo 4 avec UDCShare.");
+    if (!row.scopes.includes("files:read") && req.method === "GET") return jsonError(res, 403, "OAUTH_SCOPE_REQUIRED", "Le scope files:read est requis.");
+    req.oauthDemoToken = row;
+    req.oauthDemoAccessToken = decryptValue(row.access_token_ciphertext, row.access_token_iv, row.access_token_tag);
+    return next();
+  } catch (error) {
+    return jsonError(res, error.status || 502, error.code || "OAUTH_REFRESH_FAILED", "Impossible de renouveler la session UDCShare. Reconnectez-vous si le problème persiste.");
+  }
 }
 async function callOAuthFilesApi(req, method, suffix, body, headers = {}) {
   const rows = await db(req, "userdemo_oauth_connections?id=eq." + encodeURIComponent(req.oauthDemoToken.connection_id) + "&select=*&limit=1");
   const connection = rows?.[0];
   if (!connection || !connection.is_active || connection.demo_slug !== "oauth-api") throw Object.assign(new Error("Configuration OAuth + API inactive."), { status: 409 });
   const apiKey = decryptSecret(connection);
-  const url = connection.api_base_url.replace(/\\/+$/, "") + "/apps/" + encodeURIComponent(connection.api_client_id) + "/files" + suffix;
+  let apiBase = connection.api_base_url;
+  if (apiBase === "https://udcshare.com/api/v1" || apiBase === "https://udcshare.com/api/v1/") {
+    apiBase = "https://api.udcshare.com/v1";
+  }
+  apiBase = await validateApiBase(apiBase || "https://api.udcshare.com/v1");
+  const url = apiBase + "/apps/" + encodeURIComponent(connection.api_client_id) + "/files" + suffix;
   const response = await fetch(url, {
     method, headers: {
       "X-API-Key": apiKey, Authorization: "Bearer " + req.oauthDemoAccessToken,
