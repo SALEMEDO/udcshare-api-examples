@@ -286,6 +286,15 @@ async function handleSupabaseAuthEmailHook(event, messageId) {
     if (emailData.token_new && emailData.token_hash && user.new_email) {
       sends.push(sendResendAuthEmail(user.new_email, actionType, emailData, messageId + "-new", emailData.token_hash, emailData.token_new));
     }
+    // With secure email change disabled, Supabase supplies only one token/hash pair.
+    if (!sends.length) {
+      const recipient = user.new_email || user.email;
+      const tokenHash = emailData.token_hash || emailData.token_hash_new;
+      const token = emailData.token || emailData.token_new;
+      if (recipient && tokenHash && token) {
+        sends.push(sendResendAuthEmail(recipient, actionType, emailData, messageId + "-single", tokenHash, token));
+      }
+    }
     if (!sends.length) throw Object.assign(new Error("Email-change hook payload is incomplete."), { code: "AUTH_EMAIL_PAYLOAD_INVALID" });
     await Promise.all(sends);
     return;
