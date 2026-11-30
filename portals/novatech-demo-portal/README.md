@@ -81,6 +81,10 @@ Utilisez un projet Sandbox ou un projet dont vous êtes propriétaire, des fichi
 
 - Démo 1 — Portail client : https://novatech-demo-portal-public.onrender.com/client-portal.html
 - Démo 2 — Playground API : https://novatech-demo-portal-public.onrender.com/app.html
+- Démo 3 — OAuth / OIDC (connexion UDCShare) : `/oauth-login.html` depuis le portail.
+- Démo 4 — OAuth + API (identité et fichiers) : `/oauth-files.html` depuis le portail.
+
+Les démos 3 et 4 utilisent les routes OAuth publiques UDCShare sous `https://udcshare.com/oauth`. La démo 3 vérifie la signature RS256 de l'ID Token à partir de `/oauth/jwks`, son issuer, son audience, son expiration et le nonce, puis compare le `sub` à UserInfo. La démo 4 ajoute la clé API de projet et la ressource fichiers associée : les requêtes passent par `https://api.udcshare.com/v1/apps/{api_client_id}/files` avec `X-API-Key` et `Authorization: Bearer`. Le Client Secret OAuth et la clé API restent chiffrés côté serveur. Les utilisateurs doivent rattacher explicitement le client OAuth à la ressource API dans la Developer Console UDCShare ; le simple rattachement du client au projet ne suffit pas.
 
 Le portail client utilise les routes UDCShare documentées pour une ressource Developer Console liée à un projet : diagnostic `GET /apps/{clientId}/status`, liste `GET /apps/{clientId}/files`, statistiques `GET /stats`, quotas `GET /usage`, dépôt `POST /apps/{clientId}/files` et suppression `DELETE /apps/{clientId}/files/{fileId}`. Il réutilise une configuration API appartenant au compte NOVATECH connecté. La clé API est déchiffrée uniquement côté serveur au moment de l'appel et n'est jamais envoyée au navigateur. Cette démonstration limite les uploads à 50 Mo par fichier pour maîtriser la mémoire du service. Les anciennes routes `/account`, `/upload` et `/files` ne sont pas utilisées, car elles sont réservées aux clés historiques non liées à un projet.
 
