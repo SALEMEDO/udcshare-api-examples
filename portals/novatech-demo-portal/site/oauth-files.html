@@ -4,23 +4,82 @@
 <h1>Identité UDCShare et accès fichiers</h1><p>Cette démonstration combine la connexion OAuth de l'utilisateur avec une clé API de projet conservée côté serveur. L'API exige les deux éléments pour les opérations fichiers.</p>
 <section class="panel"><h2>1. Configurer un client OAuth + API</h2><p>Créez un second client OAuth, distinct de celui de la démo 3. Le projet UDCShare associé doit être configuré en mode OAuth + API et autoriser les scopes fichiers.</p>
 <div class="field"><label>URI de retour exacte</label><input id="redirect" readonly></div>
-<div class="grid"><div class="field"><label>Client ID OAuth</label><input id="clientId" autocomplete="off" placeholder="Client ID OAuth"></div><div class="field"><label>Client Secret OAuth</label><input id="clientSecret" type="password" autocomplete="new-password" placeholder="Client Secret OAuth"></div>
+<div class="grid"><div class="field"><label>Client ID OAuth</label><input id="clientId" autocomplete="off" placeholder="Client ID OAuth"></div><div class="field"><label>Client Secret OAuth</label><input id="clientSecret" type="password" autocomplete="new-password" placeholder="Obligatoire la première fois"></div>
 <div class="field"><label>API base URL</label><input id="apiBase" value="https://api.udcshare.com/v1"></div><div class="field"><label>api_client_id (ressource API)</label><input id="apiClientId" placeholder="Identifiant public de la ressource"></div>
-<div class="field"><label>Clé API du projet</label><input id="apiKey" type="password" autocomplete="new-password" placeholder="Clé API UDCShare"></div></div>
-<button id="save">Enregistrer les identifiants</button><p class="muted">Client Secret et clé API sont chiffrés côté serveur. Ils ne sont pas intégrés au JavaScript de la page.</p></section>
+<div class="field"><label>Clé API du projet</label><input id="apiKey" type="password" autocomplete="new-password" placeholder="Obligatoire la première fois"></div></div>
+<button id="save">Enregistrer la configuration</button><p id="credentialHint" class="muted">Après enregistrement, le Client Secret OAuth et la clé API sont conservés chiffrés. Vous n’aurez pas à les saisir à chaque visite.</p></section>
 <section class="panel"><h2>2. Connexion utilisateur</h2><div class="actions"><button id="connect">Continuer avec UDCShare</button><button class="secondary" id="me">Vérifier la session</button><button class="secondary" id="logout">Se déconnecter</button></div><div id="message" class="notice" role="status">Configurez votre client avant de vous connecter.</div><div id="identity" hidden style="margin-top:12px"></div></section>
 <section class="panel"><h2>3. Tester les opérations fichiers</h2><div class="actions"><button id="list" class="secondary">Lister mes fichiers</button></div><div class="field"><label>Envoyer un fichier (50 Mo maximum pour la démo)</label><input id="file" type="file"></div><button id="upload">Envoyer dans mon Google Drive UDCShare</button>
 <div class="grid"><div class="field"><label>ID du fichier à supprimer</label><input id="fileId" placeholder="ID retourné par l'API"></div><div class="field" style="align-self:end"><button id="delete" class="secondary">Supprimer le fichier</button></div></div>
 <pre id="output">Les résultats des requêtes apparaîtront ici.</pre></section>
 <section class="panel"><h2>Scopes demandés</h2><pre>openid profile email files:read files:write files:delete</pre><p class="muted">Les fichiers restent sur le Google Drive associé au projet UDCShare. NOVATECH ne stocke aucun fichier dans Supabase.</p></section>
 </main><script src="/config.js"></script><script>
-(()=>{const api=window.NOVATECH_API_BASE;const $=id=>document.getElementById(id);const msg=(t,bad=false)=>{$("message").textContent=t;$("message").className="notice"+(bad?" error":"")};const out=d=>{$("output").textContent=JSON.stringify(d,null,2)};async function call(path,opt={}){const r=await fetch(api+path,{...opt,credentials:"include",headers:{...(opt.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d?.error?.message||d?.error||"Requête impossible");return d}
-async function load(){try{const d=await call("/api/oauth-demo/config");$("redirect").value=d.redirect_uri;const c=d.connections.find(x=>x.demo_slug==="oauth-api");if(c){$("clientId").value=c.client_id;const savedBase=c.api_base_url||"";$("apiBase").value=(savedBase==="https://udcshare.com/api/v1"||savedBase==="https://udcshare.com/api/v1/")?"https://api.udcshare.com/v1":(savedBase||$("apiBase").value);$("apiClientId").value=c.api_client_id||"";msg("Client OAuth + API enregistré. Les secrets ne sont pas relus.")}await me()}catch(e){msg(e.message+" — connectez-vous d'abord dans NOVATECH.",true)}}
-async function me(){try{const d=await call("/api/oauth-demo/oauth-api/me");$("identity").hidden=false;$("identity").textContent="Connecté : "+(d.identity.name||d.identity.email||d.identity.sub)+" · scopes : "+d.scopes.join(", ");msg("Session OAuth active.")}catch{$("identity").hidden=true}}
-$("save").onclick=async()=>{try{const d=await call("/api/oauth-demo/connections/oauth-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({client_id:$("clientId").value,client_secret:$("clientSecret").value,redirect_uri:$("redirect").value,api_base_url:$("apiBase").value,api_client_id:$("apiClientId").value,api_key:$("apiKey").value})});$("clientSecret").value="";$("apiKey").value="";msg("Identifiants OAuth + API enregistrés. Scopes : "+d.scopes.join(" "))}catch(e){msg(e.message,true)}};
-$("connect").onclick=()=>{location.href=api+"/api/oauth-demo/oauth-api/authorize"};$("me").onclick=me;$("logout").onclick=async()=>{try{await call("/api/oauth-demo/oauth-api/logout",{method:"POST"});$("identity").hidden=true;msg("Session déconnectée.")}catch(e){msg(e.message,true)}};
-$("list").onclick=async()=>{try{out(await call("/api/oauth-demo/files"))}catch(e){out({error:e.message})}};
-$("upload").onclick=async()=>{const f=$("file").files[0];if(!f)return msg("Choisissez un fichier.",true);if(f.size>50*1024*1024)return msg("Fichier supérieur à 50 Mo.",true);const form=new FormData();form.append("file",f);try{const r=await fetch(api+"/api/oauth-demo/files",{method:"POST",credentials:"include",body:form});const d=await r.json();if(!r.ok)throw new Error(d?.error?.message||"Upload refusé");out(d)}catch(e){out({error:e.message})}};
-$("delete").onclick=async()=>{const id=$("fileId").value.trim();if(!id)return msg("Saisissez l'ID du fichier à supprimer.",true);try{out(await call("/api/oauth-demo/files/"+encodeURIComponent(id),{method:"DELETE"}))}catch(e){out({error:e.message})}};
-if(new URLSearchParams(location.search).has("connected"))msg("Autorisation UDCShare réussie.");load();
+(()=>{
+const api=window.NOVATECH_API_BASE,$=id=>document.getElementById(id);
+let configured=false;
+const msg=(t,bad=false)=>{$("message").textContent=t;$("message").className="notice"+(bad?" error":"")};
+const out=d=>{$("output").textContent=JSON.stringify(d,null,2)};
+function redirectToAccount(){const next=location.pathname+location.search+location.hash;location.replace("/app.html?next="+encodeURIComponent(next))}
+async function call(path,opt={}){
+ const r=await fetch(api+path,{...opt,credentials:"include",headers:{...(opt.headers||{})}});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok){const e=new Error(d?.error?.message||d?.error||"Requête impossible");e.status=r.status;e.code=d?.error?.code;throw e}
+ return d;
+}
+async function load(){
+ try{
+  const d=await call("/api/oauth-demo/config");$("redirect").value=d.redirect_uri;
+  const c=(d.connections||[]).find(x=>x.demo_slug==="oauth-api"&&x.is_active);
+  configured=Boolean(c);
+  ["connect","list","upload","delete"].forEach(id=>$(id).disabled=!configured);
+  if(c){
+   $("clientId").value=c.client_id;
+   $("apiBase").value=(c.api_base_url==="https://udcshare.com/api/v1"||c.api_base_url==="https://udcshare.com/api/v1/")?"https://api.udcshare.com/v1":(c.api_base_url||"https://api.udcshare.com/v1");
+   $("apiClientId").value=c.api_client_id||"";
+   $("clientSecret").value="";$("apiKey").value="";
+   $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
+   $("apiKey").placeholder="Déjà enregistrée — laissez vide pour la conserver";
+   $("credentialHint").textContent="Configuration retrouvée dans votre compte NOVATECH. Le Client Secret OAuth et la clé API sont conservés chiffrés côté serveur. Laissez ces champs vides pour les garder ; saisissez une nouvelle valeur uniquement pour la remplacer.";
+   msg("Votre configuration OAuth + API est retrouvée. Aucune ressaisie des secrets n’est nécessaire.");
+  }else{
+   $("credentialHint").textContent="Première configuration : renseignez le Client ID, le Client Secret, le api_client_id et la clé API. Ils seront enregistrés dans votre compte NOVATECH.";
+   msg("Configurez votre client OAuth + API une seule fois pour ce compte.");
+  }
+  await me();
+ }catch(e){if(e.status===401){redirectToAccount();return}msg(e.message,true)}
+}
+async function me(){
+ try{
+  const d=await call("/api/oauth-demo/oauth-api/me");
+  $("identity").hidden=false;$("identity").textContent="Connecté : "+(d.identity.name||d.identity.email||d.identity.sub)+" · scopes : "+d.scopes.join(", ");
+  msg("Session OAuth active.");
+ }catch(e){$("identity").hidden=true;if(e.status===401&&e.code!=="OAUTH_SESSION_REQUIRED")redirectToAccount()}
+}
+$("save").onclick=async()=>{
+ try{
+  const d=await call("/api/oauth-demo/connections/oauth-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+   client_id:$("clientId").value,client_secret:$("clientSecret").value,redirect_uri:$("redirect").value,
+   api_base_url:$("apiBase").value,api_client_id:$("apiClientId").value,api_key:$("apiKey").value
+  })});
+  configured=true;["connect","list","upload","delete"].forEach(id=>$(id).disabled=false);
+  $("clientSecret").value="";$("apiKey").value="";
+  $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
+  $("apiKey").placeholder="Déjà enregistrée — laissez vide pour la conserver";
+  $("credentialHint").textContent="Configuration enregistrée dans votre compte NOVATECH. Le Client Secret OAuth et la clé API restent chiffrés côté serveur. Vous n’aurez pas à les ressaisir.";
+  msg((d.client_secret_preserved?"Client Secret conservé. ":"Client Secret enregistré. ")+(d.api_key_preserved?"Clé API conservée.":"Clé API enregistrée."));
+ }catch(e){if(e.status===401){redirectToAccount();return}msg(e.message,true)}
+};
+$("connect").onclick=()=>{if(!configured){msg("Enregistrez d’abord votre configuration OAuth + API.",true);return}location.href=api+"/api/oauth-demo/oauth-api/authorize"};
+$("me").onclick=me;
+$("logout").onclick=async()=>{try{await call("/api/oauth-demo/oauth-api/logout",{method:"POST"});$("identity").hidden=true;msg("Session UDCShare terminée. Votre compte et votre configuration NOVATECH sont conservés.")}catch(e){if(e.status===401){redirectToAccount();return}msg(e.message,true)}};
+$("list").onclick=async()=>{try{out(await call("/api/oauth-demo/files"))}catch(e){if(e.status===401){redirectToAccount();return}out({error:e.message})}};
+$("upload").onclick=async()=>{
+ const file=$("file").files[0];if(!file)return msg("Choisissez un fichier.",true);if(file.size>50*1024*1024)return msg("Fichier supérieur à 50 Mo.",true);
+ const form=new FormData();form.append("file",file);
+ try{const r=await fetch(api+"/api/oauth-demo/files",{method:"POST",credentials:"include",body:form});const d=await r.json();if(!r.ok){const e=new Error(d?.error?.message||"Upload refusé");e.status=r.status;throw e}out(d)}
+ catch(e){if(e.status===401){redirectToAccount();return}out({error:e.message})}
+};
+$("delete").onclick=async()=>{const id=$("fileId").value.trim();if(!id)return msg("Saisissez l'ID du fichier à supprimer.",true);try{out(await call("/api/oauth-demo/files/"+encodeURIComponent(id),{method:"DELETE"}))}catch(e){if(e.status===401){redirectToAccount();return}out({error:e.message})}};
+if(new URLSearchParams(location.search).has("connected"))msg("Autorisation UDCShare réussie.");
+load();
 })();</script></body></html>
