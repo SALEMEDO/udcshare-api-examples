@@ -14,7 +14,12 @@
       headers: { ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) }
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data?.error?.message || data?.message || "Une erreur est survenue.");
+    if (!response.ok) {
+      const error = new Error(data?.error?.message || data?.message || "Une erreur est survenue.");
+      error.code = data?.error?.code || data?.code || "";
+      error.status = response.status;
+      throw error;
+    }
     return data;
   }
   function message(id, text, error = false) {
@@ -89,7 +94,7 @@
           pendingConfirmationEmail = payload.email;
           setMode("login");
           $("email").value = payload.email;
-          message("authMessage", result.message || "Vérifiez votre e-mail. Si vous avez déjà un compte NOVATECH ou UDCShare, essayez plutôt de vous connecter.");
+          message("authMessage", result.message || "Inscription enregistrée. Confirmez votre adresse e-mail avant de vous connecter.");
           $("resendConfirmation").classList.remove("hidden");
         }
       } else {
@@ -97,7 +102,16 @@
         showWorkspace(result.user);
       }
     } catch (error) {
-      message("authMessage", error.message, true);
+      if (error.code === "ACCOUNT_ALREADY_EXISTS") {
+        pendingConfirmationEmail = "";
+        setMode("login");
+        $("email").value = payload.email;
+        $("resendConfirmation").classList.add("hidden");
+        message("authMessage", error.message);
+        $("password").focus();
+      } else {
+        message("authMessage", error.message, true);
+      }
     } finally { $("authSubmit").disabled = false; }
   });
   $("resendConfirmation").addEventListener("click", async () => {
