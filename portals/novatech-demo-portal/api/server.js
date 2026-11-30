@@ -988,46 +988,91 @@ app.get("/api/oauth-demo/config", requireUser, async (req, res) => {
 app.post("/api/oauth-demo/connections/:slug", requireUser, limit(8, 60 * 60 * 1000), async (req, res) => {
   const slug = req.params.slug;
   if (!validOAuthSlug(slug)) return jsonError(res, 404, "DEMO_NOT_FOUND", "Démonstration OAuth inconnue.");
+
+  let existing = null;
+  try {
+    const current = await db(req, "userdemo_oauth_connections?userdemo_id=eq." +
+      encodeURIComponent(req.user.id) + "&demo_slug=eq." + encodeURIComponent(slug) + "&select=*&limit=1");
+    existing = current?.[0] || null;
+  } catch {
+    return jsonError(res, 502, "OAUTH_CONFIG_READ_FAILED", "Impossible de vérifier votre configuration OAuth existante.");
+  }
+
   const clientId = String(req.body?.client_id || "").trim();
   const clientSecret = String(req.body?.client_secret || "").trim();
+  const hasNewSecret = Boolean(clientSecret);
   const redirectUri = String(req.body?.redirect_uri || oauthRedirectUri(req)).trim();
-  if (clientId.length < 8 || clientId.length > 255 || clientSecret.length < 12 || clientSecret.length > 2048) {
+
+  if (clientId.length < 8 || clientId.length > 255 ||
+      (hasNewSecret && (clientSecret.length < 12 || clientSecret.length > 2048))) {
     return jsonError(res, 400, "OAUTH_CREDENTIALS_INVALID", "Renseignez un client_id et un client_secret valides.");
+  }
+  if (!hasNewSecret && !existing?.oauth_client_secret_ciphertext) {
+    return jsonError(res, 400, "OAUTH_CLIENT_SECRET_REQUIRED", "Le Client Secret est obligatoire lors de la première configuration.");
+  }
+  if (existing && clientId !== existing.client_id && !hasNewSecret) {
+    return jsonError(res, 400, "OAUTH_CLIENT_SECRET_REQUIRED", "Le Client ID a changé. Saisissez le nouveau Client Secret correspondant.");
   }
   if (redirectUri !== oauthRedirectUri(req) || !redirectUri.startsWith("https://")) {
     return jsonError(res, 400, "OAUTH_REDIRECT_MISMATCH", "L'URI de retour doit correspondre exactement à celle affichée par NOVATECH.");
   }
-  const secret = encryptValue(clientSecret);
+
+  const secretFields = hasNewSecret
+    ? (() => {
+        const secret = encryptValue(clientSecret);
+        return {
+          oauth_client_secret_ciphertext: secret.ciphertext,
+          oauth_client_secret_iv: secret.iv,
+          oauth_client_secret_tag: secret.tag
+        };
+      })()
+    : {
+        oauth_client_secret_ciphertext: existing.oauth_client_secret_ciphertext,
+        oauth_client_secret_iv: existing.oauth_client_secret_iv,
+        oauth_client_secret_tag: existing.oauth_client_secret_tag
+      };
+
   const payload = {
     userdemo_id: req.user.id, demo_slug: slug, label: slug === "oauth-only" ? "NOVATECH — OAuth uniquement" : "NOVATECH — OAuth + API",
     client_id: clientId,
-    oauth_client_secret_ciphertext: secret.ciphertext,
-    oauth_client_secret_iv: secret.iv,
-    oauth_client_secret_tag: secret.tag,
+    ...secretFields,
     redirect_uri: redirectUri,
     scopes: oauthScopes(slug),
-    environment_mode: String(req.body?.environment_mode || "sandbox") === "production" ? "production" : "sandbox",
+    environment_mode: String(req.body?.environment_mode || existing?.environment_mode || "sandbox") === "production" ? "production" : "sandbox",
     updated_at: new Date().toISOString()
   };
+
+  let reusedApiKey = false;
   if (slug === "oauth-api") {
     const apiKey = String(req.body?.api_key || "").trim();
+    const hasNewApiKey = Boolean(apiKey);
     const apiClientId = String(req.body?.api_client_id || "").trim();
-    if (!apiKey || apiKey.length > 2048 || !apiClientId || apiClientId.length > 255) {
-      return jsonError(res, 400, "API_CREDENTIALS_REQUIRED", "La démo 4 nécessite aussi votre clé API et le api_client_id de la ressource.");
+    if (!apiClientId || apiClientId.length > 255 || (hasNewApiKey && apiKey.length > 2048)) {
+      return jsonError(res, 400, "API_CREDENTIALS_REQUIRED", "Renseignez le api_client_id et une clé API valide.");
+    }
+    if (!hasNewApiKey && !existing?.api_key_ciphertext) {
+      return jsonError(res, 400, "API_KEY_REQUIRED", "La clé API est obligatoire lors de la première configuration de la démo 4.");
+    }
+    if (existing && apiClientId !== existing.api_client_id && !hasNewApiKey) {
+      return jsonError(res, 400, "API_KEY_REQUIRED", "Le api_client_id a changé. Saisissez la clé API correspondante.");
     }
     let apiBaseUrl;
-    try { apiBaseUrl = await validateApiBase(req.body?.api_base_url || "https://api.udcshare.com/v1"); }
+    try { apiBaseUrl = await validateApiBase(req.body?.api_base_url || existing?.api_base_url || "https://api.udcshare.com/v1"); }
     catch (error) { return jsonError(res, 400, "API_BASE_URL_INVALID", error.message); }
-    const encryptedApiKey = encryptSecret(apiKey);
-    Object.assign(payload, {
-      api_base_url: apiBaseUrl, api_client_id: apiClientId,
-      api_key_ciphertext: encryptedApiKey.api_key_ciphertext,
-      api_key_iv: encryptedApiKey.api_key_iv,
-      api_key_tag: encryptedApiKey.api_key_tag
-    });
+
+    const apiKeyFields = hasNewApiKey
+      ? encryptSecret(apiKey)
+      : {
+          api_key_ciphertext: existing.api_key_ciphertext,
+          api_key_iv: existing.api_key_iv,
+          api_key_tag: existing.api_key_tag
+        };
+    reusedApiKey = !hasNewApiKey;
+    Object.assign(payload, { api_base_url: apiBaseUrl, api_client_id: apiClientId, ...apiKeyFields });
   } else {
     Object.assign(payload, { api_base_url: null, api_client_id: null, api_key_ciphertext: null, api_key_iv: null, api_key_tag: null });
   }
+
   try {
     const rows = await db(req, "userdemo_oauth_connections?on_conflict=userdemo_id,demo_slug", {
       method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=representation" },
@@ -1035,12 +1080,16 @@ app.post("/api/oauth-demo/connections/:slug", requireUser, limit(8, 60 * 60 * 10
     });
     const saved = rows?.[0];
     if (!saved) throw new Error("Configuration non enregistrée.");
-    return res.status(201).json({ saved: true, demo_slug: slug, client_id: saved.client_id, redirect_uri: saved.redirect_uri, scopes: saved.scopes });
+    return res.status(201).json({
+      saved: true, demo_slug: slug, client_id: saved.client_id,
+      redirect_uri: saved.redirect_uri, scopes: saved.scopes,
+      client_secret_preserved: !hasNewSecret,
+      api_key_preserved: reusedApiKey
+    });
   } catch (error) {
     return jsonError(res, error.status || 502, error.code || "OAUTH_CONFIG_SAVE_FAILED", "Impossible d'enregistrer les identifiants OAuth. Vérifiez la migration Supabase de test.");
   }
 });
-
 app.get("/api/oauth-demo/:slug/authorize", requireUser, limit(20, 15 * 60 * 1000), async (req, res) => {
   const slug = req.params.slug;
   if (!validOAuthSlug(slug)) return jsonError(res, 404, "DEMO_NOT_FOUND", "Démonstration OAuth inconnue.");
