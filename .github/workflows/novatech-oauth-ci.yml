@@ -1,0 +1,38 @@
+name: NOVATECH OAuth checks
+
+on:
+  push:
+    branches:
+      - feature/novatech-oauth-demos-3-4
+    paths:
+      - "portals/novatech-demo-portal/api/**"
+      - "database/migrations/20261130_novatech_oauth_*.sql"
+      - ".github/workflows/novatech-oauth-ci.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "portals/novatech-demo-portal/api/**"
+      - "database/migrations/20261130_novatech_oauth_*.sql"
+      - ".github/workflows/novatech-oauth-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  oauth:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: portals/novatech-demo-portal/api
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: npm run check
+      - name: Test OIDC ID Token validation
+        run: npm test
