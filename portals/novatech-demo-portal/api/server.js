@@ -643,9 +643,16 @@ app.post("/api/auth/signup", limit(5, 15 * 60 * 1000), async (req, res) => {
     const signupUser = result?.user || result;
     const alreadyRegistered = Array.isArray(signupUser?.identities) && signupUser.identities.length === 0;
     if (alreadyRegistered) {
+      const emailConfirmed = Boolean(signupUser.email_confirmed_at || signupUser.confirmed_at);
+      if (emailConfirmed) {
+        return jsonError(
+          res, 409, "ACCOUNT_ALREADY_EXISTS",
+          "Ce compte existe déjà et son adresse e-mail est confirmée. Connectez-vous avec cette adresse e-mail et votre mot de passe habituel. Aucun nouvel e-mail n'a été envoyé."
+        );
+      }
       return jsonError(
-        res, 409, "ACCOUNT_ALREADY_EXISTS",
-        "Ce compte existe déjà. Connectez-vous avec cette adresse e-mail et le mot de passe que vous avez déjà utilisés. Aucun nouvel e-mail de confirmation n'a été envoyé."
+        res, 409, "ACCOUNT_PENDING_CONFIRMATION",
+        "Ce compte existe déjà, mais son adresse e-mail n'est pas encore confirmée. Utilisez le bouton « Renvoyer l'e-mail de confirmation » pour terminer l'inscription. Ne créez pas un autre compte."
       );
     }
 
