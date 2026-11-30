@@ -602,6 +602,19 @@ app.post("/api/auth/callback", limit(10, 15 * 60 * 1000), async (req, res) => {
   }
 });
 
+function authConfirmationRedirect(value) {
+  const fallback = new URL("/app.html", ALLOWED_ORIGIN);
+  try {
+    const target = new URL(String(value || "/app.html"), ALLOWED_ORIGIN);
+    if (target.origin !== fallback.origin || target.protocol !== "https:" || target.username || target.password) {
+      return fallback.toString();
+    }
+    return target.toString();
+  } catch {
+    return fallback.toString();
+  }
+}
+
 app.post("/api/auth/signup", limit(5, 15 * 60 * 1000), async (req, res) => {
   if (!configured()) return jsonError(res, 503, "SERVICE_NOT_CONFIGURED", "L'inscription n'est pas encore configurée.");
   const email = String(req.body?.email || "").trim().toLowerCase();
@@ -610,7 +623,7 @@ app.post("/api/auth/signup", limit(5, 15 * 60 * 1000), async (req, res) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return jsonError(res, 400, "EMAIL_INVALID", "Adresse e-mail invalide.");
   if (password.length < 10) return jsonError(res, 400, "PASSWORD_TOO_SHORT", "Choisissez un mot de passe d'au moins 10 caractères.");
   try {
-    const confirmationRedirect = new URL("/app.html", ALLOWED_ORIGIN).toString();
+    const confirmationRedirect = authConfirmationRedirect(req.body?.next);
     if (!confirmationRedirect.startsWith("https://") || confirmationRedirect.includes("localhost") || confirmationRedirect.includes("127.0.0.1")) {
       return jsonError(res, 500, "AUTH_REDIRECT_MISCONFIGURED", "La redirection de confirmation doit utiliser une adresse HTTPS publique.");
     }
@@ -637,7 +650,7 @@ app.post("/api/auth/resend-confirmation", limit(3, 15 * 60 * 1000), async (req, 
     return jsonError(res, 400, "EMAIL_INVALID", "Saisissez une adresse e-mail valide.");
   }
   try {
-    const confirmationRedirect = new URL("/app.html", ALLOWED_ORIGIN).toString();
+    const confirmationRedirect = authConfirmationRedirect(req.body?.next);
     if (!confirmationRedirect.startsWith("https://") || confirmationRedirect.includes("localhost") || confirmationRedirect.includes("127.0.0.1")) {
       return jsonError(res, 500, "AUTH_REDIRECT_MISCONFIGURED", "La redirection de confirmation doit utiliser une adresse HTTPS publique.");
     }
