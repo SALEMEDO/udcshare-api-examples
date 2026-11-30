@@ -193,28 +193,57 @@
       }
     }
   });
+  let resendSubmitting = false;
+  function startResendCooldown(button, seconds = 30) {
+    const until = Date.now() + Math.max(1, seconds) * 1000;
+    const update = () => {
+      const remaining = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      if (!remaining) {
+        button.disabled = false;
+        button.textContent = "Renvoyer l'e-mail de confirmation";
+        return;
+      }
+      const minutes = Math.floor(remaining / 60);
+      const secs = remaining % 60;
+      button.disabled = true;
+      button.textContent = "Nouvel essai dans " + minutes + ":" + String(secs).padStart(2, "0");
+      window.setTimeout(update, 1000);
+    };
+    update();
+  }
   $("resendConfirmation").addEventListener("click", async () => {
+    if (resendSubmitting) return;
     const email = $("email").value.trim() || pendingConfirmationEmail;
     if (!email) {
       message("authMessage", "Saisissez d'abord votre adresse e-mail.", true);
       return;
     }
     const button = $("resendConfirmation");
+    resendSubmitting = true;
     button.disabled = true;
     button.textContent = "Envoi en cours…";
+    let cooldownSeconds = 0;
     try {
-      const result = await request("/api/auth/resend-confirmation", {
+      await request("/api/auth/resend-confirmation", {
         method: "POST",
         body: JSON.stringify({ email, next: new URLSearchParams(window.location.search).get("next") || "/app.html" })
       });
-      message("authMessage", result.message || "Si cette adresse attend une confirmation, un nouvel e-mail vient d'être demandé.");
+      message(
+        "authMessage",
+        "Supabase a accepté la demande de renvoi. Cela ne confirme pas la livraison de l'e-mail. Vérifiez la boîte de réception et les courriers indésirables. Si rien n'arrive, la configuration SMTP du projet doit être vérifiée."
+      );
+      cooldownSeconds = 30;
     } catch (error) {
       message("authMessage", error.message, true);
+      if (error.status === 429) cooldownSeconds = error.retryAfterSeconds || 60;
     } finally {
-      window.setTimeout(() => {
+      resendSubmitting = false;
+      if (cooldownSeconds > 0) {
+        startResendCooldown(button, cooldownSeconds);
+      } else {
         button.disabled = false;
         button.textContent = "Renvoyer l'e-mail de confirmation";
-      }, 30000);
+      }
     }
   });
 
