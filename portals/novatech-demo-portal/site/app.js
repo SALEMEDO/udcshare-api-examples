@@ -3,6 +3,8 @@
   const $ = (id) => document.getElementById(id);
   let mode = "login";
   let pendingConfirmationEmail = "";
+  let authSubmitting = false;
+  let authCooldownUntil = 0;
   let currentUser = null;
   let selectedConnection = null;
   let connections = [];
@@ -18,6 +20,7 @@
       const error = new Error(data?.error?.message || data?.message || "Une erreur est survenue.");
       error.code = data?.error?.code || data?.code || "";
       error.status = response.status;
+      error.retryAfterSeconds = Number(response.headers.get("Retry-After") || 0);
       throw error;
     }
     return data;
@@ -29,6 +32,53 @@
     if (error) node.classList.add("error");
   }
   function hideMessage(id) { $(id).classList.add("hidden"); }
+  function signupStateKey(email) {
+    return "novatech.signup-state." + encodeURIComponent(String(email || "").trim().toLowerCase());
+  }
+  function getSignupState(email) {
+    try { return sessionStorage.getItem(signupStateKey(email)) || ""; } catch { return ""; }
+  }
+  function saveSignupState(email, state) {
+    try { sessionStorage.setItem(signupStateKey(email), state); } catch {}
+  }
+  function clearSignupState(email) {
+    try { sessionStorage.removeItem(signupStateKey(email)); } catch {}
+  }
+  function showKnownAccount(email, state, serverMessage = "") {
+    const needsConfirmation = state === "pending";
+    pendingConfirmationEmail = needsConfirmation ? email : "";
+    setMode("login");
+    $("email").value = email;
+    $("password").value = "";
+    $("confirmPassword").value = "";
+    $("resendConfirmation").classList.toggle("hidden", !needsConfirmation);
+    message("authMessage", serverMessage || (needsConfirmation
+      ? "Ce compte existe déjà, mais son adresse e-mail n'est pas confirmée. Renvoyez l'e-mail de confirmation."
+      : "Ce compte existe déjà. Connectez-vous avec votre mot de passe habituel."));
+    $("password").focus();
+  }
+  function startAuthCooldown(seconds) {
+    authCooldownUntil = Date.now() + Math.max(1, seconds) * 1000;
+    const update = () => {
+      const remaining = Math.max(0, Math.ceil((authCooldownUntil - Date.now()) / 1000));
+      if (!remaining) {
+        authCooldownUntil = 0;
+        if (!authSubmitting) {
+          $("authSubmit").disabled = false;
+          $("authSubmit").textContent = mode === "login" ? "Se connecter" : "Créer mon espace";
+        }
+        return;
+      }
+      if (!authSubmitting) {
+        const minutes = Math.floor(remaining / 60);
+        const secs = remaining % 60;
+        $("authSubmit").disabled = true;
+        $("authSubmit").textContent = "Réessayer dans " + minutes + ":" + String(secs).padStart(2, "0");
+      }
+      window.setTimeout(update, 1000);
+    };
+    update();
+  }
   function setMode(next) {
     mode = next;
     $("loginTab").classList.toggle("active", mode === "login");
@@ -69,7 +119,16 @@
   $("signupTab").addEventListener("click", () => setMode("signup"));
   $("authForm").addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (authSubmitting) return;
     hideMessage("authMessage");
+    const formEmail = $("email").value.trim().toLowerCase();
+    if (mode === "signup") {
+      const rememberedState = getSignupState(formEmail);
+      if (rememberedState === "confirmed" || rememberedState === "pending") {
+        showKnownAccount(formEmail, rememberedState);
+        return;
+      }
+    }
     const enteredPassword = $("password").value;
     if (mode === "signup") {
       if (enteredPassword !== $("confirmPassword").value) {
@@ -81,7 +140,11 @@
         return;
       }
     }
+    authSubmitting = true;
     $("authSubmit").disabled = true;
+    $("authSubmit").textContent = mode === "signup" ? "Création en cours…" : "Connexion…";
+    $("loginTab").disabled = true;
+    $("signupTab").disabled = true;
     try {
       const requestedNext = new URLSearchParams(window.location.search).get("next") || "/app.html";
       const payload = { email: $("email").value.trim(), password: enteredPassword, next: requestedNext };
@@ -89,8 +152,10 @@
         payload.display_name = $("displayName").value.trim();
         const result = await request("/api/auth/signup", { method: "POST", body: JSON.stringify(payload) });
         if (result.authenticated) {
+          clearSignupState(payload.email);
           showWorkspace({ email: payload.email, name: payload.display_name });
         } else {
+          saveSignupState(payload.email, "pending");
           pendingConfirmationEmail = payload.email;
           setMode("login");
           $("email").value = payload.email;
@@ -99,21 +164,33 @@
         }
       } else {
         const result = await request("/api/auth/login", { method: "POST", body: JSON.stringify(payload) });
+        clearSignupState(payload.email);
         showWorkspace(result.user);
       }
     } catch (error) {
       if (error.code === "ACCOUNT_ALREADY_EXISTS" || error.code === "ACCOUNT_PENDING_CONFIRMATION") {
-        const needsConfirmation = error.code === "ACCOUNT_PENDING_CONFIRMATION";
-        pendingConfirmationEmail = needsConfirmation ? payload.email : "";
-        setMode("login");
-        $("email").value = payload.email;
-        $("resendConfirmation").classList.toggle("hidden", !needsConfirmation);
-        message("authMessage", error.message);
-        $("password").focus();
+        const state = error.code === "ACCOUNT_PENDING_CONFIRMATION" ? "pending" : "confirmed";
+        saveSignupState(payload.email, state);
+        showKnownAccount(payload.email, state, error.message);
+      } else if (error.code === "RATE_LIMITED") {
+        const seconds = error.retryAfterSeconds || 60;
+        const minutes = Math.max(1, Math.ceil(seconds / 60));
+        message("authMessage", error.message + " N'envoyez pas une nouvelle demande avant la fin du délai. Si vous avez déjà un compte, utilisez l'onglet Connexion.", true);
+        startAuthCooldown(seconds);
       } else {
         message("authMessage", error.message, true);
       }
-    } finally { $("authSubmit").disabled = false; }
+    } finally {
+      authSubmitting = false;
+      $("loginTab").disabled = false;
+      $("signupTab").disabled = false;
+      if (Date.now() < authCooldownUntil) {
+        $("authSubmit").disabled = true;
+      } else {
+        $("authSubmit").disabled = false;
+        $("authSubmit").textContent = mode === "login" ? "Se connecter" : "Créer mon espace";
+      }
+    }
   });
   $("resendConfirmation").addEventListener("click", async () => {
     const email = $("email").value.trim() || pendingConfirmationEmail;
