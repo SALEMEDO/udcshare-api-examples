@@ -126,3 +126,23 @@ comment on table developer_test.userdemo_oauth_connections is
   'NOVATECH OAuth demo credentials; secrets are AES-256-GCM encrypted and separated by demo.';
 comment on table developer_test.userdemo_oauth_tokens is
   'NOVATECH OAuth demo sessions; bearer/refresh tokens are encrypted at rest and also SHA-256 fingerprinted.';
+
+-- OAuth authorization state is one-time, short-lived and server-only.
+create table if not exists developer_test.userdemo_oauth_states (
+  state_hash text primary key check (state_hash ~ '^[0-9a-f]{64}$'),
+  userdemo_id uuid not null references developer_test.userdemo(id) on delete cascade,
+  connection_id uuid not null references developer_test.userdemo_oauth_connections(id) on delete cascade,
+  demo_slug text not null check (demo_slug in ('oauth-only', 'oauth-api')),
+  verifier_ciphertext text not null,
+  verifier_iv text not null,
+  verifier_tag text not null,
+  nonce_hash text not null check (nonce_hash ~ '^[0-9a-f]{64}$'),
+  redirect_uri text not null check (redirect_uri ~ '^https://'),
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists userdemo_oauth_states_expiry_idx
+  on developer_test.userdemo_oauth_states (expires_at);
+alter table developer_test.userdemo_oauth_states enable row level security;
+revoke all on developer_test.userdemo_oauth_states from public, anon, authenticated;
+grant all on developer_test.userdemo_oauth_states to service_role;
