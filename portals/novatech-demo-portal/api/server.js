@@ -72,14 +72,20 @@ app.use(express.json({ limit: "128kb" }));
 
 const windows = new Map();
 const oauthRefreshInFlight = new Map();
-function limit(maximum, windowMs) {
+function limit(maximum, windowMs, limitMessage = "Trop de tentatives.") {
   return (req, res, next) => {
     const key = req.path + "|" + (req.get("cf-connecting-ip") || req.ip || "unknown");
     const now = Date.now();
     pruneRateLimitWindows(now);
     const entry = windows.get(key);
-    if (!entry || now - entry.start >= windowMs) windows.set(key, { start: now, count: 1 });
-    else if (++entry.count > maximum) return jsonError(res, 429, "RATE_LIMITED", "Trop de tentatives. Réessayez plus tard.");
+    if (!entry || now - entry.start >= windowMs) {
+      windows.set(key, { start: now, count: 1 });
+    } else if (++entry.count > maximum) {
+      const retryAfterSeconds = Math.max(1, Math.ceil((windowMs - (now - entry.start)) / 1000));
+      const retryMinutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+      res.setHeader("Retry-After", String(retryAfterSeconds));
+      return jsonError(res, 429, "RATE_LIMITED", limitMessage + " Réessayez dans environ " + retryMinutes + " minute(s).");
+    }
     next();
   };
 }
@@ -615,7 +621,7 @@ function authConfirmationRedirect(value) {
   }
 }
 
-app.post("/api/auth/signup", limit(5, 15 * 60 * 1000), async (req, res) => {
+app.post("/api/auth/signup", limit(12, 15 * 60 * 1000, "Trop de demandes d’inscription depuis cette connexion."), async (req, res) => {
   if (!configured()) return jsonError(res, 503, "SERVICE_NOT_CONFIGURED", "L'inscription n'est pas encore configurée.");
   const email = String(req.body?.email || "").trim().toLowerCase();
   const password = String(req.body?.password || "");
