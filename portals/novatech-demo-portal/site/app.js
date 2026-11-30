@@ -145,9 +145,10 @@
     $("authSubmit").textContent = mode === "signup" ? "Création en cours…" : "Connexion…";
     $("loginTab").disabled = true;
     $("signupTab").disabled = true;
+    let payload = null;
     try {
       const requestedNext = new URLSearchParams(window.location.search).get("next") || "/app.html";
-      const payload = { email: $("email").value.trim(), password: enteredPassword, next: requestedNext };
+      payload = { email: $("email").value.trim(), password: enteredPassword, next: requestedNext };
       if (mode === "signup") {
         payload.display_name = $("displayName").value.trim();
         const result = await request("/api/auth/signup", { method: "POST", body: JSON.stringify(payload) });
