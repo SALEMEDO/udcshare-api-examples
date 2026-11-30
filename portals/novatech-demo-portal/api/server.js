@@ -258,7 +258,7 @@ async function sendResendAuthEmail(to, actionType, emailData, messageId, tokenHa
     headers: {
       Authorization: "Bearer " + RESEND_API_KEY,
       "Content-Type": "application/json",
-      ...(messageId ? { "Idempotency-Key": "novatech-auth-" + messageId + "-" + to } : {})
+      ...(messageId ? { "Idempotency-Key": "novatech-auth-" + crypto.createHash("sha256").update(String(messageId) + "|" + to).digest("hex") } : {})
     },
     body: JSON.stringify(payload),
     cache: "no-store",
