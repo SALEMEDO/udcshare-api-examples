@@ -1015,6 +1015,11 @@ app.get("/api/oauth-demo/:slug/authorize", requireUser, limit(20, 15 * 60 * 1000
   try {
     const connection = await oauthConnection(req, slug);
     if (!connection || !connection.is_active) return jsonError(res, 409, "OAUTH_CONFIG_MISSING", "Enregistrez d'abord le client OAuth de cette démonstration.");
+    // Remove expired one-time state rows owned by this developer before creating a fresh authorization.
+    await db(req, "userdemo_oauth_states?userdemo_id=eq." + encodeURIComponent(req.user.id) +
+      "&expires_at=lt." + encodeURIComponent(new Date().toISOString()), {
+      method: "DELETE", headers: { Prefer: "return=minimal" }
+    });
     const state = crypto.randomBytes(32).toString("hex");
     const nonce = crypto.randomBytes(32).toString("hex");
     const verifier = crypto.randomBytes(48).toString("base64url");
@@ -1054,9 +1059,14 @@ app.get("/api/oauth-demo/callback", requireUser, limit(30, 15 * 60 * 1000), asyn
       return jsonError(res, 400, "OAUTH_STATE_EXPIRED", "La session de connexion a expiré. Recommencez.");
     }
     // Consume state before processing either success or provider-side denial.
-    await db(req, "userdemo_oauth_states?state_hash=eq." + sha256Hex(state), {
-      method: "DELETE", headers: { Prefer: "return=minimal" }
-    });
+    const consumedStates = await db(req,
+      "userdemo_oauth_states?state_hash=eq." + sha256Hex(state) +
+      "&userdemo_id=eq." + encodeURIComponent(req.user.id), {
+        method: "DELETE", headers: { Prefer: "return=representation" }
+      });
+    if (!Array.isArray(consumedStates) || consumedStates.length !== 1) {
+      return jsonError(res, 400, "OAUTH_STATE_REPLAYED", "Cette réponse OAuth a déjà été utilisée. Recommencez la connexion.");
+    }
     const page = pending.demo_slug === "oauth-api" ? "/oauth-files.html" : "/oauth-login.html";
     if (req.query?.error) {
       const errorCode = String(req.query.error).slice(0, 80);
