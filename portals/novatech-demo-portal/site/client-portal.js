@@ -3,6 +3,10 @@
   const API = window.NOVATECH_API_BASE;
   const $ = id => document.getElementById(id);
   let overview = null;
+  function redirectToAccount() {
+    const next = window.location.pathname + window.location.search + window.location.hash;
+    window.location.replace("/app.html?next=" + encodeURIComponent(next));
+  }
 
   async function request(path, options = {}) {
     const response = await fetch(API + path, {
@@ -184,6 +188,7 @@
       $("clientArea").classList.remove("hidden");
       $("pageMessage").classList.add("hidden");
     } catch (error) {
+      if (error.status === 401) { redirectToAccount(); return; }
       if (error.status === 409 || error.code === "API_CONNECTION_REQUIRED") {
         showMessage("pageMessage", "Aucune clé API UDCShare n'est encore connectée à votre compte NOVATECH. Ouvrez le Playground, enregistrez votre clé API, puis revenez ici.");
       } else {
@@ -253,7 +258,8 @@
       $("clientArea").classList.remove("hidden");
       $("clientLogoutBtn").classList.remove("hidden");
       await loadOverview();
-    } catch {
+    } catch (error) {
+      if (error.status === 401) { redirectToAccount(); return; }
       $("loginRequired").classList.remove("hidden");
     }
   })();
