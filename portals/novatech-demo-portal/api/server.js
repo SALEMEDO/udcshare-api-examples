@@ -637,7 +637,24 @@ app.post("/api/auth/signup", limit(5, 15 * 60 * 1000), async (req, res) => {
       await ensureDemoProfile(req);
       return res.status(201).json({ created: true, authenticated: true, message: "Votre espace développeur est créé." });
     }
-    return res.status(201).json({ created: true, authenticated: false, message: "Demande reçue. Si vous avez déjà un compte UDCShare avec cette adresse, utilisez directement l’onglet Connexion avec le même mot de passe. Sinon, vérifiez votre boîte de réception et les courriers indésirables, puis utilisez le bouton de renvoi si nécessaire." });
+
+    // Supabase intentionally obfuscates duplicate signups to prevent user enumeration.
+    // An empty identities array is the documented signal that the email already belongs to an account.
+    const signupUser = result?.user || result;
+    const alreadyRegistered = Array.isArray(signupUser?.identities) && signupUser.identities.length === 0;
+    if (alreadyRegistered) {
+      return jsonError(
+        res, 409, "ACCOUNT_ALREADY_EXISTS",
+        "Ce compte existe déjà. Connectez-vous avec cette adresse e-mail et le mot de passe que vous avez déjà utilisés. Aucun nouvel e-mail de confirmation n'a été envoyé."
+      );
+    }
+
+    return res.status(201).json({
+      created: true,
+      authenticated: false,
+      confirmation_pending: true,
+      message: "Inscription enregistrée. Vous devez confirmer votre adresse e-mail avant de vous connecter. Vérifiez votre boîte de réception et vos courriers indésirables. Si vous ne recevez rien, vous pourrez demander un nouvel e-mail de confirmation."
+    });
   } catch (error) {
     return jsonError(res, error.status || 400, error.code || "SIGNUP_FAILED", error.message);
   }
