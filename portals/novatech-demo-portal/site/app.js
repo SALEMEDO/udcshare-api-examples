@@ -102,11 +102,12 @@
         showWorkspace(result.user);
       }
     } catch (error) {
-      if (error.code === "ACCOUNT_ALREADY_EXISTS") {
-        pendingConfirmationEmail = "";
+      if (error.code === "ACCOUNT_ALREADY_EXISTS" || error.code === "ACCOUNT_PENDING_CONFIRMATION") {
+        const needsConfirmation = error.code === "ACCOUNT_PENDING_CONFIRMATION";
+        pendingConfirmationEmail = needsConfirmation ? payload.email : "";
         setMode("login");
         $("email").value = payload.email;
-        $("resendConfirmation").classList.add("hidden");
+        $("resendConfirmation").classList.toggle("hidden", !needsConfirmation);
         message("authMessage", error.message);
         $("password").focus();
       } else {
