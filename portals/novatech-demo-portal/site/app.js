@@ -78,7 +78,8 @@
     }
     $("authSubmit").disabled = true;
     try {
-      const payload = { email: $("email").value.trim(), password: enteredPassword };
+      const requestedNext = new URLSearchParams(window.location.search).get("next") || "/app.html";
+      const payload = { email: $("email").value.trim(), password: enteredPassword, next: requestedNext };
       if (mode === "signup") {
         payload.display_name = $("displayName").value.trim();
         const result = await request("/api/auth/signup", { method: "POST", body: JSON.stringify(payload) });
@@ -111,7 +112,7 @@
     try {
       const result = await request("/api/auth/resend-confirmation", {
         method: "POST",
-        body: JSON.stringify({ email })
+        body: JSON.stringify({ email, next: new URLSearchParams(window.location.search).get("next") || "/app.html" })
       });
       message("authMessage", result.message || "Si cette adresse attend une confirmation, un nouvel e-mail vient d'être demandé.");
     } catch (error) {
