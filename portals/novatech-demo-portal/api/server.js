@@ -1174,6 +1174,185 @@ async function requireClientDemoConnection(req, res) {
   return connection;
 }
 
+
+const RECRUITMENT_PIPELINE = ["submitted","reviewing","shortlisted","assessment","interview","offer","hired","rejected"];
+const RECRUITMENT_TEMPLATES = {
+  employment: {
+    key:"employment",label:"Offre d’emploi",description:"CDI, CDD et recrutement professionnel.",
+    documents:[
+      {key:"cv",label:"Curriculum vitae",required:true,extensions:["pdf","doc","docx"]},
+      {key:"cover_letter",label:"Lettre de motivation",required:false,extensions:["pdf","doc","docx"]},
+      {key:"diploma",label:"Diplômes et attestations",required:false,extensions:["pdf","jpg","jpeg","png"]}
+    ],
+    questions:[
+      {key:"experience_years",label:"Années d’expérience pertinente",type:"number",required:true},
+      {key:"availability_date",label:"Date de disponibilité",type:"date",required:true},
+      {key:"salary_expectation",label:"Prétention salariale (facultatif)",type:"short_text",required:false},
+      {key:"skills",label:"Compétences correspondant au poste",type:"long_text",required:true}
+    ]
+  },
+  internship: {
+    key:"internship",label:"Stage professionnel",description:"Stage académique, professionnel ou de fin d’études.",
+    documents:[
+      {key:"cv",label:"Curriculum vitae",required:true,extensions:["pdf","doc","docx"]},
+      {key:"motivation_letter",label:"Lettre de motivation",required:true,extensions:["pdf","doc","docx"]},
+      {key:"enrollment_certificate",label:"Attestation d’études ou carte d’étudiant",required:true,extensions:["pdf","jpg","jpeg","png"]},
+      {key:"internship_agreement",label:"Convention de stage (si disponible)",required:false,extensions:["pdf","doc","docx"]}
+    ],
+    questions:[
+      {key:"institution",label:"Établissement d’enseignement",type:"short_text",required:true},
+      {key:"field_of_study",label:"Filière ou domaine d’études",type:"short_text",required:true},
+      {key:"study_level",label:"Niveau d’études",type:"select",options:["Graduat","Licence","Master","Autre"],required:true},
+      {key:"internship_duration",label:"Durée souhaitée du stage",type:"short_text",required:true},
+      {key:"preferred_start",label:"Date souhaitée de début",type:"date",required:false}
+    ]
+  },
+  marketing: {
+    key:"marketing",label:"Recrutement marketing",description:"Marketing digital, communication, publicité et création de contenu.",
+    documents:[
+      {key:"cv",label:"Curriculum vitae",required:true,extensions:["pdf","doc","docx"]},
+      {key:"portfolio",label:"Portfolio ou exemples de campagnes",required:false,extensions:["pdf"]},
+      {key:"cover_letter",label:"Lettre de motivation",required:false,extensions:["pdf","doc","docx"]}
+    ],
+    questions:[
+      {key:"marketing_experience",label:"Années d’expérience en marketing",type:"number",required:true},
+      {key:"marketing_tools",label:"Outils marketing maîtrisés",type:"long_text",required:true},
+      {key:"campaign_brief",label:"Épreuve : proposez une campagne pour lancer un produit auprès d’un public cible",type:"long_text",required:true},
+      {key:"target_audience",label:"Quel public cible choisiriez-vous et pourquoi ?",type:"long_text",required:true},
+      {key:"success_metrics",label:"Quels indicateurs utiliseriez-vous pour mesurer les résultats ?",type:"long_text",required:true},
+      {key:"sample_message",label:"Rédigez un exemple de message publicitaire",type:"long_text",required:true}
+    ]
+  },
+  spontaneous: {
+    key:"spontaneous",label:"Candidature spontanée",description:"Candidature sans offre de poste précise.",
+    documents:[
+      {key:"cv",label:"Curriculum vitae",required:true,extensions:["pdf","doc","docx"]},
+      {key:"motivation_letter",label:"Lettre de présentation",required:true,extensions:["pdf","doc","docx"]},
+      {key:"portfolio",label:"Portfolio ou références (facultatif)",required:false,extensions:["pdf"]}
+    ],
+    questions:[
+      {key:"desired_department",label:"Service ou domaine souhaité",type:"short_text",required:true},
+      {key:"desired_role",label:"Fonction ou mission recherchée",type:"short_text",required:true},
+      {key:"strengths",label:"Quelles compétences pouvez-vous apporter à l’organisation ?",type:"long_text",required:true},
+      {key:"availability_date",label:"Date de disponibilité",type:"date",required:false}
+    ]
+  },
+  competition: {
+    key:"competition",label:"Concours ou sélection",description:"Concours, sélection administrative ou recrutement par épreuves.",
+    documents:[
+      {key:"identity_document",label:"Pièce d’identité",required:true,extensions:["pdf","jpg","jpeg","png"]},
+      {key:"diploma",label:"Diplôme ou attestation exigée",required:true,extensions:["pdf","jpg","jpeg","png"]},
+      {key:"cv",label:"Curriculum vitae",required:false,extensions:["pdf","doc","docx"]}
+    ],
+    questions:[
+      {key:"candidate_number",label:"Numéro de dossier (si déjà attribué)",type:"short_text",required:false},
+      {key:"specialty",label:"Option ou spécialité",type:"short_text",required:true},
+      {key:"education_level",label:"Niveau de qualification",type:"short_text",required:true},
+      {key:"exam_location",label:"Centre ou ville souhaité(e)",type:"short_text",required:false}
+    ]
+  },
+  custom: {
+    key:"custom",label:"Formulaire personnalisé",description:"Construisez un formulaire adapté à votre propre campagne.",
+    documents:[
+      {key:"cv",label:"Curriculum vitae",required:true,extensions:["pdf","doc","docx"]},
+      {key:"additional_document",label:"Document complémentaire",required:false,extensions:["pdf","doc","docx","jpg","jpeg","png"]}
+    ],
+    questions:[]
+  }
+};
+function recruitmentTemplatePayload() {
+  return Object.values(RECRUITMENT_TEMPLATES).map(template => ({
+    ...template,
+    documents: template.documents.map(doc => ({...doc, extensions:[...doc.extensions]})),
+    questions: template.questions.map(question => ({...question, options:question.options ? [...question.options] : undefined}))
+  }));
+}
+function normalizeCampaignDocuments(templateKey, submitted) {
+  const base = RECRUITMENT_TEMPLATES[templateKey];
+  if (!base || !Array.isArray(submitted) || submitted.length > 8) {
+    throw Object.assign(new Error("La configuration des pièces demandées est invalide."), {status:400,code:"DOCUMENT_SCHEMA_INVALID"});
+  }
+  const available = new Map(base.documents.map(doc => [doc.key,doc]));
+  const seen = new Set();
+  const result = [];
+  for (const item of submitted) {
+    if (!item || !available.has(item.key) || seen.has(item.key) || item.enabled === false) continue;
+    const original = available.get(item.key);
+    seen.add(item.key);
+    result.push({...original,required:Boolean(item.required)});
+  }
+  if (!result.some(doc => doc.key === "cv" && doc.required) && templateKey !== "competition") {
+    throw Object.assign(new Error("Le CV doit rester obligatoire pour ce modèle."), {status:400,code:"CV_DOCUMENT_REQUIRED"});
+  }
+  if (!result.length) throw Object.assign(new Error("Ajoutez au moins une pièce à demander."), {status:400,code:"DOCUMENT_SCHEMA_EMPTY"});
+  return result;
+}
+function normalizeCampaignQuestions(templateKey, submitted) {
+  const base = RECRUITMENT_TEMPLATES[templateKey];
+  if (!base || !Array.isArray(submitted) || submitted.length > 12) {
+    throw Object.assign(new Error("La configuration des questions est invalide."), {status:400,code:"QUESTION_SCHEMA_INVALID"});
+  }
+  const available = new Map(base.questions.map(question => [question.key,question]));
+  const result = [];
+  const seen = new Set();
+  for (const item of submitted) {
+    const key = String(item?.key || "").trim();
+    const label = cleanCandidateField(item?.label, 220);
+    const type = String(item?.type || "");
+    if (!/^[a-z][a-z0-9_]{1,49}$/.test(key) || !label || seen.has(key) ||
+        !["short_text","long_text","number","date","yes_no","select"].includes(type)) {
+      throw Object.assign(new Error("Une question contient un identifiant, un libellé ou un type invalide."), {status:400,code:"QUESTION_SCHEMA_INVALID"});
+    }
+    seen.add(key);
+    const preset = available.get(key);
+    if (preset && preset.type !== type) {
+      throw Object.assign(new Error("Le type d’une question prédéfinie ne peut pas être modifié."), {status:400,code:"QUESTION_TYPE_MISMATCH"});
+    }
+    let options = [];
+    if (type === "select") {
+      options = (Array.isArray(item.options) ? item.options : preset?.options || [])
+        .map(value => cleanCandidateField(value,100)).filter(Boolean).slice(0,12);
+      if (options.length < 2) throw Object.assign(new Error("Une liste de choix doit proposer au moins deux options."), {status:400,code:"QUESTION_OPTIONS_REQUIRED"});
+    }
+    result.push({key,label,type,required:Boolean(item.required),...(type==="select"?{options}:{})});
+  }
+  return result;
+}
+function normalizeAnswers(raw, questions) {
+  let values = raw;
+  if (typeof raw === "string") {
+    try { values = JSON.parse(raw); } catch { values = null; }
+  }
+  if (!values || typeof values !== "object" || Array.isArray(values)) {
+    throw Object.assign(new Error("Les réponses du candidat sont invalides."), {status:400,code:"ANSWERS_INVALID"});
+  }
+  const result = {};
+  for (const question of questions) {
+    const rawValue = values[question.key];
+    const value = typeof rawValue === "boolean" ? rawValue : cleanCandidateField(rawValue, question.type === "long_text" ? 5000 : 500);
+    if (question.required && (value === "" || value === null || value === undefined)) {
+      throw Object.assign(new Error("Répondez à la question : " + question.label), {status:400,code:"ANSWER_REQUIRED"});
+    }
+    if (question.type === "number" && value !== "" && !Number.isFinite(Number(value))) {
+      throw Object.assign(new Error("La réponse doit être un nombre : " + question.label), {status:400,code:"ANSWER_NUMBER_INVALID"});
+    }
+    if (question.type === "date" && value && !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+      throw Object.assign(new Error("La date n’est pas valide : " + question.label), {status:400,code:"ANSWER_DATE_INVALID"});
+    }
+    if (question.type === "select" && value && !question.options.includes(value)) {
+      throw Object.assign(new Error("Choisissez une option valide pour : " + question.label), {status:400,code:"ANSWER_OPTION_INVALID"});
+    }
+    if (question.type === "yes_no" && question.required && typeof value !== "boolean") {
+      throw Object.assign(new Error("Répondez par oui ou non : " + question.label), {status:400,code:"ANSWER_REQUIRED"});
+    }
+    result[question.key] = value;
+  }
+  return result;
+}
+function normalizePipelineStage(value) {
+  return RECRUITMENT_PIPELINE.includes(String(value || "")) ? String(value) : "";
+}
+
 function validCampaignId(value) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || ""));
 }
