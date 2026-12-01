@@ -24,7 +24,7 @@ function questionRow(q){const row=document.createElement("div");row.className="e
  const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Retirer";remove.addEventListener("click",()=>row.remove());
  row.append(label,required,remove);return row;}
 function collect(){
- const document_schema=[...$("documentEditor").querySelectorAll("[data-docEnabled]")].map(el=>{const key=el.dataset.docEnabled;return{key,enabled:el.checked,required:$("documentEditor").querySelector('[data-docRequired="'+key+'"]')?.checked||false};});
+ const document_schema=[...$("documentEditor").querySelectorAll("[data-doc-enabled]")].map(el=>{const key=el.dataset.docEnabled;return{key,enabled:el.checked,required:$("documentEditor").querySelector('[data-doc-required="'+key+'"]')?.checked||false};});
  const question_schema=[...$("questionEditor").querySelectorAll("[data-q]")].map(row=>({key:row.dataset.q,label:row.querySelector("[data-label]").value.trim(),type:row.dataset.type,required:row.querySelector("[data-required]")?.checked||false,options:JSON.parse(row.dataset.options||"[]")}));
  return{title:$("title").value.trim(),description:$("description").value.trim(),template_key:$("templateKey").value,document_schema,question_schema};
 }
