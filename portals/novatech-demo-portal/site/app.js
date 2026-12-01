@@ -230,7 +230,7 @@
       });
       message(
         "authMessage",
-        "Supabase a accepté la demande de renvoi. Cela ne confirme pas la livraison de l'e-mail. Vérifiez la boîte de réception et les courriers indésirables. Si rien n'arrive, la configuration SMTP du projet doit être vérifiée."
+        "NOVATECH a demandé l'envoi d'un nouvel e-mail directement via Resend. Vérifiez votre boîte de réception et les courriers indésirables."
       );
       cooldownSeconds = 30;
     } catch (error) {
