@@ -3,6 +3,19 @@ const api=window.NOVATECH_API_BASE,$=id=>document.getElementById(id);
 let configured=false;
 const msg=(t,bad=false)=>{$("message").textContent=t;$("message").className="notice"+(bad?" error":"")};
 function redirectToAccount(){const next=location.pathname+location.search+location.hash;location.replace("/app.html?next="+encodeURIComponent(next))}
+function renderOAuthApplicationBrand(connection){
+ const brand=$("oauthApplicationBrand"),logo=$("oauthApplicationLogo"),name=$("oauthApplicationName");
+ if(!brand||!logo||!name)return;
+ const appName=String(connection?.application_name||connection?.application?.name||"").trim();
+ const logoUrl=String(connection?.application_logo_url||connection?.application?.logo_url||"").trim();
+ name.textContent=appName||"Application OAuth UDCShare";
+ if(logoUrl){
+  logo.src=logoUrl;logo.alt=appName?"Logo de "+appName:"Logo de l’application OAuth UDCShare";logo.hidden=false;
+ }else{
+  logo.removeAttribute("src");logo.alt="";logo.hidden=true;
+ }
+ brand.hidden=!appName&&!logoUrl;
+}
 async function call(path,opt={}){
  if(!api)throw new Error("L’URL de l’API NOVATECH est absente. Rechargez la page puis réessayez.");
  const controller=new AbortController();
@@ -28,7 +41,7 @@ async function load(){
   const d=await call("/api/oauth-demo/config");
   
   const c=(d.connections||[]).find(x=>x.demo_slug==="oauth-only"&&x.is_active);
-  configured=Boolean(c);$("connect").disabled=!configured;
+  configured=Boolean(c);$("connect").disabled=!configured;renderOAuthApplicationBrand(c);
   if(c){
    $("clientId").value=c.client_id;$("clientSecret").value="";
    $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
@@ -77,7 +90,7 @@ $("save").onclick=async()=>{
   const d=await call("/api/oauth-demo/connections/oauth-only",{method:"POST",body:JSON.stringify({
    client_id:$("clientId").value,client_secret:$("clientSecret").value
   })});
-  configured=true;$("connect").disabled=false;$("clientSecret").value="";
+  configured=true;$("connect").disabled=false;renderOAuthApplicationBrand({application:d.application});$("clientSecret").value="";
   $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
   $("credentialHint").textContent="Client ID, Client Secret, autorisations et URI de retour gérés et vérifiés automatiquement auprès d’UDCShare. Configuration enregistrée chiffrée côté serveur NOVATECH.";
   saveMsg(d.client_secret_preserved
