@@ -601,6 +601,41 @@ async function oauthSession(req, slug) {
 async function db(req, path, options = {}) {
   return supabaseFetch("/rest/v1/" + path, options, req.accessToken);
 }
+async function dbWithCount(req, path) {
+  const response = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
+    method: "GET",
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: "Bearer " + req.accessToken,
+      "Accept-Profile": SUPABASE_DB_SCHEMA,
+      Prefer: "count=exact"
+    },
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000)
+  });
+  const raw = await response.text();
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch { data = raw; }
+  if (!response.ok) {
+    const error = new Error(data?.message || data?.hint || "Impossible de lire les candidatures.");
+    error.status = response.status;
+    error.code = data?.code || "DROPZONE_DATABASE_ERROR";
+    throw error;
+  }
+  const range = response.headers.get("content-range") || "";
+  const match = range.match(/\\/(\\d+|\\*)$/);
+  return { data: Array.isArray(data) ? data : [], total: match && match[1] !== "*" ? Number(match[1]) : null };
+}
+async function supabaseAdminDb(path, options = {}) {
+  const method = String(options.method || "GET").toUpperCase();
+  return supabaseAdminFetch("/rest/v1/" + path, {
+    ...options,
+    headers: {
+      ...(method === "GET" ? { "Accept-Profile": SUPABASE_DB_SCHEMA } : { "Content-Profile": SUPABASE_DB_SCHEMA }),
+      ...(options.headers || {})
+    }
+  });
+}
 function cleanConnection(row) {
   return {
     id: row.id, label: row.label, api_base_url: normalizeApiBase(row.api_base_url), project_id: row.project_id, api_client_id: row.project_id,
@@ -1138,6 +1173,330 @@ async function requireClientDemoConnection(req, res) {
   }
   return connection;
 }
+
+function validCampaignId(value) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || ""));
+}
+function candidateApplicationCode() {
+  const date = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  return "CV-" + date + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
+}
+function cleanCandidateField(value, maximum) {
+  return String(value || "").trim().replace(/[\\x00-\\x1f\\x7f]/g, "").slice(0, maximum);
+}
+async function findPublicDropzoneCampaign(token) {
+  if (!/^[A-Za-z0-9_-]{40,100}$/.test(String(token || ""))) return null;
+  const rows = await supabaseAdminDb(
+    "userdemo_dropzone_campaigns?select=id,owner_id,connection_id,title,description,status,public_token_hash" +
+    "&public_token_hash=eq." + sha256Hex(token) + "&limit=1"
+  );
+  return rows?.[0] || null;
+}
+async function getOwnedDropzoneCampaign(req, campaignId) {
+  if (!validCampaignId(campaignId)) return null;
+  const rows = await db(req,
+    "userdemo_dropzone_campaigns?select=id,owner_id,connection_id,title,description,status,created_at,updated_at,closed_at" +
+    "&id=eq." + encodeURIComponent(campaignId) +
+    "&owner_id=eq." + encodeURIComponent(req.user.id) + "&limit=1"
+  );
+  return rows?.[0] || null;
+}
+
+app.get("/api/dropzone/campaigns", requireUser, async (req, res) => {
+  try {
+    const campaigns = await db(req,
+      "userdemo_dropzone_campaigns?select=id,title,description,status,created_at,updated_at,closed_at" +
+      "&owner_id=eq." + encodeURIComponent(req.user.id) + "&order=created_at.desc&limit=50"
+    );
+    return res.json({ campaigns: campaigns || [] });
+  } catch (error) {
+    return jsonError(res, error.status || 502, error.code || "CAMPAIGNS_UNAVAILABLE", "Impossible de charger vos campagnes de recrutement.");
+  }
+});
+
+app.post("/api/dropzone/campaigns", requireUser, limit(10, 60 * 60 * 1000), async (req, res) => {
+  try {
+    const title = cleanCandidateField(req.body?.title, 140);
+    const description = cleanCandidateField(req.body?.description, 3000);
+    if (title.length < 3) return jsonError(res, 400, "CAMPAIGN_TITLE_REQUIRED", "Indiquez l’intitulé du recrutement.");
+    const connection = await requireClientDemoConnection(req, res);
+    if (!connection) return;
+    const token = crypto.randomBytes(36).toString("base64url");
+    const rows = await db(req, "userdemo_dropzone_campaigns", {
+      method: "POST",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({
+        owner_id: req.user.id,
+        connection_id: connection.id,
+        title,
+        description,
+        public_token_hash: sha256Hex(token),
+        status: "active"
+      })
+    });
+    const campaign = rows?.[0];
+    if (!campaign?.id) throw new Error("La campagne n’a pas été enregistrée.");
+    return res.status(201).json({
+      campaign: {
+        id: campaign.id, title: campaign.title, description: campaign.description,
+        status: campaign.status, created_at: campaign.created_at
+      },
+      candidate_url: ALLOWED_ORIGIN + "/candidate.html?token=" + encodeURIComponent(token)
+    });
+  } catch (error) {
+    return jsonError(res, error.status || 502, error.code || "CAMPAIGN_CREATE_FAILED",
+      error.message || "Impossible de créer la campagne.");
+  }
+});
+
+app.post("/api/dropzone/campaigns/:campaignId/link", requireUser, limit(20, 60 * 60 * 1000), async (req, res) => {
+  try {
+    const campaign = await getOwnedDropzoneCampaign(req, req.params.campaignId);
+    if (!campaign) return jsonError(res, 404, "CAMPAIGN_NOT_FOUND", "Campagne introuvable.");
+    if (campaign.status !== "active") return jsonError(res, 409, "CAMPAIGN_CLOSED", "Cette campagne est clôturée. Réactivez-la avant de générer un lien candidat.");
+    const token = crypto.randomBytes(36).toString("base64url");
+    await db(req, "userdemo_dropzone_campaigns?id=eq." + encodeURIComponent(campaign.id) +
+      "&owner_id=eq." + encodeURIComponent(req.user.id), {
+        method: "PATCH", headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ public_token_hash: sha256Hex(token), updated_at: new Date().toISOString() })
+      });
+    return res.json({ candidate_url: ALLOWED_ORIGIN + "/candidate.html?token=" + encodeURIComponent(token) });
+  } catch (error) {
+    return jsonError(res, error.status || 502, error.code || "CAMPAIGN_LINK_FAILED", "Impossible de générer le lien candidat.");
+  }
+});
+
+app.post("/api/dropzone/campaigns/:campaignId/status", requireUser, limit(20, 60 * 60 * 1000), async (req, res) => {
+  const status = req.body?.status;
+  if (!["active", "closed"].includes(status)) return jsonError(res, 400, "CAMPAIGN_STATUS_INVALID", "Statut de campagne invalide.");
+  try {
+    const campaign = await getOwnedDropzoneCampaign(req, req.params.campaignId);
+    if (!campaign) return jsonError(res, 404, "CAMPAIGN_NOT_FOUND", "Campagne introuvable.");
+    const closedAt = status === "closed" ? new Date().toISOString() : null;
+    await db(req, "userdemo_dropzone_campaigns?id=eq." + encodeURIComponent(campaign.id) +
+      "&owner_id=eq." + encodeURIComponent(req.user.id), {
+        method: "PATCH", headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ status, closed_at: closedAt, updated_at: new Date().toISOString() })
+      });
+    return res.json({ ok: true, status });
+  } catch (error) {
+    return jsonError(res, error.status || 502, error.code || "CAMPAIGN_STATUS_UPDATE_FAILED", "Impossible de modifier la campagne.");
+  }
+});
+
+app.get("/api/dropzone/campaigns/:campaignId/overview", requireUser, async (req, res) => {
+  try {
+    const campaign = await getOwnedDropzoneCampaign(req, req.params.campaignId);
+    if (!campaign) return jsonError(res, 404, "CAMPAIGN_NOT_FOUND", "Campagne introuvable.");
+    const page = Math.max(1, Math.min(10000, Number.parseInt(req.query?.page, 10) || 1));
+    const pageSize = 50;
+    const base = "userdemo_dropzone_applications?select=id&campaign_id=eq." + encodeURIComponent(campaign.id) +
+      "&owner_id=eq." + encodeURIComponent(req.user.id);
+    const kinshasaDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Kinshasa", year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(new Date());
+    const todayStart = new Date(kinshasaDate + "T00:00:00+01:00").toISOString();
+    const weekStart = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const [total, today, lastSevenDays, receiving, listed] = await Promise.all([
+      dbWithCount(req, base + "&status=eq.submitted&limit=1"),
+      dbWithCount(req, base + "&status=eq.submitted&submitted_at=gte." + encodeURIComponent(todayStart) + "&limit=1"),
+      dbWithCount(req, base + "&status=eq.submitted&submitted_at=gte." + encodeURIComponent(weekStart) + "&limit=1"),
+      dbWithCount(req, base + "&status=eq.receiving&limit=1"),
+      dbWithCount(req,
+        "userdemo_dropzone_applications?select=id,application_code,last_name,middle_name,first_name,email,phone,city,file_name,file_size,mime_type,submitted_at" +
+        "&campaign_id=eq." + encodeURIComponent(campaign.id) +
+        "&owner_id=eq." + encodeURIComponent(req.user.id) +
+        "&status=eq.submitted&order=submitted_at.desc&limit=" + pageSize +
+        "&offset=" + ((page - 1) * pageSize))
+    ]);
+    return res.json({
+      campaign: {
+        id: campaign.id, title: campaign.title, description: campaign.description,
+        status: campaign.status, created_at: campaign.created_at, closed_at: campaign.closed_at
+      },
+      stats: {
+        total: total.total || 0,
+        today: today.total || 0,
+        last_seven_days: lastSevenDays.total || 0,
+        receiving: receiving.total || 0,
+        files_received: total.total || 0
+      },
+      applications: listed.data,
+      pagination: { page, page_size: pageSize, total: listed.total || 0, total_pages: Math.max(1, Math.ceil((listed.total || 0) / pageSize)) }
+    });
+  } catch (error) {
+    return jsonError(res, error.status || 502, error.code || "APPLICATIONS_UNAVAILABLE", "Impossible de charger la liste des candidatures.");
+  }
+});
+
+app.get("/api/dropzone/campaigns/:campaignId/applications/:applicationId/cv", requireUser, limit(60, 60 * 60 * 1000), async (req, res) => {
+  try {
+    const campaign = await getOwnedDropzoneCampaign(req, req.params.campaignId);
+    if (!campaign || !validCampaignId(req.params.applicationId)) return jsonError(res, 404, "APPLICATION_NOT_FOUND", "Candidature introuvable.");
+    const rows = await db(req,
+      "userdemo_dropzone_applications?select=id,owner_id,udcshare_file_id,file_name,file_size,mime_type,status" +
+      "&id=eq." + encodeURIComponent(req.params.applicationId) +
+      "&campaign_id=eq." + encodeURIComponent(campaign.id) +
+      "&owner_id=eq." + encodeURIComponent(req.user.id) + "&status=eq.submitted&limit=1"
+    );
+    const application = rows?.[0];
+    if (!application?.udcshare_file_id) return jsonError(res, 404, "CV_NOT_FOUND", "CV introuvable pour cette candidature.");
+    const connections = await db(req,
+      "userdemo_api_connections?select=*&id=eq." + encodeURIComponent(campaign.connection_id) +
+      "&userdemo_id=eq." + encodeURIComponent(req.user.id) + "&is_active=eq.true&limit=1"
+    );
+    const connection = connections?.[0];
+    if (!connection) return jsonError(res, 409, "API_CONNECTION_INACTIVE", "La connexion API de cette campagne n’est plus active.");
+    const apiBase = await validateApiBase(normalizeApiBase(connection.api_base_url));
+    const apiKey = decryptSecret(connection);
+    const apiClientId = connection.api_client_id || connection.project_id;
+    const suffix = "/apps/" + encodeURIComponent(apiClientId) + "/files/" +
+      encodeURIComponent(application.udcshare_file_id) + "/download";
+    const upstream = await fetch(apiBase + suffix, {
+      method: "GET",
+      headers: {
+        "X-API-Key": apiKey,
+        "X-External-User-ID": externalUserId(req.user.id)
+      },
+      cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(120000)
+    });
+    if (!upstream.ok) {
+      const payload = await upstream.json().catch(() => ({}));
+      return jsonError(res, upstream.status >= 400 && upstream.status < 500 ? upstream.status : 502,
+        payload?.error?.code || "CV_DOWNLOAD_FAILED",
+        payload?.error?.message || "UDCShare n’a pas pu fournir ce CV.");
+    }
+    const bytes = Buffer.from(await upstream.arrayBuffer());
+    const safeFilename = String(application.file_name || "CV")
+      .replace(/[\\/\\x00-\\x1f\\x7f]/g, "_").slice(0, 180);
+    res.setHeader("Content-Type", application.mime_type || upstream.headers.get("content-type") || "application/octet-stream");
+    res.setHeader("Content-Length", String(bytes.length));
+    res.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encodeURIComponent(safeFilename));
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.status(200).end(bytes);
+  } catch (error) {
+    return jsonError(res, error.status || 502, error.code || "CV_DOWNLOAD_FAILED", "Le téléchargement du CV a échoué.");
+  }
+});
+
+app.get("/api/dropzone/public/:token", limit(60, 60 * 60 * 1000), async (req, res) => {
+  try {
+    const campaign = await findPublicDropzoneCampaign(req.params.token);
+    if (!campaign) return jsonError(res, 404, "CAMPAIGN_LINK_INVALID", "Ce lien de candidature est invalide ou n’existe plus.");
+    if (campaign.status !== "active") return jsonError(res, 410, "CAMPAIGN_CLOSED", "Les candidatures pour cette offre sont clôturées.");
+    return res.json({
+      campaign: { title: campaign.title, description: campaign.description, status: campaign.status }
+    });
+  } catch (error) {
+    return jsonError(res, error.status || 503, error.code || "PUBLIC_CAMPAIGN_UNAVAILABLE", "Le formulaire de candidature est momentanément indisponible.");
+  }
+});
+
+app.post("/api/dropzone/public/:token/applications", limit(12, 60 * 60 * 1000, "Trop de tentatives de candidature depuis cette connexion."), parseDropzoneFile, async (req, res) => {
+  if (!req.file) return jsonError(res, 400, "CV_REQUIRED", "Joignez votre CV pour terminer la candidature.");
+  const extension = require("node:path").extname(String(req.file.originalname || "")).toLowerCase();
+  if (![".pdf", ".doc", ".docx"].includes(extension)) return jsonError(res, 415, "CV_FORMAT_NOT_ALLOWED", "Formats acceptés : PDF, DOC ou DOCX.");
+  if (!req.file.size) return jsonError(res, 400, "EMPTY_FILE", "Le fichier choisi est vide.");
+  const lastName = cleanCandidateField(req.body?.last_name, 100);
+  const middleName = cleanCandidateField(req.body?.middle_name, 100);
+  const firstName = cleanCandidateField(req.body?.first_name, 100);
+  const email = cleanCandidateField(req.body?.email, 254).toLowerCase();
+  const phone = cleanCandidateField(req.body?.phone, 40);
+  const city = cleanCandidateField(req.body?.city, 120);
+  if (!lastName || !firstName || !phone || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    return jsonError(res, 400, "CANDIDATE_DETAILS_INVALID", "Vérifiez le nom, le prénom, l’adresse e-mail et le numéro de téléphone.");
+  }
+  let draft = null;
+  try {
+    const campaign = await findPublicDropzoneCampaign(req.params.token);
+    if (!campaign) return jsonError(res, 404, "CAMPAIGN_LINK_INVALID", "Ce lien de candidature est invalide ou n’existe plus.");
+    if (campaign.status !== "active") return jsonError(res, 410, "CAMPAIGN_CLOSED", "Les candidatures pour cette offre sont clôturées.");
+    const connections = await supabaseAdminDb(
+      "userdemo_api_connections?select=*&id=eq." + encodeURIComponent(campaign.connection_id) +
+      "&userdemo_id=eq." + encodeURIComponent(campaign.owner_id) + "&is_active=eq.true&limit=1"
+    );
+    const connection = connections?.[0];
+    if (!connection) return jsonError(res, 409, "RECRUITMENT_API_CONNECTION_INACTIVE", "La ressource API du recrutement n’est plus active. Contactez le responsable.");
+    const applicationCode = candidateApplicationCode();
+    const fileOriginalName = String(req.file.originalname || "CV" + extension)
+      .replace(/[\\/\\x00-\\x1f\\x7f]/g, "_").slice(0, 140);
+    const draftRows = await supabaseAdminDb("userdemo_dropzone_applications", {
+      method: "POST",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({
+        campaign_id: campaign.id, owner_id: campaign.owner_id,
+        application_code: applicationCode,
+        last_name: lastName, middle_name: middleName, first_name: firstName,
+        email, phone, city, status: "receiving"
+      })
+    });
+    draft = draftRows?.[0];
+    if (!draft?.id) throw new Error("La candidature n’a pas pu être initialisée.");
+    const apiBase = await validateApiBase(normalizeApiBase(connection.api_base_url));
+    const apiKey = decryptSecret(connection);
+    const apiClientId = connection.api_client_id || connection.project_id;
+    const safeName = applicationCode + "_" + fileOriginalName;
+    const form = new FormData();
+    form.append("file", new Blob([req.file.buffer], {
+      type: req.file.mimetype || "application/octet-stream"
+    }), safeName);
+    const upstream = await fetch(apiBase + "/apps/" + encodeURIComponent(apiClientId) + "/files", {
+      method: "POST",
+      headers: {
+        "X-API-Key": apiKey,
+        "X-External-User-ID": externalUserId(campaign.owner_id),
+        "Accept": "application/json"
+      },
+      body: form,
+      cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(120000)
+    });
+    const raw = await upstream.text();
+    let payload = null;
+    try { payload = raw ? JSON.parse(raw) : null; } catch { payload = { message: raw.slice(0, 300) }; }
+    if (!upstream.ok) {
+      const apiError = payload?.error;
+      const message = (apiError && typeof apiError === "object" && apiError.message) ||
+        payload?.message || (typeof apiError === "string" ? apiError : "UDCShare a refusé ce CV.");
+      const code = (apiError && typeof apiError === "object" && apiError.code) || payload?.code || "UDCSHARE_UPLOAD_FAILED";
+      await supabaseAdminDb("userdemo_dropzone_applications?id=eq." + encodeURIComponent(draft.id), {
+        method: "DELETE", headers: { Prefer: "return=minimal" }
+      }).catch(() => {});
+      draft = null;
+      return jsonError(res, upstream.status >= 400 && upstream.status < 500 ? upstream.status : 502, code, String(message).slice(0, 300));
+    }
+    const uploadedFile = payload?.file;
+    if (!uploadedFile?.id) throw Object.assign(new Error("UDCShare n’a pas retourné la référence du CV."), { code: "UDCSHARE_UPLOAD_RESPONSE_INVALID" });
+    const submittedAt = new Date().toISOString();
+    const updated = await supabaseAdminDb("userdemo_dropzone_applications?id=eq." + encodeURIComponent(draft.id), {
+      method: "PATCH", headers: { Prefer: "return=representation" },
+      body: JSON.stringify({
+        status: "submitted", udcshare_file_id: uploadedFile.id,
+        file_name: uploadedFile.name || safeName,
+        file_size: Number(uploadedFile.size) || req.file.size,
+        mime_type: uploadedFile.mime_type || req.file.mimetype || "application/octet-stream",
+        submitted_at: submittedAt
+      })
+    });
+    if (!updated?.[0] || updated[0].status !== "submitted") {
+      throw Object.assign(new Error("Le CV a été transmis, mais la confirmation de candidature n’a pas abouti. Contactez le responsable avec votre référence."), { code: "APPLICATION_CONFIRMATION_FAILED" });
+    }
+    return res.status(201).json({
+      ok: true, application: {
+        code: applicationCode, submitted_at: submittedAt,
+        campaign_title: campaign.title
+      },
+      message: "Votre dossier a été transmis. Conservez votre numéro de candidature."
+    });
+  } catch (error) {
+    if (draft?.id) {
+      await supabaseAdminDb("userdemo_dropzone_applications?id=eq." + encodeURIComponent(draft.id), {
+        method: "DELETE", headers: { Prefer: "return=minimal" }
+      }).catch(() => {});
+    }
+    return jsonError(res, error.status || 502, error.code || "APPLICATION_SUBMISSION_FAILED",
+      error.message || "Votre candidature n’a pas pu être enregistrée. Réessayez.");
+  }
+});
 
 app.post("/api/dropzone/upload", requireUser, limit(10, 60 * 60 * 1000), parseDropzoneFile, async (req, res) => {
   const started = Date.now();
