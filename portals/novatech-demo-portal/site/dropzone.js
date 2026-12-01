@@ -33,7 +33,7 @@
     if (!value) return "—";
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? "—" :
-      new Intl.DateTimeFormat("fr-CD", { dateStyle: "medium", timeStyle: "short" }).format(date);
+      new Intl.DateTimeFormat("fr-CD", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Kinshasa" }).format(date);
   }
   function formatBytes(value) {
     const bytes = Number(value || 0);
