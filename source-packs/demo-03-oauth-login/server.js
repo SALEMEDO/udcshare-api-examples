@@ -47,8 +47,12 @@ async function verifyIdToken(token,nonce){
   const valid=crypto.verify("RSA-SHA256",Buffer.from(parts[0]+"."+parts[1]),publicKey,Buffer.from(parts[2],"base64url"));
   if(!valid)throw new Error("Signature ID Token invalide.");
   const now=Math.floor(Date.now()/1000),aud=Array.isArray(claims.aud)?claims.aud:[claims.aud];
-  if(claims.iss!==ISSUER||!aud.includes(CLIENT_ID)||claims.exp<=now-30||claims.iat>now+60||claims.nonce!==nonce||!claims.sub){
-    throw new Error("Les claims ID Token (issuer, audience, expiration, nonce ou sujet) sont invalides.");
+  if(claims.iss!==ISSUER||!CLIENT_ID||!aud.includes(CLIENT_ID)||
+     !Number.isFinite(claims.exp)||claims.exp<=now-30||
+     !Number.isFinite(claims.iat)||claims.iat>now+60||
+     (claims.nbf!==undefined&&(!Number.isFinite(claims.nbf)||claims.nbf>now+30))||
+     claims.nonce!==nonce||typeof claims.sub!=="string"||!claims.sub){
+    throw new Error("Les claims ID Token (issuer, audience, expiration, nonce, sujet ou dates) sont invalides.");
   }
   if(aud.length>1&&claims.azp!==CLIENT_ID)throw new Error("Authorized party ID Token invalide.");
   return claims;
