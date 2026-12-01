@@ -2,12 +2,12 @@
 <header><strong>NOVATECH</strong><span>Démo 4 · Connexion et gestion des fichiers</span></header><main>
 <p class="muted"><a href="/">← Toutes les démonstrations</a> · <a href="/app.html">Mon compte NOVATECH</a></p>
 <h1>Connexion et gestion des fichiers</h1><p>OAuth 2.0 + API : associez l’identité de l’utilisateur UDCShare à une ressource API de projet pour consulter, envoyer et supprimer les fichiers autorisés.</p>
-<section class="panel"><h2>1. Configurer la connexion et l’accès API</h2><p>Créez un client OAuth distinct de celui de la démonstration 3. Le projet UDCShare associé doit être configuré en mode OAuth + API et autoriser les scopes fichiers.</p>
-<div class="field"><label>URI de retour exacte</label><input id="redirect" readonly></div>
+<section class="panel"><h2>1. Configurer la connexion et l’accès API</h2><p>Saisissez les identifiants du client OAuth lié à la ressource API de votre projet UDCShare (mode OAuth + API). NOVATECH vérifie les deux accès avant d'enregistrer quoi que ce soit.</p>
+<p class="muted">L’URI de retour NOVATECH est détectée automatiquement et vérifiée auprès d’UDCShare.</p>
 <div class="grid"><div class="field"><label>Client ID OAuth</label><input id="clientId" autocomplete="off" placeholder="Client ID OAuth"></div><div class="field"><label>Client Secret OAuth</label><input id="clientSecret" type="password" autocomplete="new-password" placeholder="Obligatoire la première fois"></div>
-<div class="field"><label>API base URL</label><input id="apiBase" value="https://api.udcshare.com/v1"></div><div class="field"><label>api_client_id (ressource API)</label><input id="apiClientId" placeholder="Identifiant public de la ressource"></div>
-<div class="field"><label>Clé API du projet</label><input id="apiKey" type="password" autocomplete="new-password" placeholder="Obligatoire la première fois"></div></div>
-<button id="save">Enregistrer la configuration</button><p id="credentialHint" class="muted">Après enregistrement, le Client Secret OAuth et la clé API sont conservés chiffrés. Vous n’aurez pas à les saisir à chaque visite.</p></section>
+
+<div class="field"><label>Clé API privée du projet</label><input id="apiKey" type="password" autocomplete="new-password" placeholder="Obligatoire la première fois"></div></div><p id="apiResourceHint" class="muted">NOVATECH récupérera automatiquement l’identifiant public de la ressource API liée au client OAuth et utilisera l’endpoint officiel UDCShare. Aucune version à choisir.</p>
+<button id="save">Tester et enregistrer</button><p id="credentialHint" class="muted">Après enregistrement, le Client Secret OAuth et la clé API sont conservés chiffrés. Vous n’aurez pas à les saisir à chaque visite.</p></section>
 <section class="panel"><h2>2. Connexion utilisateur</h2><div class="actions"><button id="connect">Continuer avec UDCShare</button><button class="secondary" id="me">Vérifier la session</button><button class="secondary" id="logout">Se déconnecter</button></div><div id="message" class="notice" role="status">Configurez votre client avant de vous connecter.</div><div id="identity" hidden style="margin-top:12px"></div></section>
 <section class="panel"><h2>3. Tester les opérations fichiers</h2><div class="actions"><button id="list" class="secondary">Lister mes fichiers</button></div><div class="field"><label>Envoyer un fichier (50 Mo maximum pour la démo)</label><input id="file" type="file"></div><button id="upload">Envoyer dans mon Google Drive UDCShare</button>
 <div class="grid"><div class="field"><label>ID du fichier à supprimer</label><input id="fileId" placeholder="ID retourné par l'API"></div><div class="field" style="align-self:end"><button id="delete" class="secondary">Supprimer le fichier</button></div></div>
@@ -28,21 +28,20 @@ async function call(path,opt={}){
 }
 async function load(){
  try{
-  const d=await call("/api/oauth-demo/config");$("redirect").value=d.redirect_uri;
+  const d=await call("/api/oauth-demo/config");
   const c=(d.connections||[]).find(x=>x.demo_slug==="oauth-api"&&x.is_active);
   configured=Boolean(c);
   ["connect","list","upload","delete"].forEach(id=>$(id).disabled=!configured);
   if(c){
    $("clientId").value=c.client_id;
-   $("apiBase").value=(c.api_base_url==="https://udcshare.com/api/v1"||c.api_base_url==="https://udcshare.com/api/v1/")?"https://api.udcshare.com/v1":(c.api_base_url||"https://api.udcshare.com/v1");
-   $("apiClientId").value=c.api_client_id||"";
+   $("apiResourceHint").textContent="Ressource API détectée automatiquement : "+(c.api_client_id||"non renseignée")+". Endpoint officiel UDCShare sélectionné automatiquement.";
    $("clientSecret").value="";$("apiKey").value="";
    $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
    $("apiKey").placeholder="Déjà enregistrée — laissez vide pour la conserver";
    $("credentialHint").textContent="Configuration retrouvée dans votre compte NOVATECH. Le Client Secret OAuth et la clé API sont conservés chiffrés côté serveur. Laissez ces champs vides pour les garder ; saisissez une nouvelle valeur uniquement pour la remplacer.";
    msg("Votre configuration OAuth + API est retrouvée. Aucune ressaisie des secrets n’est nécessaire.");
   }else{
-   $("credentialHint").textContent="Première configuration : renseignez le Client ID, le Client Secret, le api_client_id et la clé API. Ils seront enregistrés dans votre compte NOVATECH.";
+   $("credentialHint").textContent="Première configuration : saisissez le Client ID OAuth, le Client Secret OAuth et la clé API privée. NOVATECH détectera l’URI et l’identifiant de ressource, puis testera les accès avant enregistrement.";
    msg("Configurez votre client OAuth + API une seule fois pour ce compte.");
   }
   await me();
@@ -58,15 +57,15 @@ async function me(){
 $("save").onclick=async()=>{
  try{
   const d=await call("/api/oauth-demo/connections/oauth-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-   client_id:$("clientId").value,client_secret:$("clientSecret").value,redirect_uri:$("redirect").value,
-   api_base_url:$("apiBase").value,api_client_id:$("apiClientId").value,api_key:$("apiKey").value
+   client_id:$("clientId").value,client_secret:$("clientSecret").value,api_key:$("apiKey").value
   })});
   configured=true;["connect","list","upload","delete"].forEach(id=>$(id).disabled=false);
   $("clientSecret").value="";$("apiKey").value="";
   $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
   $("apiKey").placeholder="Déjà enregistrée — laissez vide pour la conserver";
   $("credentialHint").textContent="Configuration enregistrée dans votre compte NOVATECH. Le Client Secret OAuth et la clé API restent chiffrés côté serveur. Vous n’aurez pas à les ressaisir.";
-  msg((d.client_secret_preserved?"Client Secret conservé. ":"Client Secret enregistré. ")+(d.api_key_preserved?"Clé API conservée.":"Clé API enregistrée."));
+  $("apiResourceHint").textContent="Ressource API vérifiée : "+(d.api_client_id||"").toString()+". Endpoint officiel UDCShare sélectionné automatiquement.";
+  msg("Vérification réussie : client OAuth, callback et clé API confirmés. Configuration enregistrée de façon chiffrée.");
  }catch(e){if(e.status===401){redirectToAccount();return}msg(e.message,true)}
 };
 $("connect").onclick=()=>{if(!configured){msg("Enregistrez d’abord votre configuration OAuth + API.",true);return}location.href=api+"/api/oauth-demo/oauth-api/authorize"};
