@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Portail de gestion des fichiers avec l'API UDCShare.">
+  <title>Portail de fichiers — UDCShare</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">UDCShare <span>File Portal</span></a>
+    <span id="apiStatus" class="status">Connexion à l'API…</span>
+  </header>
+  <main class="container">
+    <section class="hero">
+      <p class="eyebrow">PORTAIL CLIENT · DÉMO 01</p>
+      <h1>Vos fichiers, un seul espace de gestion</h1>
+      <p>Envoyez des documents, retrouvez vos fichiers et suivez l'utilisation de votre ressource UDCShare.</p>
+    </section>
+    <section class="stats" aria-label="Statistiques">
+      <article><span>Fichiers trouvés</span><strong id="fileCount">—</strong></article>
+      <article><span>Stockage Drive utilisé</span><strong id="used">—</strong></article>
+      <article><span>Quota / utilisation API</span><strong id="quota">—</strong></article>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><p class="eyebrow">AJOUTER UN FICHIER</p><h2>Envoyer vers votre espace UDCShare</h2></div></div>
+      <form id="uploadForm">
+        <label class="drop" for="fileInput">
+          <strong>Choisir un fichier à envoyer</strong>
+          <span>Le dépôt passe par le backend de votre application. La clé API n'est pas exposée au navigateur.</span>
+          <input id="fileInput" type="file" required>
+        </label>
+        <button id="uploadButton" type="submit">Envoyer le fichier</button>
+        <p id="uploadMessage" class="message" role="status"></p>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <div><p class="eyebrow">VOTRE ESPACE</p><h2>Fichiers disponibles</h2></div>
+        <button id="refreshButton" class="secondary" type="button">Actualiser</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nom</th><th>Type</th><th>Taille</th><th>Date</th><th>Actions</th></tr></thead>
+          <tbody id="fileRows"><tr><td colspan="5">Chargement…</td></tr></tbody>
+        </table>
+      </div>
+      <p id="listMessage" class="message" role="status"></p>
+    </section>
+    <p class="footnote">Les fichiers sont conservés dans le Google Drive associé à votre ressource UDCShare. Cette page est un exemple d'intégration, pas un service de stockage indépendant.</p>
+  </main>
+</body>
+</html>
