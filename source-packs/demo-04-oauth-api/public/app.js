@@ -22,12 +22,23 @@ function renderFiles(payload){
   for(const file of files){
     const tr=document.createElement("tr");
     for(const value of [file.name||file.filename||"Fichier",file.id||"—"]){const td=document.createElement("td");td.textContent=value;tr.append(td);}
-    const td=document.createElement("td"),button=document.createElement("button");button.className="secondary";button.textContent="Supprimer";
+    const td=document.createElement("td"),download=document.createElement("button");download.className="secondary";download.textContent="Télécharger";
+    download.addEventListener("click",()=>downloadFile(file.id,file.name||"fichier"));
+    const button=document.createElement("button");button.className="secondary";button.textContent="Supprimer";
     button.addEventListener("click",async()=>{if(!confirm("Supprimer ce fichier ?"))return;try{await api("/api/files/"+encodeURIComponent(file.id),{method:"DELETE"});await listFiles();}catch(e){$("output").textContent=e.message;}});
-    td.append(button);tr.append(td);host.append(tr);
+    td.append(download,button);tr.append(td);host.append(tr);
   }
 }
 async function listFiles(){try{renderFiles(await api("/api/files"));}catch(e){$("output").textContent=e.message;}}
+async function downloadFile(id,name){
+  try{
+    const response=await fetch("/api/files/"+encodeURIComponent(id)+"/download?name="+encodeURIComponent(name),{credentials:"same-origin",cache:"no-store"});
+    if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body?.error?.message||"Téléchargement refusé.");}
+    const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }catch(error){$("output").textContent=error.message;}
+}
 $("login").addEventListener("click",()=>location.href="/auth/udcshare");
 $("refresh").addEventListener("click",loadIdentity);
 $("logout").addEventListener("click",async()=>{try{await api("/auth/logout",{method:"POST"});}finally{setConnected(false);$("identity").hidden=true;message("Session terminée.");}});
