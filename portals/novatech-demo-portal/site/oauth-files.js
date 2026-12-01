@@ -1,6 +1,44 @@
 (()=>{
 const api=window.NOVATECH_API_BASE,$=id=>document.getElementById(id);
 let configured=false;
+function notifyOAuthPopup(demoSlug,success,error=""){
+ if(!window.opener||window.opener===window)return;
+ try{
+  window.opener.postMessage({source:"novatech-oauth",demoSlug,success,error},location.origin);
+  window.close();
+ }catch{}
+}
+function startOAuthPopup(demoSlug){
+ if(!configured){msg("Enregistrez d’abord votre configuration OAuth + API.",true);return}
+ const popup=window.open("about:blank","novatech-udcshare-"+demoSlug,"popup=yes,width=520,height=720,resizable=yes,scrollbars=yes");
+ if(!popup){msg("La fenêtre de connexion a été bloquée. Autorisez les fenêtres contextuelles pour NOVATECH puis réessayez.",true);return}
+ let finished=false;
+ const cleanup=()=>{
+  if(finished)return;
+  finished=true;
+  window.removeEventListener("message",onMessage);
+  window.clearInterval(closeWatcher);
+ };
+ const onMessage=event=>{
+  if(event.origin!==location.origin||event.source!==popup||event.data?.source!=="novatech-oauth"||event.data?.demoSlug!==demoSlug)return;
+  cleanup();
+  if(event.data.success){
+   msg("Autorisation UDCShare réussie. Vérification de la session…");
+   me();
+  }else{
+   msg("Autorisation UDCShare annulée ou refusée"+(event.data.error?": "+event.data.error:"")+" .",true);
+  }
+ };
+ window.addEventListener("message",onMessage);
+ const closeWatcher=window.setInterval(async()=>{
+  if(finished||!popup.closed)return;
+  cleanup();
+  const connected=await me();
+  if(!connected)msg("La fenêtre de connexion a été fermée avant la fin de l’autorisation.",true);
+ },500);
+ popup.location.href=api+"/api/oauth-demo/"+demoSlug+"/authorize";
+ popup.focus();
+}
 const msg=(t,bad=false)=>{$("message").textContent=t;$("message").className="notice"+(bad?" error":"")};
 const out=d=>{$("output").textContent=JSON.stringify(d,null,2)};
 function redirectToAccount(){const next=location.pathname+location.search+location.hash;location.replace("/app.html?next="+encodeURIComponent(next))}
@@ -71,7 +109,8 @@ async function me(){
   const d=await call("/api/oauth-demo/oauth-api/me");
   $("identity").hidden=false;$("identity").textContent="Connecté : "+(d.identity.name||d.identity.email||d.identity.sub)+" · scopes : "+d.scopes.join(", ");
   msg("Session OAuth active.");
- }catch(e){$("identity").hidden=true;if(e.status===401&&e.code!=="OAUTH_SESSION_REQUIRED")redirectToAccount()}
+  return true;
+ }catch(e){$("identity").hidden=true;if(e.status===401&&e.code!=="OAUTH_SESSION_REQUIRED")redirectToAccount();return false}
 }
 const saveMsg=(t,bad=false)=>{msg(t,bad);const el=$("saveStatus");el.textContent=t;el.className="notice"+(bad?" error":"");el.hidden=false;el.scrollIntoView({behavior:"smooth",block:"nearest"})};
 function oauthClientIdError(){
@@ -109,7 +148,7 @@ $("save").onclick=async()=>{
  }catch(e){if(e.status===401){saveMsg("Votre session NOVATECH a expiré. Reconnectez-vous depuis Mon compte, puis revenez à cette démonstration.",true);return}saveMsg(e.message,true)}
  finally{button.disabled=false;button.textContent="Tester et enregistrer"}
 };
-$("connect").onclick=()=>{if(!configured){msg("Enregistrez d’abord votre configuration OAuth + API.",true);return}location.href=api+"/api/oauth-demo/oauth-api/authorize"};
+$("connect").onclick=()=>startOAuthPopup("oauth-api");
 $("me").onclick=me;
 $("logout").onclick=async()=>{try{await call("/api/oauth-demo/oauth-api/logout",{method:"POST"});$("identity").hidden=true;msg("Session UDCShare terminée. Votre compte et votre configuration NOVATECH sont conservés.")}catch(e){if(e.status===401){redirectToAccount();return}msg(e.message,true)}};
 $("list").onclick=async()=>{try{out(await call("/api/oauth-demo/files"))}catch(e){if(e.status===401){redirectToAccount();return}out({error:e.message})}};
@@ -120,6 +159,15 @@ $("upload").onclick=async()=>{
  catch(e){if(e.status===401){redirectToAccount();return}out({error:e.message})}
 };
 $("delete").onclick=async()=>{const id=$("fileId").value.trim();if(!id)return msg("Saisissez l'ID du fichier à supprimer.",true);try{out(await call("/api/oauth-demo/files/"+encodeURIComponent(id),{method:"DELETE"}))}catch(e){if(e.status===401){redirectToAccount();return}out({error:e.message})}};
-if(new URLSearchParams(location.search).has("connected"))msg("Autorisation UDCShare réussie.");
+const oauthParams=new URLSearchParams(location.search);
+if(oauthParams.has("connected")){
+ msg("Autorisation UDCShare réussie.");
+ notifyOAuthPopup("oauth-api",true);
+}
+if(oauthParams.has("oauth_error")){
+ const oauthError=oauthParams.get("oauth_error");
+ msg("Autorisation refusée ou annulée : "+oauthError,true);
+ notifyOAuthPopup("oauth-api",false,oauthError);
+}
 load();
 })();
