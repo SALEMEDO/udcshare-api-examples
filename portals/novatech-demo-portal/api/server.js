@@ -23,7 +23,7 @@ const MAX_API_RESPONSE = 1024 * 1024;
 // Secrets used by Supabase Auth's Send Email Hook. The hook sends directly through Resend;
 // Supabase's built-in SMTP sender is not used for NOVATECH auth messages.
 const RESEND_API_KEY = String(process.env.RESEND_API_KEY || "").trim();
-const SUPABASE_SEND_EMAIL_HOOK_SECRET = String(process.env.SUPABASE_SEND_EMAIL_HOOK_SECRET || "").trim();
+const SUPABASE_SERVICE_ROLE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 const RESEND_AUTH_FROM = String(process.env.RESEND_AUTH_FROM || "NOVATECH <support@udcshare.com>").trim();
 const RESEND_AUTH_REPLY_TO = String(process.env.RESEND_AUTH_REPLY_TO || "support@udcshare.com").trim();
 
@@ -77,188 +77,109 @@ app.use((req, res, next) => {
   next();
 });
 
-function safeBufferEqual(left, right) {
-  const a = Buffer.from(left || []);
-  const b = Buffer.from(right || []);
-  return a.length === b.length && a.length > 0 && crypto.timingSafeEqual(a, b);
-}
-function authEmailHookKeys() {
-  return SUPABASE_SEND_EMAIL_HOOK_SECRET.split("|").map(value => value.trim()).filter(Boolean).map(value => {
-    const encoded = value.replace(/^v\d+,whsec_/, "");
-    return Buffer.from(encoded, "base64");
-  }).filter(value => value.length > 0);
-}
-function verifyAuthEmailHook(req, rawBody) {
-  const messageId = req.get("webhook-id") || "";
-  const timestamp = req.get("webhook-timestamp") || "";
-  const signatureHeader = req.get("webhook-signature") || "";
-  const timestampSeconds = Number(timestamp);
-  if (!messageId || !Number.isFinite(timestampSeconds) || !signatureHeader) return false;
-  // Reject replayed requests outside the five-minute delivery window.
-  if (Math.abs(Math.floor(Date.now() / 1000) - timestampSeconds) > 300) return false;
-  const keys = authEmailHookKeys();
-  if (!keys.length) return false;
-  const signedPayload = Buffer.concat([
-    Buffer.from(messageId + "." + timestamp + ".", "utf8"),
-    Buffer.from(rawBody)
-  ]);
-  const signatures = signatureHeader.split(/\s+/).filter(Boolean).map(value => {
-    const comma = value.indexOf(",");
-    return comma > 0 && value.slice(0, comma) === "v1" ? Buffer.from(value.slice(comma + 1), "base64") : null;
-  }).filter(Boolean);
-  return keys.some(key => {
-    const expected = crypto.createHmac("sha256", key).update(signedPayload).digest();
-    return signatures.some(signature => safeBufferEqual(expected, signature));
+async function supabaseAdminFetch(path, options = {}) {
+  if (!SUPABASE_SERVICE_ROLE_KEY) {
+    throw Object.assign(new Error("La clé administrative Supabase doit être configurée côté serveur."), {
+      status: 503,
+      code: "SUPABASE_ADMIN_NOT_CONFIGURED"
+    });
+  }
+  const response = await fetch(SUPABASE_URL + path, {
+    ...options,
+    headers: {
+      apikey: SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: "Bearer " + SUPABASE_SERVICE_ROLE_KEY,
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.headers || {})
+    },
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000)
   });
+  const raw = await response.text();
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch { data = raw; }
+  if (!response.ok) {
+    const error = new Error(data?.msg || data?.message || data?.error_description || "Erreur administrative Supabase.");
+    error.status = response.status;
+    error.code = data?.code || data?.error || "SUPABASE_ADMIN_ERROR";
+    throw error;
+  }
+  return data;
 }
+
 function escapeEmailHtml(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[character]);
 }
-function authEmailCopy(actionType) {
-  const copy = {
-    signup: {
-      subject: "Confirmez votre adresse e-mail — NOVATECH",
-      title: "Confirmez votre adresse e-mail",
-      text: "Merci d’avoir créé votre espace développeur NOVATECH. Confirmez votre adresse pour activer votre compte.",
-      button: "Confirmer mon adresse"
-    },
-    invite: {
-      subject: "Votre invitation NOVATECH",
-      title: "Vous êtes invité à rejoindre NOVATECH",
-      text: "Une invitation vous permet de rejoindre votre espace développeur NOVATECH.",
-      button: "Accepter l’invitation"
-    },
-    magiclink: {
-      subject: "Votre lien de connexion — NOVATECH",
-      title: "Connectez-vous à NOVATECH",
-      text: "Utilisez le bouton ci-dessous pour ouvrir votre espace développeur.",
-      button: "Me connecter"
-    },
-    recovery: {
-      subject: "Réinitialisez votre mot de passe — NOVATECH",
-      title: "Réinitialisation du mot de passe",
-      text: "Une demande de réinitialisation du mot de passe de votre compte NOVATECH a été effectuée.",
-      button: "Réinitialiser mon mot de passe"
-    },
-    email_change: {
-      subject: "Confirmez votre changement d’adresse — NOVATECH",
-      title: "Confirmez votre changement d’adresse",
-      text: "Confirmez le changement d’adresse e-mail associé à votre compte NOVATECH.",
-      button: "Confirmer le changement"
-    },
-    email: {
-      subject: "Votre code de connexion — NOVATECH",
-      title: "Votre code de vérification",
-      text: "Saisissez ce code pour confirmer votre adresse e-mail et continuer.",
-      button: ""
-    },
-    reauthentication: {
-      subject: "Confirmez votre identité — NOVATECH",
-      title: "Confirmez votre identité",
-      text: "Saisissez ce code pour confirmer cette action sensible sur votre compte.",
-      button: ""
-    },
-    password_changed_notification: {
-      subject: "Votre mot de passe a été modifié — NOVATECH",
-      title: "Mot de passe modifié",
-      text: "Le mot de passe de votre compte NOVATECH vient d’être modifié. Si vous n’êtes pas à l’origine de cette action, contactez le support.",
-      button: ""
-    },
-    email_changed_notification: {
-      subject: "Votre adresse e-mail a été modifiée — NOVATECH",
-      title: "Adresse e-mail modifiée",
-      text: "L’adresse e-mail associée à votre compte NOVATECH vient d’être modifiée.",
-      button: ""
-    },
-    phone_changed_notification: {
-      subject: "Votre numéro de téléphone a été modifié — NOVATECH",
-      title: "Numéro de téléphone modifié",
-      text: "Le numéro de téléphone associé à votre compte NOVATECH vient d’être modifié.",
-      button: ""
-    },
-    identity_linked_notification: {
-      subject: "Un mode de connexion a été ajouté — NOVATECH",
-      title: "Mode de connexion ajouté",
-      text: "Un nouveau mode de connexion vient d’être associé à votre compte NOVATECH.",
-      button: ""
-    },
-    identity_unlinked_notification: {
-      subject: "Un mode de connexion a été retiré — NOVATECH",
-      title: "Mode de connexion retiré",
-      text: "Un mode de connexion vient d’être retiré de votre compte NOVATECH.",
-      button: ""
-    },
-    mfa_factor_enrolled_notification: {
-      subject: "Une protection supplémentaire a été activée — NOVATECH",
-      title: "Protection supplémentaire activée",
-      text: "Une méthode de vérification en deux étapes vient d’être activée sur votre compte NOVATECH.",
-      button: ""
-    },
-    mfa_factor_unenrolled_notification: {
-      subject: "Une protection supplémentaire a été désactivée — NOVATECH",
-      title: "Protection supplémentaire désactivée",
-      text: "Une méthode de vérification en deux étapes vient d’être désactivée sur votre compte NOVATECH.",
-      button: ""
-    }
+
+async function generateSignupConfirmation(email, confirmationRedirect, password, displayName) {
+  const query = "?redirect_to=" + encodeURIComponent(confirmationRedirect);
+  const body = {
+    type: "signup",
+    email,
+    ...(password ? { password } : {}),
+    ...(displayName ? { data: { full_name: displayName } } : {})
   };
-  return copy[actionType] || null;
+  const generated = await supabaseAdminFetch("/auth/v1/admin/generate_link" + query, {
+    method: "POST",
+    body: JSON.stringify(body)
+  });
+  const actionLink = String(generated?.action_link || "");
+  const emailOtp = String(generated?.email_otp || "");
+  if (!actionLink || !emailOtp) {
+    throw Object.assign(new Error("Supabase n’a pas généré le lien de confirmation."), {
+      status: 502,
+      code: "AUTH_LINK_GENERATION_FAILED"
+    });
+  }
+  const actionUrl = new URL(actionLink);
+  if (actionUrl.origin !== new URL(SUPABASE_URL).origin || actionUrl.pathname !== "/auth/v1/verify") {
+    throw Object.assign(new Error("Le lien de confirmation généré n’est pas valide."), {
+      status: 502,
+      code: "AUTH_LINK_INVALID"
+    });
+  }
+  return { actionLink, emailOtp, userId: generated.id || null, hashedToken: generated.hashed_token || "" };
 }
-function makeAuthEmailHtml({ title, text, actionUrl = "", button = "", token = "" }) {
-  const safeTitle = escapeEmailHtml(title);
-  const safeText = escapeEmailHtml(text);
-  const safeToken = escapeEmailHtml(token);
-  const action = actionUrl && button
-    ? '<p style="text-align:center;margin:30px 0"><a href="' + escapeEmailHtml(actionUrl) + '" style="display:inline-block;background:#b78b39;color:#102a25;text-decoration:none;font-weight:700;padding:14px 26px;border-radius:9px">' + escapeEmailHtml(button) + '</a></p>'
-    : "";
-  const code = safeToken
-    ? '<div style="margin:26px 0;text-align:center;background:#182d27;border:1px solid #b78b39;border-radius:12px;padding:20px"><strong style="font:700 32px/1.3 ui-monospace,monospace;letter-spacing:8px;color:#f3d98e">' + safeToken + '</strong></div>'
-    : "";
-  return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + safeTitle + '</title></head>' +
+
+async function sendResendSignupConfirmation(to, generated, messageId = "") {
+  if (!RESEND_API_KEY) {
+    throw Object.assign(new Error("RESEND_API_KEY est absente du Worker NOVATECH."), {
+      status: 503,
+      code: "RESEND_NOT_CONFIGURED"
+    });
+  }
+  const actionLink = escapeEmailHtml(generated.actionLink);
+  const otp = escapeEmailHtml(generated.emailOtp);
+  const html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confirmez votre adresse e-mail — NOVATECH</title></head>' +
     '<body style="margin:0;background:#0b1715;padding:28px 12px;font-family:Arial,sans-serif;color:#eaf2ed">' +
     '<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:560px;margin:auto;background:#102a25;border:1px solid #29443b;border-radius:16px">' +
     '<tr><td style="padding:34px 30px"><div style="color:#f3d98e;font-weight:800;letter-spacing:2px;font-size:13px">NOVATECH</div>' +
-    '<h1 style="font-size:24px;line-height:1.3;margin:24px 0 16px;color:#fff">' + safeTitle + '</h1>' +
-    '<p style="font-size:15px;line-height:1.7;color:#d4e0d9">' + safeText + '</p>' + code + action +
-    '<p style="font-size:12px;line-height:1.6;color:#a8b9b0;margin-top:26px">Si vous n’êtes pas à l’origine de cette demande, ignorez ce message. Ne partagez jamais votre code de vérification.</p>' +
+    '<h1 style="font-size:24px;line-height:1.3;margin:24px 0 16px;color:#fff">Confirmez votre adresse e-mail</h1>' +
+    '<p style="font-size:15px;line-height:1.7;color:#d4e0d9">Merci de créer votre espace développeur NOVATECH. Cliquez sur le bouton ci-dessous pour confirmer votre adresse e-mail.</p>' +
+    '<p style="text-align:center;margin:30px 0"><a href="' + actionLink + '" style="display:inline-block;background:#b78b39;color:#102a25;text-decoration:none;font-weight:700;padding:14px 26px;border-radius:9px">Confirmer mon adresse</a></p>' +
+    '<p style="font-size:14px;line-height:1.6;color:#d4e0d9;text-align:center">Ou saisissez ce code de confirmation :</p>' +
+    '<div style="margin:20px 0 26px;text-align:center;background:#182d27;border:1px solid #b78b39;border-radius:12px;padding:20px"><strong style="font:700 32px/1.3 ui-monospace,monospace;letter-spacing:8px;color:#f3d98e">' + otp + '</strong></div>' +
+    '<p style="font-size:12px;line-height:1.6;color:#a8b9b0;margin-top:26px">Si vous n’êtes pas à l’origine de cette inscription, ignorez ce message. Ne partagez jamais ce code avec quelqu’un.</p>' +
     '<p style="font-size:12px;color:#8fa399;margin-top:24px;border-top:1px solid #29443b;padding-top:18px">NOVATECH · Espace développeur propulsé par UDCShare</p>' +
     '</td></tr></table></body></html>';
-}
-async function sendResendAuthEmail(to, actionType, emailData, messageId, tokenHash, token) {
-  if (!RESEND_API_KEY) throw Object.assign(new Error("RESEND_API_KEY is missing."), { code: "RESEND_NOT_CONFIGURED" });
-  const copy = authEmailCopy(actionType);
-  if (!copy) throw Object.assign(new Error("Unsupported Supabase Auth email action."), { code: "AUTH_EMAIL_ACTION_UNSUPPORTED" });
-  const actionUrl = tokenHash && ["signup", "invite", "magiclink", "recovery", "email_change", "email", "reauthentication"].includes(actionType)
-    ? (() => {
-        const verifyUrl = new URL("/auth/v1/verify", SUPABASE_URL);
-        verifyUrl.searchParams.set("token", String(tokenHash));
-        verifyUrl.searchParams.set("type", actionType);
-        const redirectTo = String(emailData.redirect_to || emailData.site_url || "");
-        if (redirectTo) verifyUrl.searchParams.set("redirect_to", redirectTo);
-        return verifyUrl.toString();
-      })()
-    : "";
-  const html = makeAuthEmailHtml({
-    title: copy.title,
-    text: copy.text,
-    actionUrl,
-    button: copy.button,
-    token: ["email", "reauthentication"].includes(actionType) ? token : ""
-  });
   const payload = {
     from: RESEND_AUTH_FROM,
     to,
-    subject: copy.subject,
+    subject: "Confirmez votre adresse e-mail — NOVATECH",
     html,
     ...(RESEND_AUTH_REPLY_TO ? { reply_to: RESEND_AUTH_REPLY_TO } : {})
   };
+  const idempotency = generated.hashedToken
+    ? "novatech-auth-" + crypto.createHash("sha256").update(String(generated.hashedToken) + "|" + to).digest("hex")
+    : (messageId ? "novatech-auth-" + crypto.createHash("sha256").update(String(messageId) + "|" + to).digest("hex") : "");
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
       Authorization: "Bearer " + RESEND_API_KEY,
       "Content-Type": "application/json",
-      ...(messageId ? { "Idempotency-Key": "novatech-auth-" + crypto.createHash("sha256").update(String(messageId) + "|" + to).digest("hex") } : {})
+      ...(idempotency ? { "Idempotency-Key": idempotency } : {})
     },
     body: JSON.stringify(payload),
     cache: "no-store",
@@ -266,74 +187,14 @@ async function sendResendAuthEmail(to, actionType, emailData, messageId, tokenHa
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.id) {
-    const providerMessage = String(result.message || result.error || "Resend rejected the message.");
-    console.error("[auth-email-hook] Resend delivery failed:", response.status, providerMessage.slice(0, 180));
-    throw Object.assign(new Error("Resend could not accept the authentication email."), { code: "RESEND_SEND_FAILED", status: response.status });
+    console.error("[auth-email] Resend rejected message:", response.status, String(result.message || result.error || "").slice(0, 180));
+    throw Object.assign(new Error("Resend n’a pas pu accepter l’e-mail de confirmation."), {
+      status: response.status === 429 ? 429 : 502,
+      code: "RESEND_SEND_FAILED"
+    });
   }
   return result.id;
 }
-async function handleSupabaseAuthEmailHook(event, messageId) {
-  const emailData = event?.email_data || {};
-  const actionType = String(emailData.email_action_type || "");
-  const user = event?.user || {};
-  if (actionType === "email_change") {
-    const sends = [];
-    // Supabase's secure email-change hook maps the current and new email token/hash pairs
-    // in a counterintuitive way; preserve that documented pairing.
-    if (emailData.token && emailData.token_hash_new && user.email) {
-      sends.push(sendResendAuthEmail(user.email, actionType, emailData, messageId + "-current", emailData.token_hash_new, emailData.token));
-    }
-    if (emailData.token_new && emailData.token_hash && user.new_email) {
-      sends.push(sendResendAuthEmail(user.new_email, actionType, emailData, messageId + "-new", emailData.token_hash, emailData.token_new));
-    }
-    // With secure email change disabled, Supabase supplies only one token/hash pair.
-    if (!sends.length) {
-      const recipient = user.new_email || user.email;
-      const tokenHash = emailData.token_hash || emailData.token_hash_new;
-      const token = emailData.token || emailData.token_new;
-      if (recipient && tokenHash && token) {
-        sends.push(sendResendAuthEmail(recipient, actionType, emailData, messageId + "-single", tokenHash, token));
-      }
-    }
-    if (!sends.length) throw Object.assign(new Error("Email-change hook payload is incomplete."), { code: "AUTH_EMAIL_PAYLOAD_INVALID" });
-    await Promise.all(sends);
-    return;
-  }
-  const recipient = String(user.email || "");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
-    throw Object.assign(new Error("Authentication email recipient is invalid."), { code: "AUTH_EMAIL_RECIPIENT_INVALID" });
-  }
-  await sendResendAuthEmail(
-    recipient,
-    actionType,
-    emailData,
-    messageId,
-    emailData.token_hash || "",
-    emailData.token || ""
-  );
-}
-
-// Register before express.json(): Standard Webhooks signatures must be checked against the exact raw body.
-app.post("/api/hooks/auth-email", express.raw({ type: "application/json", limit: "128kb" }), async (req, res) => {
-  const rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.from("");
-  if (!RESEND_API_KEY || !SUPABASE_SEND_EMAIL_HOOK_SECRET) {
-    return jsonError(res, 503, "AUTH_EMAIL_NOT_CONFIGURED", "Le service d’e-mails NOVATECH via Resend n’est pas encore configuré.");
-  }
-  if (!verifyAuthEmailHook(req, rawBody)) {
-    return jsonError(res, 401, "AUTH_EMAIL_HOOK_SIGNATURE_INVALID", "Signature du service d’e-mails invalide.");
-  }
-  let event;
-  try { event = JSON.parse(rawBody.toString("utf8")); } catch {
-    return jsonError(res, 400, "AUTH_EMAIL_PAYLOAD_INVALID", "Événement d’e-mail invalide.");
-  }
-  try {
-    await handleSupabaseAuthEmailHook(event, req.get("webhook-id") || crypto.randomUUID());
-    return res.status(200).json({});
-  } catch (error) {
-    const status = error.status === 429 ? 429 : 502;
-    return jsonError(res, status, error.code || "AUTH_EMAIL_DELIVERY_FAILED", "Resend n’a pas pu accepter l’e-mail d’authentification. Réessayez plus tard.");
-  }
-});
 
 app.use(express.json({ limit: "128kb" }));
 
@@ -809,7 +670,7 @@ app.get("/api/config", (_req, res) => res.json({
   app: "NOVATECH Developer Playground",
   authReady: Boolean(SUPABASE_URL && SUPABASE_ANON_KEY),
   credentialVaultReady: /^[0-9a-f]{64}$/i.test(ENCRYPTION_KEY),
-  emailDeliveryReady: Boolean(RESEND_API_KEY && SUPABASE_SEND_EMAIL_HOOK_SECRET),
+  emailDeliveryReady: Boolean(RESEND_API_KEY && SUPABASE_SERVICE_ROLE_KEY),
   userApiKeysInRender: false
 }));
 app.get("/api/health", (_req, res) => res.json({
@@ -818,7 +679,7 @@ app.get("/api/health", (_req, res) => res.json({
   configured: configured(),
   authReady: Boolean(SUPABASE_URL && SUPABASE_ANON_KEY),
   credentialVaultReady: /^[0-9a-f]{64}$/i.test(ENCRYPTION_KEY),
-  emailDeliveryReady: Boolean(RESEND_API_KEY && SUPABASE_SEND_EMAIL_HOOK_SECRET)
+  emailDeliveryReady: Boolean(RESEND_API_KEY && SUPABASE_SERVICE_ROLE_KEY)
 }));
 app.get("/api/openapi.json", (_req, res) => {
   const definitions = [
@@ -892,6 +753,8 @@ function authConfirmationRedirect(value) {
 
 app.post("/api/auth/signup", limit(12, 15 * 60 * 1000, "Trop de demandes d’inscription depuis cette connexion."), async (req, res) => {
   if (!configured()) return jsonError(res, 503, "SERVICE_NOT_CONFIGURED", "L'inscription n'est pas encore configurée.");
+  if (!RESEND_API_KEY) return jsonError(res, 503, "RESEND_NOT_CONFIGURED", "Le service d’e-mails Resend n’est pas configuré.");
+  if (!SUPABASE_SERVICE_ROLE_KEY) return jsonError(res, 503, "SUPABASE_ADMIN_NOT_CONFIGURED", "La clé administrative Supabase doit être ajoutée aux secrets du Worker.");
   const email = String(req.body?.email || "").trim().toLowerCase();
   const password = String(req.body?.password || "");
   const displayName = String(req.body?.display_name || "").trim().slice(0, 100);
@@ -902,47 +765,33 @@ app.post("/api/auth/signup", limit(12, 15 * 60 * 1000, "Trop de demandes d’ins
     if (!confirmationRedirect.startsWith("https://") || confirmationRedirect.includes("localhost") || confirmationRedirect.includes("127.0.0.1")) {
       return jsonError(res, 500, "AUTH_REDIRECT_MISCONFIGURED", "La redirection de confirmation doit utiliser une adresse HTTPS publique.");
     }
-    const result = await supabaseFetch("/auth/v1/signup?redirect_to=" + encodeURIComponent(confirmationRedirect), {
-      method: "POST", body: JSON.stringify({ email, password, data: { full_name: displayName } })
-    });
-    if (result.access_token) {
-      setSessionCookies(res, result);
-      const user = result.user || result;
-      req.user = user; req.accessToken = result.access_token;
-      await ensureDemoProfile(req);
-      return res.status(201).json({ created: true, authenticated: true, message: "Votre espace développeur est créé." });
-    }
-
-    // Supabase intentionally obfuscates duplicate signups to prevent user enumeration.
-    // An empty identities array is the documented signal that the email already belongs to an account.
-    const signupUser = result?.user || result;
-    const alreadyRegistered = Array.isArray(signupUser?.identities) && signupUser.identities.length === 0;
-    if (alreadyRegistered) {
-      const emailConfirmed = Boolean(signupUser.email_confirmed_at || signupUser.confirmed_at);
-      if (emailConfirmed) {
-        return jsonError(
-          res, 409, "ACCOUNT_ALREADY_EXISTS",
-          "Ce compte existe déjà et son adresse e-mail est confirmée. Connectez-vous avec cette adresse e-mail et votre mot de passe habituel. Aucun nouvel e-mail n'a été envoyé."
-        );
-      }
-      return jsonError(
-        res, 409, "ACCOUNT_PENDING_CONFIRMATION",
-        "Ce compte existe déjà, mais son adresse e-mail n'est pas encore confirmée. Utilisez le bouton « Renvoyer l'e-mail de confirmation » pour terminer l'inscription. Ne créez pas un autre compte."
-      );
-    }
-
+    const generated = await generateSignupConfirmation(email, confirmationRedirect, password, displayName);
+    await sendResendSignupConfirmation(email, generated);
     return res.status(201).json({
       created: true,
       authenticated: false,
       confirmation_pending: true,
-      message: "Inscription enregistrée. Vous devez confirmer votre adresse e-mail avant de vous connecter. Vérifiez votre boîte de réception et vos courriers indésirables. Si vous ne recevez rien, vous pourrez demander un nouvel e-mail de confirmation."
+      message: "Votre inscription est enregistrée. Un e-mail de confirmation a été envoyé par NOVATECH via Resend. Cliquez sur le bouton du message ou saisissez le code reçu."
     });
   } catch (error) {
-    return jsonError(res, error.status || 400, error.code || "SIGNUP_FAILED", error.message);
+    const raw = String(error.message || "").toLowerCase();
+    if (error.status === 422 || raw.includes("already registered") || raw.includes("already confirmed") || raw.includes("email exists")) {
+      const confirmed = raw.includes("already confirmed") || raw.includes("already registered") || raw.includes("email exists");
+      return jsonError(
+        res, 409, confirmed ? "ACCOUNT_ALREADY_EXISTS" : "ACCOUNT_PENDING_CONFIRMATION",
+        confirmed
+          ? "Ce compte existe déjà. Connectez-vous avec votre adresse e-mail et votre mot de passe habituel."
+          : "Cette adresse est déjà inscrite mais n'est pas encore confirmée. Utilisez le bouton de renvoi pour recevoir un nouveau message."
+      );
+    }
+    return jsonError(res, error.status || 400, error.code || "SIGNUP_FAILED", error.message || "Impossible de créer le compte pour le moment.");
   }
 });
-app.post("/api/auth/resend-confirmation", limit(3, 15 * 60 * 1000), async (req, res) => {
+
+app.post("/api/auth/resend-confirmation", limit(3, 15 * 15 * 1000), async (req, res) => {
   if (!configured()) return jsonError(res, 503, "SERVICE_NOT_CONFIGURED", "Le service de compte NOVATECH n'est pas encore configuré.");
+  if (!RESEND_API_KEY) return jsonError(res, 503, "RESEND_NOT_CONFIGURED", "Le service d’e-mails Resend n’est pas configuré.");
+  if (!SUPABASE_SERVICE_ROLE_KEY) return jsonError(res, 503, "SUPABASE_ADMIN_NOT_CONFIGURED", "La clé administrative Supabase doit être ajoutée aux secrets du Worker.");
   const email = String(req.body?.email || "").trim().toLowerCase();
   const at = email.indexOf("@");
   if (!email || email.includes(" ") || at < 1 || email.lastIndexOf(".") < at + 2) {
@@ -953,20 +802,21 @@ app.post("/api/auth/resend-confirmation", limit(3, 15 * 60 * 1000), async (req, 
     if (!confirmationRedirect.startsWith("https://") || confirmationRedirect.includes("localhost") || confirmationRedirect.includes("127.0.0.1")) {
       return jsonError(res, 500, "AUTH_REDIRECT_MISCONFIGURED", "La redirection de confirmation doit utiliser une adresse HTTPS publique.");
     }
-    await supabaseFetch("/auth/v1/resend?redirect_to=" + encodeURIComponent(confirmationRedirect), {
-      method: "POST",
-      body: JSON.stringify({ type: "signup", email })
-    });
+    const generated = await generateSignupConfirmation(email, confirmationRedirect, "", "");
+    await sendResendSignupConfirmation(email, generated);
     return res.json({
       sent: true,
-      message: "Demande traitée. Si cette adresse attend une confirmation, un nouvel e-mail vient d'être demandé. Vérifiez aussi les courriers indésirables."
+      message: "Un nouvel e-mail de confirmation a été envoyé directement par NOVATECH via Resend. Vérifiez votre boîte de réception et vos courriers indésirables."
     });
   } catch (error) {
-    const status = error.status || 400;
-    const message = status === 429
-      ? "Trop de demandes. Attendez quelques minutes avant de réessayer."
-      : error.message || "Impossible de demander un nouvel e-mail pour le moment.";
-    return jsonError(res, status, error.code || "RESEND_FAILED", message);
+    if (error.status === 422 || error.status === 404 || error.code === "email_exists" || error.code === "user_not_found") {
+      // Keep the response neutral for addresses that have no pending confirmation.
+      return res.json({
+        sent: true,
+        message: "Si cette adresse attend une confirmation, un nouvel e-mail vient d'être envoyé par NOVATECH via Resend."
+      });
+    }
+    return jsonError(res, error.status || 400, error.code || "RESEND_FAILED", error.status === 429 ? "Trop de demandes. Attendez quelques minutes avant de réessayer." : error.message || "Impossible d'envoyer un nouvel e-mail pour le moment.");
   }
 });
 app.post("/api/auth/login", limit(8, 15 * 60 * 1000), async (req, res) => {
