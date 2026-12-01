@@ -19,7 +19,7 @@ const ALLOWED_ORIGINS = new Set(String(process.env.NOVATECH_ALLOWED_ORIGIN || "h
 const ALLOWED_ORIGIN = [...ALLOWED_ORIGINS][0] || "https://novatech-test.udcshare.com";
 const COOKIE_SECURE = process.env.NODE_ENV !== "development";
 const MAX_API_RESPONSE = 1024 * 1024;
-const UDCSHARE_API_BASE_URL = String(process.env.NOVATECH_UDCSHARE_API_BASE_URL || "https://api.udcshare.com/v1").replace(/\\/+$/, "");
+const UDCSHARE_API_BASE_URL = String(process.env.NOVATECH_UDCSHARE_API_BASE_URL || "https://api.udcshare.com/v1").replace(/\/+$/, "");
 
 // Server-side custom auth delivery: Supabase creates the one-time confirmation link;
 // NOVATECH sends it directly through Resend. No Supabase email delivery is triggered.
@@ -885,36 +885,77 @@ app.get("/api/connections", requireUser, async (req, res) => {
 });
 app.post("/api/connections", requireUser, limit(10, 60 * 60 * 1000), async (req, res) => {
   const label = String(req.body?.label || "Configuration API globale").trim().slice(0, 80) || "Configuration API globale";
-  const projectId = String(req.body?.project_id || "").trim().slice(0, 180);
-  const apiKey = String(req.body?.api_key || "").trim();
-  if (!projectId || apiKey.length > 2048) return jsonError(res, 400, "CONFIGURATION_INCOMPLETE", "L'identifiant client API (api_client_id) est obligatoire.");
+  const apiClientId = String(req.body?.project_id || "").trim().slice(0, 180);
+  const submittedApiKey = String(req.body?.api_key || "").trim();
+  if (!apiClientId || apiClientId.length > 180 || submittedApiKey.length > 2048) {
+    return jsonError(res, 400, "CONFIGURATION_INCOMPLETE", "L’identifiant public api_client_id est obligatoire.");
+  }
+
   try {
-    const apiBaseUrl = await validateApiBase(req.body?.api_base_url);
-    // Une clé vide lors d'une mise à jour conserve le secret déjà chiffré.
-    const secret = apiKey ? encryptSecret(apiKey) : null;
-    // Réutilise la ligne la plus récente pour conserver l'identifiant et l'historique liés.
-    const existing = await db(req, "userdemo_api_connections?select=id&userdemo_id=eq." + encodeURIComponent(req.user.id) + "&order=created_at.desc&limit=1");
+    const currentRows = await db(req, "userdemo_api_connections?select=id,project_id,api_key_ciphertext,api_key_iv,api_key_tag&userdemo_id=eq." +
+      encodeURIComponent(req.user.id) + "&is_active=eq.true&order=created_at.desc&limit=1");
+    const existing = currentRows?.[0] || null;
+    const hasNewApiKey = Boolean(submittedApiKey);
+    const apiKey = submittedApiKey ||
+      (existing && apiClientId === existing.project_id && existing.api_key_ciphertext
+        ? decryptSecret(existing)
+        : "");
+    if (!apiKey || apiKey.length > 2048) {
+      return jsonError(res, 400, "API_KEY_REQUIRED", "Saisissez la clé API privée du projet. Une clé déjà enregistrée est conservée si vous gardez le même api_client_id.");
+    }
+    if (!hasNewApiKey && (!existing?.api_key_ciphertext || apiClientId !== existing.project_id)) {
+      return jsonError(res, 400, "API_KEY_REQUIRED", "Le api_client_id a changé : saisissez la clé API correspondant à cette ressource.");
+    }
+
+    // L’URL et la version de l’API sont gérées par NOVATECH, pas par le développeur.
+    const apiBaseUrl = await validateApiBase(UDCSHARE_API_BASE_URL);
+    const temporaryConnection = {
+      api_base_url: apiBaseUrl,
+      project_id: apiClientId,
+      ...encryptSecret(apiKey)
+    };
+    const verification = await callUserApi(
+      temporaryConnection,
+      req.user.id,
+      projectSuffix(temporaryConnection, "status")
+    );
+
+    // Aucun secret n’est écrit en base avant la réussite du test réel de la ressource.
+    const secret = hasNewApiKey ? encryptSecret(apiKey) : null;
+    const verifiedAt = new Date().toISOString();
     let rows;
-    if (existing?.[0]?.id) {
-      rows = await db(req, "userdemo_api_connections?id=eq." + encodeURIComponent(existing[0].id) + "&userdemo_id=eq." + encodeURIComponent(req.user.id), {
+    if (existing?.id) {
+      rows = await db(req, "userdemo_api_connections?id=eq." + encodeURIComponent(existing.id) +
+        "&userdemo_id=eq." + encodeURIComponent(req.user.id), {
         method: "PATCH", headers: { Prefer: "return=representation" },
-        body: JSON.stringify({ label, api_base_url: apiBaseUrl, project_id: projectId, ...(secret || {}), is_active: true, last_status: "pending" })
+        body: JSON.stringify({
+          label, api_base_url: apiBaseUrl, project_id: apiClientId,
+          ...(secret || {}), is_active: true, last_status: "connected", last_verified_at: verifiedAt
+        })
       });
-      // Désactive les anciennes lignes éventuelles sans supprimer les historiques de tests.
-      await db(req, "userdemo_api_connections?userdemo_id=eq." + encodeURIComponent(req.user.id) + "&id=neq." + encodeURIComponent(existing[0].id) + "&is_active=eq.true", {
+      await db(req, "userdemo_api_connections?userdemo_id=eq." + encodeURIComponent(req.user.id) +
+        "&id=neq." + encodeURIComponent(existing.id) + "&is_active=eq.true", {
         method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ is_active: false })
       });
     } else {
-      if (!secret) return jsonError(res, 400, "API_KEY_REQUIRED", "La clé API privée est obligatoire pour le premier enregistrement.");
       rows = await db(req, "userdemo_api_connections", {
         method: "POST", headers: { Prefer: "return=representation" },
-        body: JSON.stringify({ userdemo_id: req.user.id, label, api_base_url: apiBaseUrl, project_id: projectId, ...secret, is_active: true })
+        body: JSON.stringify({
+          userdemo_id: req.user.id, label, api_base_url: apiBaseUrl, project_id: apiClientId,
+          ...encryptSecret(apiKey), is_active: true, last_status: "connected", last_verified_at: verifiedAt
+        })
       });
     }
-    if (!rows?.[0]) throw new Error("La configuration globale n'a pas été enregistrée.");
-    res.status(200).json({ connection: cleanConnection(rows[0]), message: "Configuration API globale enregistrée. Elle sera utilisée par toutes les démonstrations." });
+    if (!rows?.[0]) throw new Error("La configuration vérifiée n’a pas pu être enregistrée.");
+    return res.status(200).json({
+      verified: true,
+      verification: { status: verification.status, duration_ms: verification.duration },
+      connection: cleanConnection(rows[0]),
+      message: "Test API réussi. Configuration enregistrée de façon sécurisée."
+    });
   } catch (error) {
-    jsonError(res, error.status || 400, error.code || "CONNECTION_SAVE_FAILED", error.message || "Impossible d'enregistrer la configuration globale.");
+    return jsonError(res, error.status || 502, error.code || "API_VERIFICATION_FAILED",
+      "La clé API et la ressource n’ont pas été enregistrées : " + (error.message || "vérification refusée."));
   }
 });
 app.delete("/api/connections/:id", requireUser, async (req, res) => {
