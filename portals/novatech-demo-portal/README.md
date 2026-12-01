@@ -50,6 +50,14 @@ Les politiques RLS imposent auth.uid() = userdemo_id (ou id pour userdemo). Les 
 
 ## Démonstrations présentes
 
+1. Démo 1 — Portail de gestion des fichiers : envoi, consultation et gestion.
+2. Démo 2 — Laboratoire API : diagnostic, liste des fichiers, statistiques et quotas.
+3. Démo 3 — OAuth 2.0 / OpenID Connect : connexion et identité.
+4. Démo 4 — OAuth 2.0 + API : identité et opérations fichiers.
+5. Démo 5 — Dropzone : réception d'un CV depuis une interface avec glisser-déposer. Elle réutilise la connexion API des démos 1 et 2.
+
+Les endpoints exercés par ces démonstrations incluent :
+
 1. Diagnostic de la ressource : GET /apps/{clientId}/status.
 2. Fichiers du projet : GET /apps/{clientId}/files?limit=10.
 3. Statistiques privées : GET /stats.
@@ -83,6 +91,9 @@ Utilisez un projet Sandbox ou un projet dont vous êtes propriétaire, des fichi
 - Démo 2 — Laboratoire de test API (API Playground) : https://novatech-test.udcshare.com/app.html
 - Démo 3 — Connexion et identité UDCShare (OAuth 2.0 / OpenID Connect) : https://novatech-test.udcshare.com/oauth-login.html
 - Démo 4 — Connexion et gestion des fichiers (OAuth 2.0 + API) : https://novatech-test.udcshare.com/oauth-files.html.
+- Démo 5 — Dropzone de réception de CV : https://novatech-test.udcshare.com/dropzone.html. La page illustre une zone de glisser-déposer HTML et un upload multipart relayé par le backend vers `POST /apps/{clientId}/files`. Elle réutilise la configuration API des démos 1 et 2.
+
+La démo 5 utilise la même configuration API personnelle que les démos 1 et 2. Le développeur connecté dépose un fichier fictif dans la page Dropzone ; le backend NOVATECH transmet le CV à UDCShare et le fichier est réellement enregistré dans le Google Drive du projet. La limite locale de cette démonstration est de 15 Mo. Utilisez uniquement des documents de test.
 
 Les démos 3 et 4 utilisent les routes OAuth publiques UDCShare sous `https://udcshare.com/oauth`. La démo 3 vérifie la signature RS256 de l'ID Token à partir de `/oauth/jwks`, son issuer, son audience, son expiration et le nonce, puis compare le `sub` à UserInfo. La démo 4 ajoute la clé API de projet et la ressource fichiers associée : les requêtes passent par `https://api.udcshare.com/v1/apps/{api_client_id}/files` avec `X-API-Key` et `Authorization: Bearer`. Le Client Secret OAuth et la clé API restent chiffrés côté serveur. Les utilisateurs doivent rattacher explicitement le client OAuth à la ressource API dans la Developer Console UDCShare ; le simple rattachement du client au projet ne suffit pas.
 
