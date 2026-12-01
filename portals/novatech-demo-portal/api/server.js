@@ -414,7 +414,7 @@ async function verifyOAuthClientCredentials(clientId, clientSecret, redirectUri,
     });
   }
   if (slug === "oauth-api" &&
-      (!result.project?.id || !result.project?.name || result.project.status !== "active" ||
+      (result.owner_verified !== true || !result.project?.id || !result.project?.name || result.project.status !== "active" ||
        result.project.integration_mode !== "oauth_api" || result.project.uses_file_api !== true ||
        !result.api_resource?.api_client_id ||
        result.api_resource.oauth_app_id !== result.application?.id)) {
@@ -440,7 +440,7 @@ async function verifyApiResourceCredentials(apiClientId, apiKey) {
     const message = result.message || result.error?.message || "UDCShare n’a pas validé cet identifiant et cette clé API.";
     throw Object.assign(new Error(String(message)), { status: response.status >= 400 && response.status < 500 ? response.status : 502, code });
   }
-  if (result.resource?.api_client_id !== id || !result.project?.id || !result.project?.name || result.project.status !== "active") {
+  if (result.resource?.api_client_id !== id || result.owner_verified !== true || !result.project?.id || !result.project?.name || result.project.status !== "active") {
     throw Object.assign(new Error("Les informations de projet ou de ressource retournées par UDCShare sont incohérentes."), { status: 502, code: "API_VERIFY_RESPONSE_INVALID" });
   }
   return result;
@@ -987,10 +987,10 @@ app.post("/api/connections", requireUser, limit(10, 60 * 60 * 1000), async (req,
       verified: true,
       project: discovered.project,
       resource: discovered.resource,
-      api: { base_url: apiBaseUrl, version: "v1" },
+      api: { base_url: apiBaseUrl, version: discovered.api?.version || "v1" },
       verification: { status: verification.status, duration_ms: verification.duration },
       connection: cleanConnection(rows[0]),
-      message: "Identifiant client API et clé privée vérifiés. Projet « " + projectName + " » reconnu ; configuration enregistrée de façon sécurisée."
+      message: "Identifiant client API et clé privée vérifiés. Projet « " + projectName + " » reconnu, propriétaire confirmé ; configuration enregistrée de façon sécurisée."
     });
   } catch (error) {
     return jsonError(res, error.status || 502, error.code || "API_VERIFICATION_FAILED",
