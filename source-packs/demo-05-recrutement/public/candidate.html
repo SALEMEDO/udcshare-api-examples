@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Candidature — UDCShare</title><link rel="stylesheet" href="/app.css"><script src="/candidate.js" defer></script></head>
+<body><header class="topbar"><a class="brand" href="/manager.html">UDCShare <span>Recruitment Desk</span></a><span class="muted">Formulaire candidat sécurisé</span></header>
+<main class="wrap candidate-wrap">
+<section class="hero"><p class="eyebrow">CANDIDATURE EN LIGNE</p><h1 id="campaignTitle">Chargement de l'offre…</h1><p id="campaignDescription"></p></section>
+<section id="closedPanel" class="panel hidden"><h2>Cette campagne n'accepte plus de candidatures.</h2><p>Le lien est clôturé, expiré ou invalide. Contactez l'organisation si vous pensez qu'il s'agit d'une erreur.</p></section>
+<section id="candidatePanel" class="panel hidden">
+<div class="progress"><span id="progressOne" class="active">1. Identité et réponses</span><span id="progressTwo">2. Pièces demandées</span></div>
+<form id="identityForm">
+<h2>Vos informations</h2><div class="form-grid">
+<label>Nom *<input id="lastName" required maxlength="100"></label><label>Postnom<input id="middleName" maxlength="100"></label>
+<label>Prénom *<input id="firstName" required maxlength="100"></label><label>E-mail *<input id="email" type="email" required maxlength="254"></label>
+<label>Téléphone *<input id="phone" required maxlength="40"></label><label>Ville<input id="city" maxlength="120"></label></div>
+<h3>Questions de cette offre</h3><div id="questions" class="editor"></div>
+<label class="consent"><input id="consent" type="checkbox" required> J'accepte que les informations et documents de ma candidature soient transmis à l'organisation pour traiter cette demande.</label>
+<div class="honeypot"><label>Ne pas remplir<input id="website" autocomplete="off" tabindex="-1"></label></div>
+<button type="submit">Continuer vers les pièces demandées</button><p id="identityMessage" class="message"></p>
+</form>
+<form id="documentsForm" class="hidden">
+<h2>Pièces à fournir</h2><p class="muted">Les pièces obligatoires sont indiquées. Chaque fichier est envoyé directement vers l'espace UDCShare de l'organisation via son serveur.</p>
+<div id="documents" class="editor"></div><div class="inline"><button id="back" class="secondary" type="button">Retour</button><button id="submit" type="submit">Envoyer ma candidature</button></div><p id="documentMessage" class="message"></p>
+</form>
+</section>
+<section id="successPanel" class="panel hidden"><p class="eyebrow">DOSSIER TRANSMIS</p><h2>Votre candidature a été reçue.</h2><p>Référence à conserver : <strong id="reference"></strong></p><p id="receiptDate" class="muted"></p></section>
+</main></body></html>
