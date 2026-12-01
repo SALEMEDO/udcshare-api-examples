@@ -1346,7 +1346,7 @@ function normalizeAnswers(raw, questions) {
     if (question.type === "number" && value !== "" && !Number.isFinite(Number(value))) {
       throw Object.assign(new Error("La réponse doit être un nombre : " + question.label), {status:400,code:"ANSWER_NUMBER_INVALID"});
     }
-    if (question.type === "date" && value && !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+    if (question.type === "date" && value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
       throw Object.assign(new Error("La date n’est pas valide : " + question.label), {status:400,code:"ANSWER_DATE_INVALID"});
     }
     if (question.type === "select" && value && !question.options.includes(value)) {
@@ -1473,6 +1473,102 @@ app.post("/api/dropzone/campaigns/:campaignId/link", requireUser, limit(20, 60 *
   }
 });
 
+app.post("/api/dropzone/campaigns/:campaignId/update", requireUser, limit(10, 60 * 60 * 1000), async (req, res) => {
+  try {
+    const campaign = await getOwnedDropzoneCampaign(req, req.params.campaignId);
+    if (!campaign) return jsonError(res, 404, "CAMPAIGN_NOT_FOUND", "Campagne introuvable.");
+    if (campaign.status !== "active") return jsonError(res, 409, "CAMPAIGN_CLOSED", "Réouvrez la campagne avant de modifier son formulaire.");
+    const title = cleanCandidateField(req.body?.title, 140);
+    const description = cleanCandidateField(req.body?.description, 3000);
+    const templateKey = String(req.body?.template_key || campaign.template_key || "employment");
+    if (title.length < 3) return jsonError(res, 400, "CAMPAIGN_TITLE_REQUIRED", "Indiquez l’intitulé du recrutement.");
+    if (!RECRUITMENT_TEMPLATES[templateKey]) return jsonError(res, 400, "CAMPAIGN_TEMPLATE_INVALID", "Choisissez un modèle valide.");
+    const baseTemplate = RECRUITMENT_TEMPLATES[templateKey];
+    const documents = normalizeCampaignDocuments(templateKey, Array.isArray(req.body?.document_schema) ? req.body.document_schema : baseTemplate.documents);
+    const questions = normalizeCampaignQuestions(templateKey, Array.isArray(req.body?.question_schema) ? req.body.question_schema : baseTemplate.questions);
+    const existing = await dbWithCount(req,
+      "userdemo_dropzone_applications?select=id&campaign_id=eq." + encodeURIComponent(campaign.id) +
+      "&owner_id=eq." + encodeURIComponent(req.user.id) + "&status=eq.submitted&limit=1"
+    );
+    if ((existing.total || 0) > 0 && templateKey !== campaign.template_key) {
+      return jsonError(res, 409, "CAMPAIGN_TEMPLATE_LOCKED", "Cette campagne contient déjà des candidatures. Créez une nouvelle campagne pour changer de modèle.");
+    }
+    await db(req, "userdemo_dropzone_campaigns?id=eq." + encodeURIComponent(campaign.id) +
+      "&owner_id=eq." + encodeURIComponent(req.user.id), {
+        method: "PATCH", headers: {Prefer:"return=minimal"},
+        body: JSON.stringify({
+          title, description, template_key:templateKey,
+          document_schema:documents, question_schema:questions,
+          updated_at:new Date().toISOString()
+        })
+      });
+    return res.json({ok:true});
+  } catch (error) {
+    return jsonError(res,error.status||502,error.code||"CAMPAIGN_UPDATE_FAILED",error.message||"Impossible de modifier cette campagne.");
+  }
+});
+
+app.post("/api/dropzone/campaigns/:campaignId/applications/:applicationId/review", requireUser, limit(120, 60 * 60 * 1000), async (req, res) => {
+  try {
+    const campaign = await getOwnedDropzoneCampaign(req, req.params.campaignId);
+    if (!campaign || !validCampaignId(req.params.applicationId)) return jsonError(res,404,"APPLICATION_NOT_FOUND","Candidature introuvable.");
+    const stage = normalizePipelineStage(req.body?.stage);
+    if (!stage) return jsonError(res,400,"RECRUITMENT_STAGE_INVALID","Étape de recrutement invalide.");
+    const rawScore = req.body?.score;
+    const score = rawScore === "" || rawScore === null || rawScore === undefined ? null : Number(rawScore);
+    if (score !== null && (!Number.isFinite(score) || score < 0 || score > 100)) {
+      return jsonError(res,400,"REVIEW_SCORE_INVALID","La note doit être comprise entre 0 et 100.");
+    }
+    const notes = cleanCandidateField(req.body?.notes,2000);
+    const rows = await supabaseAdminDb(
+      "userdemo_dropzone_applications?id=eq." + encodeURIComponent(req.params.applicationId) +
+      "&campaign_id=eq." + encodeURIComponent(campaign.id) +
+      "&owner_id=eq." + encodeURIComponent(req.user.id) + "&status=eq.submitted",
+      {
+        method:"PATCH", headers:{Prefer:"return=representation"},
+        body:JSON.stringify({
+          recruitment_stage:stage, review_score:score,
+          recruiter_notes:notes, reviewed_at:new Date().toISOString()
+        })
+      }
+    );
+    if (!rows?.length) return jsonError(res,404,"APPLICATION_NOT_FOUND","Candidature introuvable.");
+    return res.json({ok:true,stage,score,notes});
+  } catch (error) {
+    return jsonError(res,error.status||502,error.code||"APPLICATION_REVIEW_FAILED","Impossible d’enregistrer l’évaluation.");
+  }
+});
+
+app.get("/api/dropzone/campaigns/:campaignId/export.csv", requireUser, async (req, res) => {
+  try {
+    const campaign = await getOwnedDropzoneCampaign(req, req.params.campaignId);
+    if (!campaign) return jsonError(res,404,"CAMPAIGN_NOT_FOUND","Campagne introuvable.");
+    const rows = await db(req,
+      "userdemo_dropzone_applications?select=application_code,last_name,middle_name,first_name,email,phone,city,recruitment_stage,review_score,submitted_at,answers,documents" +
+      "&campaign_id=eq." + encodeURIComponent(campaign.id) +
+      "&owner_id=eq." + encodeURIComponent(req.user.id) +
+      "&status=eq.submitted&order=submitted_at.desc&limit=10000"
+    );
+    const quote = value => '"' + String(value ?? "").replace(/"/g,'""').replace(/[\r\n]+/g," ") + '"';
+    const headers = ["reference","nom","postnom","prenom","email","telephone","ville","etape","note","date_reception","reponses","documents"];
+    const csvLines = [headers.map(quote).join(",")];
+    for (const row of rows || []) {
+      const documents = Array.isArray(row.documents) ? row.documents.map(doc=>doc.label+":"+doc.name).join(" | ") : "";
+      csvLines.push([
+        row.application_code,row.last_name,row.middle_name,row.first_name,row.email,row.phone,row.city,
+        row.recruitment_stage,row.review_score,row.submitted_at,
+        JSON.stringify(row.answers||{}),documents
+      ].map(quote).join(","));
+    }
+    res.setHeader("Content-Type","text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition","attachment; filename*=UTF-8''"+encodeURIComponent("candidatures-"+campaign.title+".csv"));
+    res.setHeader("Cache-Control","private, no-store");
+    return res.status(200).send("\uFEFF"+csvLines.join("\r\n"));
+  } catch (error) {
+    return jsonError(res,error.status||502,error.code||"APPLICATION_EXPORT_FAILED","Impossible d’exporter les candidatures.");
+  }
+});
+
 app.post("/api/dropzone/campaigns/:campaignId/status", requireUser, limit(20, 60 * 60 * 1000), async (req, res) => {
   const status = req.body?.status;
   if (!["active", "closed"].includes(status)) return jsonError(res, 400, "CAMPAIGN_STATUS_INVALID", "Statut de campagne invalide.");
@@ -1504,13 +1600,20 @@ app.get("/api/dropzone/campaigns/:campaignId/overview", requireUser, async (req,
     }).format(new Date());
     const todayStart = new Date(kinshasaDate + "T00:00:00+01:00").toISOString();
     const weekStart = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const stageCounts = await Promise.all(RECRUITMENT_PIPELINE.map(async stage => ({
+      stage, count:(await dbWithCount(req,
+        "userdemo_dropzone_applications?select=id&campaign_id=eq." + encodeURIComponent(campaign.id) +
+        "&owner_id=eq." + encodeURIComponent(req.user.id) +
+        "&status=eq.submitted&recruitment_stage=eq." + encodeURIComponent(stage) + "&limit=1"
+      )).total || 0
+    })));
     const [total, today, lastSevenDays, receiving, listed] = await Promise.all([
       dbWithCount(req, base + "&status=eq.submitted&limit=1"),
       dbWithCount(req, base + "&status=eq.submitted&submitted_at=gte." + encodeURIComponent(todayStart) + "&limit=1"),
       dbWithCount(req, base + "&status=eq.submitted&submitted_at=gte." + encodeURIComponent(weekStart) + "&limit=1"),
       dbWithCount(req, base + "&status=eq.receiving&limit=1"),
       dbWithCount(req,
-        "userdemo_dropzone_applications?select=id,application_code,last_name,middle_name,first_name,email,phone,city,file_name,file_size,mime_type,submitted_at" +
+        "userdemo_dropzone_applications?select=id,application_code,last_name,middle_name,first_name,email,phone,city,file_name,file_size,mime_type,submitted_at,documents,answers,recruitment_stage,review_score,recruiter_notes" +
         "&campaign_id=eq." + encodeURIComponent(campaign.id) +
         "&owner_id=eq." + encodeURIComponent(req.user.id) +
         "&status=eq.submitted&order=submitted_at.desc&limit=" + pageSize +
@@ -1526,8 +1629,15 @@ app.get("/api/dropzone/campaigns/:campaignId/overview", requireUser, async (req,
         today: today.total || 0,
         last_seven_days: lastSevenDays.total || 0,
         receiving: receiving.total || 0,
-        files_received: total.total || 0
+        files_received: total.total || 0,
+        by_stage:stageCounts
       },
+      campaign: {
+        id:campaign.id,title:campaign.title,description:campaign.description,
+        template_key:campaign.template_key,documents:campaign.document_schema||[],
+        questions:campaign.question_schema||[],status:campaign.status
+      },
+      pipeline:RECRUITMENT_PIPELINE,
       applications: listed.data,
       pagination: { page, page_size: pageSize, total: listed.total || 0, total_pages: Math.max(1, Math.ceil((listed.total || 0) / pageSize)) }
     });
