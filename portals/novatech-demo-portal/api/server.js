@@ -437,7 +437,7 @@ async function verifyApiResourceCredentials(apiClientId, apiKey) {
   const result = await response.json().catch(() => ({}));
   if (!response.ok || result.verified !== true) {
     const code = result.code || result.error?.code || "API_CREDENTIALS_INVALID";
-    const message = result.message || result.error?.message || "UDCShare n’a pas validé cet identifiant et cette clé API.";
+    const message = result.message || result.error?.message || (typeof result.error === "string" ? result.error : "") || "UDCShare n’a pas validé cet identifiant et cette clé API.";
     throw Object.assign(new Error(String(message)), { status: response.status >= 400 && response.status < 500 ? response.status : 502, code });
   }
   if (result.resource?.api_client_id !== id || result.owner_verified !== true || !result.project?.id || !result.project?.name || result.project.status !== "active") {
