@@ -5,10 +5,24 @@ const msg=(t,bad=false)=>{$("message").textContent=t;$("message").className="not
 const out=d=>{$("output").textContent=JSON.stringify(d,null,2)};
 function redirectToAccount(){const next=location.pathname+location.search+location.hash;location.replace("/app.html?next="+encodeURIComponent(next))}
 async function call(path,opt={}){
- const r=await fetch(api+path,{...opt,credentials:"include",headers:{...(opt.headers||{})}});
- const d=await r.json().catch(()=>({}));
- if(!r.ok){const e=new Error(d?.error?.message||d?.error||"Requête impossible");e.status=r.status;e.code=d?.error?.code;throw e}
- return d;
+ if(!api)throw new Error("L’URL de l’API NOVATECH est absente. Rechargez la page puis réessayez.");
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),65000);
+ try{
+  const r=await fetch(api+path,{...opt,credentials:"include",signal:controller.signal,headers:{...(opt.headers||{})}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){
+   const payload=d?.error;
+   const detail=payload&&typeof payload==="object"?payload.message:(typeof payload==="string"?payload:"");
+   const e=new Error(detail||d?.message||"Requête impossible. Vérifiez le message affiché puis réessayez.");
+   e.status=r.status;e.code=payload&&typeof payload==="object"?payload.code:d?.code;throw e;
+  }
+  return d;
+ }catch(e){
+  if(e.name==="AbortError")throw new Error("L’API NOVATECH n’a pas répondu après 65 secondes. Aucun identifiant n’a été enregistré.");
+  if(e instanceof TypeError)throw new Error("Impossible de joindre l’API NOVATECH. Vérifiez votre connexion Internet puis réessayez.");
+  throw e;
+ }finally{clearTimeout(timeout)}
 }
 async function load(){
  try{
@@ -39,8 +53,26 @@ async function me(){
  }catch(e){$("identity").hidden=true;if(e.status===401&&e.code!=="OAUTH_SESSION_REQUIRED")redirectToAccount()}
 }
 const saveMsg=(t,bad=false)=>{msg(t,bad);const el=$("saveStatus");el.textContent=t;el.className="notice"+(bad?" error":"");el.hidden=false;el.scrollIntoView({behavior:"smooth",block:"nearest"})};
+function oauthClientIdError(){
+ const value=String($("clientId").value||"").trim();
+ if(!value)return "Saisissez le Client ID OAuth UDCShare.";
+ if(/^udcs_/i.test(value))return "Le champ Client ID contient un Client Secret (préfixe udcs_). Le vrai Client ID UDCShare commence par udc_. Copiez le Client ID depuis l’onglet OAuth d’UDCShare, pas le secret.";
+ if(!/^udc_/i.test(value))return "Format du Client ID incorrect : UDCShare utilise le préfixe udc_. Le préfixe udcs_ est réservé au Client Secret.";
+ return "";
+}
+function updateClientIdHint(){
+ const hint=$("clientIdHint");
+ if(!hint)return;
+ const error=oauthClientIdError();
+ hint.textContent=error||"Format reconnu : Client ID udc_… · Client Secret udcs_….";
+ hint.style.color=error?"var(--danger)":"var(--muted)";
+}
+$("clientId").addEventListener("input",updateClientIdHint);
+updateClientIdHint();
 $("save").onclick=async()=>{
  const button=$("save");
+ const idError=oauthClientIdError();
+ if(idError){saveMsg(idError,true);return;}
  button.disabled=true;button.textContent="Vérification OAuth et API…";saveMsg("Vérification en cours auprès d’UDCShare…");
  try{
   const d=await call("/api/oauth-demo/connections/oauth-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
