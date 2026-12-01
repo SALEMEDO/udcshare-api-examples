@@ -19,6 +19,7 @@ const ALLOWED_ORIGINS = new Set(String(process.env.NOVATECH_ALLOWED_ORIGIN || "h
 const ALLOWED_ORIGIN = [...ALLOWED_ORIGINS][0] || "https://novatech-test.udcshare.com";
 const COOKIE_SECURE = process.env.NODE_ENV !== "development";
 const MAX_API_RESPONSE = 1024 * 1024;
+const UDCSHARE_API_BASE_URL = String(process.env.NOVATECH_UDCSHARE_API_BASE_URL || "https://api.udcshare.com/v1").replace(/\\/+$/, "");
 
 // Server-side custom auth delivery: Supabase creates the one-time confirmation link;
 // NOVATECH sends it directly through Resend. No Supabase email delivery is triggered.
@@ -378,6 +379,42 @@ function oauthScopes(slug) {
     : ["openid","profile","email"];
 }
 function validOAuthSlug(slug) { return slug === "oauth-only" || slug === "oauth-api"; }
+
+async function verifyOAuthClientCredentials(clientId, clientSecret, redirectUri, slug) {
+  const response = await fetch(oauthIssuer() + "/oauth/client/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      client_id: clientId,
+      client_secret: clientSecret,
+      redirect_uri: redirectUri,
+      required_scopes: oauthScopes(slug)
+    }),
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(15000)
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.verified !== true) {
+    const code = String(result.error || "OAUTH_CLIENT_VERIFY_FAILED");
+    let message = String(result.message || "UDCShare n’a pas pu vérifier ces identifiants OAuth.");
+    if (code === "invalid_client") message = "Client ID ou Client Secret incorrect. Aucun changement n’a été enregistré.";
+    if (code === "redirect_uri_mismatch") {
+      message = "L’URI de retour NOVATECH n’est pas encore autorisée dans ce client UDCShare. URI à enregistrer : " + redirectUri;
+    }
+    if (code === "invalid_scope") message = "Les autorisations OAuth requises par cette démonstration ne sont pas toutes activées dans le client UDCShare.";
+    throw Object.assign(new Error(message), {
+      status: response.status >= 400 && response.status < 500 ? response.status : 502,
+      code
+    });
+  }
+  if (result.redirect_uri !== redirectUri || result.client_id !== clientId) {
+    throw Object.assign(new Error("UDCShare a retourné une configuration OAuth différente de celle demandée."), {
+      status: 502, code: "OAUTH_CLIENT_VERIFY_MISMATCH"
+    });
+  }
+  return result;
+}
 async function oauthConnection(req, slug) {
   const rows = await db(req, "userdemo_oauth_connections?demo_slug=eq." + encodeURIComponent(slug) + "&select=*&limit=1");
   return rows?.[0] || null;
@@ -1161,22 +1198,30 @@ app.post("/api/oauth-demo/connections/:slug", requireUser, limit(8, 60 * 60 * 10
   }
 
   const clientId = String(req.body?.client_id || "").trim();
-  const clientSecret = String(req.body?.client_secret || "").trim();
-  const hasNewSecret = Boolean(clientSecret);
-  const redirectUri = String(req.body?.redirect_uri || oauthRedirectUri(req)).trim();
+  const submittedClientSecret = String(req.body?.client_secret || "").trim();
+  const hasNewSecret = Boolean(submittedClientSecret);
+  const clientSecret = submittedClientSecret ||
+    (existing && clientId === existing.client_id && existing.oauth_client_secret_ciphertext
+      ? decryptValue(existing.oauth_client_secret_ciphertext, existing.oauth_client_secret_iv, existing.oauth_client_secret_tag)
+      : "");
+  const redirectUri = oauthRedirectUri(req);
 
   if (clientId.length < 8 || clientId.length > 255 ||
-      (hasNewSecret && (clientSecret.length < 12 || clientSecret.length > 2048))) {
-    return jsonError(res, 400, "OAUTH_CREDENTIALS_INVALID", "Renseignez un client_id et un client_secret valides.");
+      !clientSecret || clientSecret.length < 12 || clientSecret.length > 2048) {
+    return jsonError(res, 400, "OAUTH_CREDENTIALS_INVALID", "Renseignez un Client ID et un Client Secret valides.");
   }
-  if (!hasNewSecret && !existing?.oauth_client_secret_ciphertext) {
-    return jsonError(res, 400, "OAUTH_CLIENT_SECRET_REQUIRED", "Le Client Secret est obligatoire lors de la première configuration.");
+  if (!hasNewSecret && (!existing?.oauth_client_secret_ciphertext || clientId !== existing.client_id)) {
+    return jsonError(res, 400, "OAUTH_CLIENT_SECRET_REQUIRED", "Le Client Secret est obligatoire pour ce nouveau Client ID.");
   }
-  if (existing && clientId !== existing.client_id && !hasNewSecret) {
-    return jsonError(res, 400, "OAUTH_CLIENT_SECRET_REQUIRED", "Le Client ID a changé. Saisissez le nouveau Client Secret correspondant.");
+  if (!redirectUri.startsWith("https://")) {
+    return jsonError(res, 503, "OAUTH_REDIRECT_NOT_CONFIGURED", "L’URI de retour publique HTTPS de NOVATECH n’est pas configurée.");
   }
-  if (redirectUri !== oauthRedirectUri(req) || !redirectUri.startsWith("https://")) {
-    return jsonError(res, 400, "OAUTH_REDIRECT_MISMATCH", "L'URI de retour doit correspondre exactement à celle affichée par NOVATECH.");
+
+  // Vérifier le client, le secret, les scopes et l’URI exacte chez UDCShare AVANT toute écriture.
+  try {
+    await verifyOAuthClientCredentials(clientId, clientSecret, redirectUri, slug);
+  } catch (error) {
+    return jsonError(res, error.status || 502, error.code || "OAUTH_CLIENT_VERIFY_FAILED", error.message || "La vérification OAuth a échoué.");
   }
 
   const secretFields = hasNewSecret
@@ -1205,22 +1250,39 @@ app.post("/api/oauth-demo/connections/:slug", requireUser, limit(8, 60 * 60 * 10
   };
 
   let reusedApiKey = false;
+  let apiVerified = false;
   if (slug === "oauth-api") {
-    const apiKey = String(req.body?.api_key || "").trim();
-    const hasNewApiKey = Boolean(apiKey);
     const apiClientId = String(req.body?.api_client_id || "").trim();
-    if (!apiClientId || apiClientId.length > 255 || (hasNewApiKey && apiKey.length > 2048)) {
-      return jsonError(res, 400, "API_CREDENTIALS_REQUIRED", "Renseignez le api_client_id et une clé API valide.");
+    const submittedApiKey = String(req.body?.api_key || "").trim();
+    const hasNewApiKey = Boolean(submittedApiKey);
+    const apiKey = submittedApiKey ||
+      (existing && apiClientId === existing.api_client_id && existing.api_key_ciphertext
+        ? decryptSecret(existing)
+        : "");
+
+    if (!apiClientId || apiClientId.length > 255 || !apiKey || apiKey.length > 2048) {
+      return jsonError(res, 400, "API_CREDENTIALS_REQUIRED", "Renseignez l’identifiant public api_client_id et la clé API du projet.");
     }
-    if (!hasNewApiKey && !existing?.api_key_ciphertext) {
-      return jsonError(res, 400, "API_KEY_REQUIRED", "La clé API est obligatoire lors de la première configuration de la démo 4.");
+    if (!hasNewApiKey && (!existing?.api_key_ciphertext || apiClientId !== existing.api_client_id)) {
+      return jsonError(res, 400, "API_KEY_REQUIRED", "La clé API est obligatoire pour ce nouvel identifiant de ressource.");
     }
-    if (existing && apiClientId !== existing.api_client_id && !hasNewApiKey) {
-      return jsonError(res, 400, "API_KEY_REQUIRED", "Le api_client_id a changé. Saisissez la clé API correspondante.");
-    }
+
     let apiBaseUrl;
-    try { apiBaseUrl = await validateApiBase(req.body?.api_base_url || existing?.api_base_url || "https://api.udcshare.com/v1"); }
-    catch (error) { return jsonError(res, 400, "API_BASE_URL_INVALID", error.message); }
+    try {
+      apiBaseUrl = await validateApiBase(UDCSHARE_API_BASE_URL);
+      const temporaryConnection = {
+        api_base_url: apiBaseUrl,
+        project_id: apiClientId,
+        ...encryptSecret(apiKey)
+      };
+      // Vérification réelle de la clé et de la ressource API ; rien n’est sauvegardé si l’API refuse.
+      await callUserApi(temporaryConnection, req.user.id, projectSuffix(temporaryConnection, "status"));
+      apiVerified = true;
+    } catch (error) {
+      const code = error.code || "API_CREDENTIALS_INVALID";
+      const detail = String(error.message || "L’API UDCShare a refusé les identifiants.");
+      return jsonError(res, error.status || 401, code, "Vérification de la ressource API échouée : " + detail + " Aucun changement n’a été enregistré.");
+    }
 
     const apiKeyFields = hasNewApiKey
       ? encryptSecret(apiKey)
@@ -1243,13 +1305,14 @@ app.post("/api/oauth-demo/connections/:slug", requireUser, limit(8, 60 * 60 * 10
     const saved = rows?.[0];
     if (!saved) throw new Error("Configuration non enregistrée.");
     return res.status(201).json({
-      saved: true, demo_slug: slug, client_id: saved.client_id,
+      saved: true, verified: true, api_verified: apiVerified,
+      demo_slug: slug, client_id: saved.client_id,
       redirect_uri: saved.redirect_uri, scopes: saved.scopes,
       client_secret_preserved: !hasNewSecret,
       api_key_preserved: reusedApiKey
     });
   } catch (error) {
-    return jsonError(res, error.status || 502, error.code || "OAUTH_CONFIG_SAVE_FAILED", "Impossible d'enregistrer les identifiants OAuth. Vérifiez la migration Supabase de test.");
+    return jsonError(res, error.status || 502, error.code || "OAUTH_CONFIG_SAVE_FAILED", "Les identifiants ont été vérifiés, mais la configuration n’a pas pu être enregistrée. Vérifiez la base de test NOVATECH.");
   }
 });
 app.get("/api/oauth-demo/:slug/authorize", requireUser, limit(20, 15 * 60 * 1000), async (req, res) => {
