@@ -138,3 +138,17 @@ html,body{max-width:100%;overflow-x:hidden}
 .guide-links a:hover{border-color:#7cb894;background:#f7fbf8}
 .guide-links a span{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:var(--mint);color:var(--green);font-size:10px;font-weight:900}
 @media(max-width:600px){.guide-index{margin:0 0 14px}.guide-index .panel-title{align-items:flex-start}.guide-index .panel-title .btn{width:100%;justify-content:center}.guide-links{grid-template-columns:1fr;gap:7px}.guide-links a{min-height:44px;font-size:12px}}
+
+
+/* NOVATECH — all four working demonstrations in the connected workspace */
+.demo-catalog{margin:4px 0 18px}
+.demo-launch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.demo-launch-card{display:grid;grid-template-columns:34px minmax(0,1fr) 16px;align-items:center;gap:11px;min-width:0;min-height:88px;padding:13px;border:1px solid var(--line);border-radius:13px;background:#fff;color:var(--ink);text-decoration:none;transition:border-color var(--motion-fast) ease,background var(--motion-fast) ease,transform var(--motion-fast) ease}
+.demo-launch-card:hover{border-color:#79b891;background:#f7fbf8;transform:translateY(-1px)}
+.demo-launch-number{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--mint);color:var(--green);font-size:11px;font-weight:900}
+.demo-launch-copy{display:grid;gap:4px;min-width:0}
+.demo-launch-copy strong{font-size:13px;line-height:1.35}
+.demo-launch-copy small{font-size:11px;line-height:1.45;color:var(--muted)}
+.demo-launch-arrow{font-size:17px;color:var(--green);font-weight:800;text-align:center}
+.demo-catalog-note{margin:12px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+@media(max-width:600px){.demo-catalog{margin:0 0 14px}.demo-launch-grid{grid-template-columns:1fr;gap:8px}.demo-launch-card{min-height:76px;padding:11px}.demo-launch-copy strong{font-size:12px}.demo-launch-copy small{font-size:10px}}
