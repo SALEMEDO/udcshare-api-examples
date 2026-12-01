@@ -126,10 +126,9 @@
       <aside class="panel connection-panel">
         <div class="panel-title"><div><span class="eyebrow">CONFIGURATION</span><h3>Configuration API globale</h3></div><span class="step-icon">01</span></div>
         <form id="connectionForm">
-          <div class="field"><label for="connectionLabel">Nom de la configuration</label><input id="connectionLabel" maxlength="80" value="Configuration globale UDCShare" required></div>
-          <div class="field"><label>Point d’accès UDCShare</label><div class="notice">Détecté et vérifié automatiquement par NOVATECH. L’adresse et la version de l’API sont gérées côté serveur : vous n’avez rien à choisir.</div></div>
-          <div class="field"><label for="projectId">Identifiant client API (api_client_id)</label><input id="projectId" required maxlength="180" placeholder="Votre api_client_id"><small>Identifiant public de la ressource API liée à votre projet — pas l'UUID du projet.</small></div>
-          <div class="field"><label for="apiKey">Votre clé API privée</label><input id="apiKey" type="password" autocomplete="off" placeholder="Clé privée (laisser vide pour conserver la clé actuelle)"><small>Obligatoire au premier enregistrement. Pour mettre à jour l'adresse ou le projet, laissez vide pour conserver la clé chiffrée ; saisissez une nouvelle clé uniquement pour la remplacer.</small></div>
+          <div class="field"><label>Point d’accès UDCShare</label><div class="notice">NOVATECH découvre automatiquement le projet, son propriétaire, la ressource API et la version de l’API après vérification de vos identifiants. Aucun UUID, nom de configuration ou adresse API à saisir.</div></div>
+          <div class="field"><label for="projectId">Identifiant client API (api_client_id)</label><input id="projectId" required maxlength="180" autocomplete="off" placeholder="udc_api_…"><small>Identifiant public de votre ressource API UDCShare. Il permet de retrouver le projet auquel elle appartient.</small></div>
+          <div class="field"><label for="apiKey">Clé API privée (secret)</label><input id="apiKey" type="password" autocomplete="new-password" placeholder="Votre clé API privée"><small>La clé doit correspondre à l’identifiant client API ci-dessus. Elle sera vérifiée puis conservée chiffrée ; laissez le champ vide pour réutiliser la clé déjà enregistrée pour ce même identifiant.</small></div>
           <p id="connectionMessage" class="message hidden" role="status"></p>
           <button id="saveConnection" class="btn primary full" type="submit">Tester et enregistrer la configuration</button>
         </form>
