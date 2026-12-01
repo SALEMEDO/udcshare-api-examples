@@ -1403,10 +1403,13 @@ app.post("/api/dropzone/public/:token/applications", limit(12, 60 * 60 * 1000, "
   const email = cleanCandidateField(req.body?.email, 254).toLowerCase();
   const phone = cleanCandidateField(req.body?.phone, 40);
   const city = cleanCandidateField(req.body?.city, 120);
-  if (!lastName || !firstName || !phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  const consentAccepted = String(req.body?.consent || "") === "accepted";
+  if (!lastName || !firstName || !phone || !consentAccepted || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return jsonError(res, 400, "CANDIDATE_DETAILS_INVALID", "Vérifiez le nom, le prénom, l’adresse e-mail et le numéro de téléphone.");
   }
   let draft = null;
+  let uploadedFile = null;
+  let safeName = "";
   try {
     const campaign = await findPublicDropzoneCampaign(req.params.token);
     if (!campaign) return jsonError(res, 404, "CAMPAIGN_LINK_INVALID", "Ce lien de candidature est invalide ou n’existe plus.");
@@ -1419,7 +1422,7 @@ app.post("/api/dropzone/public/:token/applications", limit(12, 60 * 60 * 1000, "
     if (!connection) return jsonError(res, 409, "RECRUITMENT_API_CONNECTION_INACTIVE", "La ressource API du recrutement n’est plus active. Contactez le responsable.");
     const applicationCode = candidateApplicationCode();
     const fileOriginalName = String(req.file.originalname || "CV" + extension)
-      .replace(/[\\/\\x00-\\x1f\\x7f]/g, "_").slice(0, 140);
+      .replace(/[\/\x00-\x1f\x7f]/g, "_").slice(0, 140);
     const draftRows = await supabaseAdminDb("userdemo_dropzone_applications", {
       method: "POST",
       headers: { Prefer: "return=representation" },
@@ -1427,7 +1430,7 @@ app.post("/api/dropzone/public/:token/applications", limit(12, 60 * 60 * 1000, "
         campaign_id: campaign.id, owner_id: campaign.owner_id,
         application_code: applicationCode,
         last_name: lastName, middle_name: middleName, first_name: firstName,
-        email, phone, city, status: "receiving"
+        email, phone, city, consent_accepted_at: new Date().toISOString(), status: "receiving"
       })
     });
     draft = draftRows?.[0];
@@ -1435,7 +1438,7 @@ app.post("/api/dropzone/public/:token/applications", limit(12, 60 * 60 * 1000, "
     const apiBase = await validateApiBase(normalizeApiBase(connection.api_base_url));
     const apiKey = decryptSecret(connection);
     const apiClientId = connection.api_client_id || connection.project_id;
-    const safeName = applicationCode + "_" + fileOriginalName;
+    safeName = applicationCode + "_" + fileOriginalName;
     const form = new FormData();
     form.append("file", new Blob([req.file.buffer], {
       type: req.file.mimetype || "application/octet-stream"
@@ -1464,7 +1467,7 @@ app.post("/api/dropzone/public/:token/applications", limit(12, 60 * 60 * 1000, "
       draft = null;
       return jsonError(res, upstream.status >= 400 && upstream.status < 500 ? upstream.status : 502, code, String(message).slice(0, 300));
     }
-    const uploadedFile = payload?.file;
+    uploadedFile = payload?.file;
     if (!uploadedFile?.id) throw Object.assign(new Error("UDCShare n’a pas retourné la référence du CV."), { code: "UDCSHARE_UPLOAD_RESPONSE_INVALID" });
     const submittedAt = new Date().toISOString();
     const updated = await supabaseAdminDb("userdemo_dropzone_applications?id=eq." + encodeURIComponent(draft.id), {
@@ -1488,11 +1491,21 @@ app.post("/api/dropzone/public/:token/applications", limit(12, 60 * 60 * 1000, "
       message: "Votre dossier a été transmis. Conservez votre numéro de candidature."
     });
   } catch (error) {
-    if (draft?.id) {
+    if (draft?.id && uploadedFile?.id) {
+      // Keep a reconciliable record if UDCShare accepted the CV but the
+      // NOVATECH confirmation update failed after the upload completed.
       await supabaseAdminDb("userdemo_dropzone_applications?id=eq." + encodeURIComponent(draft.id), {
-        method: "DELETE", headers: { Prefer: "return=minimal" }
+        method: "PATCH", headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({
+          udcshare_file_id: uploadedFile.id,
+          file_name: uploadedFile.name || safeName || "CV",
+          file_size: Number(uploadedFile.size) || req.file.size,
+          mime_type: uploadedFile.mime_type || req.file.mimetype || "application/octet-stream"
+        })
       }).catch(() => {});
     }
+    // If the upload result is uncertain (network interruption), retain the
+    // receiving row so the manager can see that manual reconciliation is needed.
     return jsonError(res, error.status || 502, error.code || "APPLICATION_SUBMISSION_FAILED",
       error.message || "Votre candidature n’a pas pu être enregistrée. Réessayez.");
   }
