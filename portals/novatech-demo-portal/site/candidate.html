@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102a25">
+  <meta name="description" content="Formulaire de candidature NOVATECH — dépôt de CV avec l'API fichiers UDCShare.">
+  <title>Formulaire de candidature</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/uix-pro-max.css">
+  <link rel="icon" href="/novatech-logo.svg" type="image/svg+xml">
+  <style>
+    .candidate-wrap{max-width:790px;margin:0 auto 60px}
+    .candidate-hero{padding:42px 0 22px}
+    .candidate-hero h1{font-size:clamp(30px,5vw,44px);line-height:1.1;letter-spacing:-.045em;margin:10px 0}
+    .candidate-hero p{color:var(--muted);margin:0}
+    .candidate-card{padding:clamp(18px,4vw,30px)}
+    .candidate-campaign{padding:14px 16px;border:1px solid #dce9e0;border-radius:12px;background:#f4faf5;margin:18px 0 24px}
+    .candidate-campaign b{display:block;font-size:16px;color:var(--ink)}
+    .candidate-campaign p{color:#5c7467;font-size:12px;white-space:pre-wrap;margin:6px 0 0}
+    .candidate-steps{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 26px}
+    .candidate-step{padding:11px 13px;border:1px solid var(--line);border-radius:11px;color:var(--muted);font-size:11px;font-weight:800;display:flex;align-items:center;gap:9px}
+    .candidate-step span{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#edf2ee;color:#63786d}
+    .candidate-step.active{border-color:#83b99a;background:#f3faf5;color:var(--green)}
+    .candidate-step.active span{background:var(--green);color:#fff}
+    .candidate-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .candidate-field{display:grid;gap:7px}
+    .candidate-field.full{grid-column:1/-1}
+    .candidate-field label{font-size:12px;font-weight:800}
+    .candidate-field input{width:100%;min-width:0;min-height:46px;border:1px solid #dce6df;border-radius:10px;padding:11px 12px;color:var(--ink);background:#fff;font:inherit}
+    .candidate-field small{font-size:11px;line-height:1.5;color:var(--muted)}
+    .candidate-consent{display:flex;align-items:flex-start;gap:10px;padding:13px;background:#f7faf7;border-radius:11px;color:#596e62;font-size:11px;line-height:1.55}
+    .candidate-consent input{width:18px;height:18px;flex:0 0 auto;margin-top:1px;accent-color:var(--green)}
+    .candidate-drop{display:grid;justify-items:center;gap:11px;padding:34px 18px;border:2px dashed #82ad96;border-radius:16px;background:#f4faf5;color:#1d4b34;text-align:center;cursor:pointer;transition:background .15s,border-color .15s}
+    .candidate-drop.is-dragover{background:#e2f5e8;border-color:#16865b}
+    .candidate-drop:focus-visible{outline:3px solid #16865b;outline-offset:3px}
+    .candidate-drop svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .candidate-drop strong{font-size:17px}
+    .candidate-drop small{color:#668273}
+    .candidate-file{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:#fff;margin-top:12px}
+    .candidate-file b{display:block;font-size:12px;overflow-wrap:anywhere}
+    .candidate-file small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+    .candidate-summary{padding:14px 16px;background:#f7faf8;border:1px solid var(--line);border-radius:12px;margin:16px 0}
+    .candidate-summary dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0}
+    .candidate-summary dt{font-size:10px;color:var(--muted)}
+    .candidate-summary dd{font-size:12px;font-weight:800;margin:3px 0 0;overflow-wrap:anywhere}
+    .candidate-actions{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
+    .candidate-success{text-align:center;padding:30px 15px}
+    .candidate-success-mark{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#e8f6ec;color:#207348;font-size:32px;margin:0 auto 16px}
+    .candidate-reference{display:inline-block;padding:11px 17px;border-radius:10px;background:#f2f7f3;border:1px solid #dce9e0;font:700 15px ui-monospace,monospace;color:#1e5f3d;margin:12px 0}
+    .candidate-hidden-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+    @media(max-width:600px){.candidate-wrap{width:calc(100% - 26px)}.candidate-hero{padding:28px 0 18px}.candidate-fields{grid-template-columns:1fr}.candidate-field.full{grid-column:auto}.candidate-summary dl{grid-template-columns:1fr}.candidate-actions{flex-direction:column-reverse}.candidate-actions button{width:100%}.candidate-drop{padding:28px 12px}}
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><span class="brand-mark">N</span><span>NOVATECH<small>FORMULAIRE DE CANDIDATURE</small></span></a>
+  <div class="top-actions"><span class="public-label">Dépôt de dossier</span></div>
+</header>
+<main class="container candidate-wrap">
+  <section class="candidate-hero">
+    <span class="eyebrow">CANDIDATURE EN LIGNE</span>
+    <h1>Déposez votre dossier</h1>
+    <p>Complétez vos informations personnelles, puis joignez votre CV. La date de réception et votre référence seront générées automatiquement après l’envoi réussi.</p>
+  </section>
+
+  <section id="candidateLoading" class="panel"><div class="empty-state">Chargement du formulaire…</div></section>
+  <section id="candidateClosed" class="panel hidden">
+    <h3>Les candidatures ne sont plus ouvertes</h3>
+    <p class="subtle">Cette campagne est clôturée ou le lien n’est plus valide. Contactez l’organisation qui vous a transmis ce lien.</p>
+  </section>
+
+  <section id="candidateFormCard" class="panel candidate-card hidden">
+    <div class="candidate-campaign">
+      <b id="campaignTitle">Recrutement</b>
+      <p id="campaignDescription"></p>
+    </div>
+    <div class="candidate-steps" aria-label="Étapes de candidature">
+      <div id="candidateStepOne" class="candidate-step active"><span>1</span> Vos informations</div>
+      <div id="candidateStepTwo" class="candidate-step"><span>2</span> Dépôt du CV</div>
+    </div>
+
+    <form id="candidateDetailsForm">
+      <span class="eyebrow">ÉTAPE 1 SUR 2</span>
+      <h3>Identité et coordonnées</h3>
+      <p class="subtle">Renseignez les informations qui permettront au responsable de vous identifier et de vous contacter.</p>
+      <div class="candidate-fields">
+        <div class="candidate-field"><label for="lastName">Nom *</label><input id="lastName" name="last_name" maxlength="100" autocomplete="family-name" required></div>
+        <div class="candidate-field"><label for="middleName">Postnom</label><input id="middleName" name="middle_name" maxlength="100" autocomplete="additional-name"></div>
+        <div class="candidate-field"><label for="firstName">Prénom *</label><input id="firstName" name="first_name" maxlength="100" autocomplete="given-name" required></div>
+        <div class="candidate-field"><label for="candidateCity">Ville / Localité</label><input id="candidateCity" name="city" maxlength="120" autocomplete="address-level2" placeholder="Ex. : Matadi"></div>
+        <div class="candidate-field"><label for="candidateEmail">Adresse e-mail *</label><input id="candidateEmail" name="email" type="email" maxlength="254" autocomplete="email" required></div>
+        <div class="candidate-field"><label for="candidatePhone">Téléphone *</label><input id="candidatePhone" name="phone" type="tel" maxlength="40" autocomplete="tel" required placeholder="+243…"></div>
+        <div class="candidate-field full">
+          <label class="candidate-consent">
+            <input id="candidateConsent" type="checkbox" required>
+            <span>J’autorise l’organisation à utiliser les informations et le CV transmis pour examiner ma candidature et me contacter au sujet de ce recrutement.</span>
+          </label>
+        </div>
+      </div>
+      <p id="candidateDetailsMessage" class="message hidden" role="status"></p>
+      <div class="candidate-actions">
+        <span class="recruitment-status">Les champs marqués d’un * sont obligatoires.</span>
+        <button id="continueToCv" class="btn primary" type="submit">Continuer vers le dépôt du CV</button>
+      </div>
+    </form>
+
+    <section id="candidateUploadStep" class="hidden">
+      <span class="eyebrow">ÉTAPE 2 SUR 2</span>
+      <h3>Joindre votre CV</h3>
+      <p class="subtle">Votre dossier sera transmis au responsable après l’envoi du CV. Formats acceptés : PDF, DOC, DOCX · 15 Mo maximum.</p>
+      <div class="candidate-summary">
+        <dl>
+          <div><dt>Nom complet</dt><dd id="summaryName">—</dd></div>
+          <div><dt>E-mail</dt><dd id="summaryEmail">—</dd></div>
+          <div><dt>Téléphone</dt><dd id="summaryPhone">—</dd></div>
+          <div><dt>Ville / Localité</dt><dd id="summaryCity">—</dd></div>
+        </dl>
+      </div>
+      <div id="candidateDrop" class="candidate-drop" tabindex="0" role="button" aria-controls="candidateCvInput">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v4h16v-4"/></svg>
+        <strong>Glissez votre CV dans cette zone</strong>
+        <small>Ou sélectionnez le document sur votre appareil</small>
+        <button id="chooseCandidateCv" class="btn primary" type="button">Choisir mon CV</button>
+        <input id="candidateCvInput" class="candidate-hidden-input" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+      </div>
+      <div id="candidateSelectedFile" class="candidate-file hidden">
+        <div><b id="candidateSelectedName">—</b><small id="candidateSelectedSize">—</small></div>
+        <button id="removeCandidateCv" class="btn small ghost" type="button">Retirer</button>
+      </div>
+      <p id="candidateUploadMessage" class="message hidden" role="status" aria-live="polite"></p>
+      <div class="candidate-actions">
+        <button id="backToDetails" class="btn ghost" type="button">Retour aux informations</button>
+        <button id="submitCandidate" class="btn primary" type="button" disabled>Envoyer ma candidature</button>
+      </div>
+      <p class="recruitment-status" style="margin-top:14px">La date de candidature sera enregistrée au moment où le CV aura été accepté par UDCShare.</p>
+    </section>
+  </section>
+
+  <section id="candidateSuccess" class="panel candidate-success hidden">
+    <div class="candidate-success-mark" aria-hidden="true">✓</div>
+    <span class="eyebrow">DOSSIER TRANSMIS</span>
+    <h2>Votre candidature a bien été reçue</h2>
+    <p class="subtle">Votre CV a été envoyé et votre dossier figure désormais dans la liste du responsable du recrutement.</p>
+    <div id="candidateReference" class="candidate-reference">—</div>
+    <p id="candidateSubmittedDate" class="recruitment-status"></p>
+    <p class="recruitment-note">Conservez votre numéro de référence. Il vous permettra d’identifier votre dossier si vous contactez l’organisation.</p>
+  </section>
+  <p id="candidatePageMessage" class="message hidden" role="status"></p>
+</main>
+<footer><div class="container footer-inner"><span><b>NOVATECH</b> · Candidature en ligne</span><span>Formulaire sécurisé propulsé par l’API fichiers UDCShare</span></div></footer>
+<script src="/config.js"></script>
+<script src="/candidate.js" defer></script>
+</body>
+</html>
