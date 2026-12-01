@@ -67,10 +67,14 @@ async function verifyProjectLink(){
   }
 }
 app.get("/health/udcshare",async(req,res)=>{try{await verifyProjectLink();res.json({ok:true,mode:"oauth_api"});}catch(e){res.status(503).json({ok:false,message:e.message});}});
-app.get("/auth/udcshare",(req,res)=>{
-  const state=random(),nonce=random(),verifier=random();req.session.tx={state,nonce,verifier,createdAt:Date.now()};
-  const url=new URL(AUTH_URL);url.search=new URLSearchParams({response_type:"code",client_id:CLIENT_ID,redirect_uri:REDIRECT_URI,scope:SCOPES,state,nonce,code_challenge:pkce(verifier),code_challenge_method:"S256"}).toString();
-  res.redirect(url.toString());
+app.get("/auth/udcshare",async(req,res)=>{
+  try{
+    // Reject mismatched credentials/projects before starting an OAuth session.
+    await verifyProjectLink();
+    const state=random(),nonce=random(),verifier=random();req.session.tx={state,nonce,verifier,createdAt:Date.now()};
+    const url=new URL(AUTH_URL);url.search=new URLSearchParams({response_type:"code",client_id:CLIENT_ID,redirect_uri:REDIRECT_URI,scope:SCOPES,state,nonce,code_challenge:pkce(verifier),code_challenge_method:"S256"}).toString();
+    res.redirect(url.toString());
+  }catch(error){res.status(error.status||503).type("text").send("Configuration OAuth + API refusée : "+error.message);}
 });
 app.get("/auth/udcshare/callback",async(req,res)=>{
   const tx=req.session.tx;delete req.session.tx;
