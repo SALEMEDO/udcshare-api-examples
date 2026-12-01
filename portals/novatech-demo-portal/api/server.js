@@ -678,11 +678,10 @@ async function verifyApiCredentials(apiClientId, apiKey, userId) {
   const base = await validateApiBase(process.env.UDCSHARE_API_BASE_URL || UDCSHARE_API_BASE_URL);
   let response;
   try {
-    response = await fetch(base + "/apps/" + encodeURIComponent(apiClientId) + "/status", {
+    response = await fetch(base + "/apps/" + encodeURIComponent(apiClientId) + "/validate", {
       method: "GET",
       headers: {
         "X-API-Key": apiKey,
-        "X-External-User-ID": externalUserId(userId),
         Accept: "application/json"
       },
       cache: "no-store",
