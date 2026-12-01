@@ -653,6 +653,11 @@ async function verifyOAuthClient(clientId, clientSecret, redirectUri, requiredSc
     });
   }
   const client = payload.client;
+  if (client.environment_mode === "production" && client.publication_status !== "approved") {
+    throw Object.assign(new Error("Ce client est configuré en Production mais n'a pas encore été approuvé par UDCShare. Utilisez un client en mode Test ou terminez la revue Production."), {
+      status: 403, code: "OAUTH_PRODUCTION_NOT_APPROVED"
+    });
+  }
   const redirects = Array.isArray(client.redirect_uris) ? client.redirect_uris : [];
   if (!redirects.includes(redirectUri)) {
     throw Object.assign(new Error("Client OAuth vérifié, mais son projet ne contient pas l'URI de retour NOVATECH. Ajoutez cette URI dans la console développeur UDCShare : " + redirectUri), {
