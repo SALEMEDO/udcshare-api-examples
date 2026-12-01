@@ -88,7 +88,9 @@ async function supabaseAdminFetch(path, options = {}) {
     ...options,
     headers: {
       apikey: SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: "Bearer " + SUPABASE_SERVICE_ROLE_KEY,
+      ...(!SUPABASE_SERVICE_ROLE_KEY.startsWith("sb_secret_")
+        ? { Authorization: "Bearer " + SUPABASE_SERVICE_ROLE_KEY }
+        : {}),
       ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...(options.headers || {})
     },
