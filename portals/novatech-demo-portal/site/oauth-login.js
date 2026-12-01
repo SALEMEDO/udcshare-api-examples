@@ -38,6 +38,7 @@ async function load(){
    $("credentialHint").textContent="Première configuration : saisissez le Client ID et le Client Secret. Ils seront enregistrés dans votre compte NOVATECH.";
    msg("Configurez votre client OAuth une seule fois pour ce compte.");
   }
+  updateClientIdHint();
   await me();
  }catch(e){if(e.status===401){redirectToAccount();return}msg(e.message,true)}
 }
@@ -82,7 +83,7 @@ $("save").onclick=async()=>{
   saveMsg(d.client_secret_preserved
    ?"Vérification réussie. Configuration mise à jour ; le Client Secret existant a été conservé."
    :"Vérification UDCShare réussie. Configuration enregistrée de façon sécurisée.");
- }catch(e){if(e.status===401){redirectToAccount();return}saveMsg(e.message,true)}
+ }catch(e){if(e.status===401){saveMsg("Votre session NOVATECH a expiré. Reconnectez-vous depuis Mon compte, puis revenez à cette démonstration.",true);return}saveMsg(e.message,true)}
  finally{button.disabled=false;button.textContent="Tester et enregistrer"}
 };
 $("connect").onclick=()=>{if(!configured){msg("Enregistrez d’abord votre configuration OAuth.",true);return}location.href=api+"/api/oauth-demo/oauth-only/authorize"};
