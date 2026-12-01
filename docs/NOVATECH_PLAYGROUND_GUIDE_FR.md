@@ -95,3 +95,12 @@ Variables du backend Render :
 Dans Supabase Dashboard → Project Settings → API → Exposed schemas, ajouter `developer_test`. Les accès REST en lecture utilisent `Accept-Profile: developer_test`; les écritures utilisent `Content-Profile: developer_test`. Les endpoints Auth restent sur le même projet. Les fonctions RPC de compteurs et J'aime restent dans leur schéma actuel.
 
 Ne jamais utiliser le projet UDCShare Production ni ses clés, utilisateurs, données ou credentials. Le fichier `.env.example` est un modèle sans secrets ; les valeurs réelles restent dans Render ou dans un gestionnaire de secrets.
+
+
+## Démo 5 — Dropzone de réception de CV
+
+NOVATECH expose la démo 5 à l'adresse https://novatech-test.udcshare.com/dropzone.html. Elle réutilise la configuration API commune aux démos 1 et 2 : aucune nouvelle clé ou configuration n'est demandée. Le développeur connecté peut choisir ou glisser-déposer un CV fictif PDF, DOC ou DOCX (15 Mo maximum).
+
+Le backend NOVATECH reçoit le fichier via `POST /api/dropzone/upload`, puis transmet le contenu à UDCShare par `POST /api/v1/apps/{clientId}/files` avec multipart/form-data, `X-API-Key` et une identité externe calculée côté serveur. La clé ne passe jamais dans le navigateur. Le dépôt est réel, consomme les quotas API et enregistre le fichier dans le Google Drive associé au projet.
+
+Pour un véritable portail candidat public, conservez ce schéma : page publique → backend de l'entreprise → API UDCShare. Ajoutez une limitation de débit, un contrôle anti-robot, une validation stricte des fichiers, une protection CSRF adaptée, le consentement des candidats et une politique de conservation. Enregistrez les données de candidature dans votre propre base et associez-les à l'identifiant du fichier UDCShare.
