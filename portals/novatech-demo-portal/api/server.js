@@ -1333,7 +1333,8 @@ app.post("/api/oauth-demo/connections/:slug", requireUser, limit(8, 60 * 60 * 10
   let reusedApiKey = false;
   let apiVerified = false;
   if (slug === "oauth-api") {
-    const apiClientId = String(req.body?.api_client_id || "").trim();
+    const apiClientId = String(oauthVerification.api_resource?.api_client_id || "").trim();
+    const suppliedApiClientId = String(req.body?.api_client_id || "").trim();
     const submittedApiKey = String(req.body?.api_key || "").trim();
     const hasNewApiKey = Boolean(submittedApiKey);
     const apiKey = submittedApiKey ||
@@ -1341,8 +1342,14 @@ app.post("/api/oauth-demo/connections/:slug", requireUser, limit(8, 60 * 60 * 10
         ? decryptSecret(existing)
         : "");
 
-    if (!/^udc_api_[A-Za-z0-9_-]{20,}$/.test(apiClientId) || !apiKey || apiKey.length > 2048) {
-      return jsonError(res, 400, "API_CREDENTIALS_REQUIRED", "Renseignez l’identifiant client API (api_client_id) et la clé API privée.");
+    if (!/^udc_api_[A-Za-z0-9_-]{20,}$/.test(apiClientId)) {
+      return jsonError(res, 409, "OAUTH_API_RESOURCE_NOT_LINKED", "UDCShare n’a pas retourné de ressource API liée à ce client OAuth.");
+    }
+    if (suppliedApiClientId && suppliedApiClientId !== apiClientId) {
+      return jsonError(res, 409, "OAUTH_API_RESOURCE_MISMATCH", "L’identifiant client API fourni ne correspond pas à la ressource liée au client OAuth.");
+    }
+    if (!apiKey || apiKey.length > 2048) {
+      return jsonError(res, 400, "API_KEY_REQUIRED", "Renseignez la clé API privée de la ressource liée à ce client OAuth.");
     }
     if (!hasNewApiKey && (!existing?.api_key_ciphertext || apiClientId !== existing.api_client_id)) {
       return jsonError(res, 400, "API_KEY_REQUIRED", "La clé API privée est obligatoire pour cette nouvelle ressource.");
