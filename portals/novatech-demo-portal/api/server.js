@@ -391,7 +391,7 @@ async function verifyOAuthClientCredentials(clientId, clientSecret, redirectUri,
       required_scopes: oauthScopes(slug)
     }),
     cache: "no-store",
-    redirect: "error",
+    redirect: "follow",
     signal: AbortSignal.timeout(15000)
   });
   const result = await response.json().catch(() => ({}));
@@ -432,7 +432,7 @@ async function verifyApiResourceCredentials(apiClientId, apiKey) {
   const base = await validateApiBase(normalizeApiBase(UDCSHARE_API_BASE_URL));
   const response = await fetch(base + "/apps/" + encodeURIComponent(id) + "/verify", {
     method: "GET", headers: { "X-API-Key": key, "Accept": "application/json" },
-    cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000)
+    cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(15000)
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || result.verified !== true) {
@@ -455,7 +455,7 @@ let oauthJwksCacheUntil = 0;
 async function fetchOAuthJwks(force = false) {
   if (!force && oauthJwksCache && Date.now() < oauthJwksCacheUntil) return oauthJwksCache;
   const response = await fetch(oauthIssuer() + "/oauth/jwks", {
-    cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000)
+    cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(10000)
   });
   if (!response.ok) throw Object.assign(new Error("Impossible de charger les clés publiques OIDC UDCShare."), { code: "OIDC_JWKS_UNAVAILABLE", status: 502 });
   const data = await response.json().catch(() => null);
@@ -530,7 +530,7 @@ async function refreshOAuthSession(req, slug, row) {
     }
     const userInfoResponse = await fetch(oauthIssuer() + "/oauth/userinfo", {
       headers: { Authorization: "Bearer " + tokenData.access_token },
-      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000)
+      cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(15000)
     });
     const identity = await userInfoResponse.json().catch(() => ({}));
     if (!userInfoResponse.ok || !identity.sub || identity.sub !== claims.sub) {
@@ -1513,7 +1513,7 @@ app.get("/api/oauth-demo/callback", requireUser, limit(30, 15 * 60 * 1000), asyn
 
     const userInfoResponse = await fetch(oauthIssuer() + "/oauth/userinfo", {
       headers: { Authorization: "Bearer " + tokenData.access_token },
-      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000)
+      cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(15000)
     });
     const identity = await userInfoResponse.json().catch(() => ({}));
     if (!userInfoResponse.ok || !identity.sub || identity.sub !== claims.sub) {
