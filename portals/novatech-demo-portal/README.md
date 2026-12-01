@@ -79,10 +79,10 @@ Utilisez un projet Sandbox ou un projet dont vous êtes propriétaire, des fichi
 
 ## Démonstrations publiques NOVATECH
 
-- Démo 1 — Portail client : https://novatech-demo-portal-public.onrender.com/client-portal.html
-- Démo 2 — Playground API : https://novatech-demo-portal-public.onrender.com/app.html
-- Démo 3 — OAuth / OIDC (connexion UDCShare) : `/oauth-login.html` depuis le portail.
-- Démo 4 — OAuth + API (identité et fichiers) : `/oauth-files.html` depuis le portail.
+- Démo 1 — Portail de gestion des fichiers (Client Portal) : https://novatech-test.udcshare.com/client-portal.html
+- Démo 2 — Laboratoire de test API (API Playground) : https://novatech-test.udcshare.com/app.html
+- Démo 3 — Connexion et identité UDCShare (OAuth 2.0 / OpenID Connect) : https://novatech-test.udcshare.com/oauth-login.html
+- Démo 4 — Connexion et gestion des fichiers (OAuth 2.0 + API) : https://novatech-test.udcshare.com/oauth-files.html.
 
 Les démos 3 et 4 utilisent les routes OAuth publiques UDCShare sous `https://udcshare.com/oauth`. La démo 3 vérifie la signature RS256 de l'ID Token à partir de `/oauth/jwks`, son issuer, son audience, son expiration et le nonce, puis compare le `sub` à UserInfo. La démo 4 ajoute la clé API de projet et la ressource fichiers associée : les requêtes passent par `https://api.udcshare.com/v1/apps/{api_client_id}/files` avec `X-API-Key` et `Authorization: Bearer`. Le Client Secret OAuth et la clé API restent chiffrés côté serveur. Les utilisateurs doivent rattacher explicitement le client OAuth à la ressource API dans la Developer Console UDCShare ; le simple rattachement du client au projet ne suffit pas.
 
