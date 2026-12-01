@@ -42,6 +42,7 @@ async function load(){
    $("credentialHint").textContent="Première configuration : renseignez le Client ID OAuth, le Client Secret OAuth et la clé API privée. UDCShare retrouve automatiquement la ressource API liée au client OAuth et vérifie leur association.";
    msg("Configurez votre client OAuth + API une seule fois pour ce compte.");
   }
+  updateClientIdHint();
   await me();
  }catch(e){if(e.status===401){redirectToAccount();return}msg(e.message,true)}
 }
@@ -85,7 +86,7 @@ $("save").onclick=async()=>{
   $("apiKey").placeholder="Déjà enregistrée — laissez vide pour la conserver";
   $("credentialHint").textContent="Client OAuth, ressource API associée et clé privée vérifiés sur le même projet UDCShare. Les deux secrets sont conservés chiffrés côté serveur NOVATECH.";
   saveMsg((d.client_secret_preserved?"Client Secret conservé. ":"Client Secret enregistré. ")+(d.api_key_preserved?"Clé API conservée. ":"Clé API enregistrée. ")+"Vérification OAuth + API réussie ; configuration sauvegardée.");
- }catch(e){if(e.status===401){redirectToAccount();return}saveMsg(e.message,true)}
+ }catch(e){if(e.status===401){saveMsg("Votre session NOVATECH a expiré. Reconnectez-vous depuis Mon compte, puis revenez à cette démonstration.",true);return}saveMsg(e.message,true)}
  finally{button.disabled=false;button.textContent="Tester et enregistrer"}
 };
 $("connect").onclick=()=>{if(!configured){msg("Enregistrez d’abord votre configuration OAuth + API.",true);return}location.href=api+"/api/oauth-demo/oauth-api/authorize"};
