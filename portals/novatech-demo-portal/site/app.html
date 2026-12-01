@@ -101,7 +101,7 @@
           <span class="demo-launch-arrow" aria-hidden="true">↗</span>
         </a>
       </nav>
-      <p class="demo-catalog-note">Les démonstrations 3 et 4 utilisent deux configurations de clients OAuth distinctes.</p>
+      <p class="demo-catalog-note">Les démos 1 et 2 partagent une seule configuration API. Les démos 3 et 4 conservent leurs configurations OAuth séparées.</p>
     </section>
     <section class="panel guide-index" aria-labelledby="guideIndexTitle">
       <div class="panel-title">
@@ -124,7 +124,7 @@
     </section>
     <div class="workspace-grid">
       <aside class="panel connection-panel">
-        <div class="panel-title"><div><span class="eyebrow">CONFIGURATION</span><h3>Configuration API globale</h3></div><span class="step-icon">01</span></div>
+        <div class="panel-title"><div><span class="eyebrow">CONFIGURATION COMMUNE · DÉMOS 1 ET 2</span><h3>Configuration API partagée</h3></div><span class="step-icon">01–02</span></div>
         <form id="connectionForm">
           <div class="field"><label>Point d’accès UDCShare</label><div class="notice">NOVATECH découvre automatiquement le projet, son propriétaire, la ressource API et la version de l’API après vérification de vos identifiants. Aucun UUID, nom de configuration ou adresse API à saisir.</div></div>
           <div class="field"><label for="projectId">Identifiant client API (api_client_id)</label><input id="projectId" required maxlength="180" autocomplete="off" placeholder="udc_api_…"><small>Identifiant public de votre ressource API UDCShare. Il permet de retrouver le projet auquel elle appartient.</small></div>
@@ -132,17 +132,17 @@
           <p id="connectionMessage" class="message hidden" role="status"></p>
           <button id="saveConnection" class="btn primary full" type="submit">Tester et enregistrer la configuration</button>
         </form>
-        <div class="security-note"><div><b>Une configuration pour toutes les démos</b><small>La clé est chiffrée AES-256-GCM côté serveur. Toutes vos démonstrations utilisent cette configuration, sans exposer la clé dans le navigateur.</small></div></div>
+        <div class="security-note"><div><b>Une seule configuration pour les démos 1 et 2</b><small>Le portail de gestion des fichiers et le laboratoire API utilisent le même identifiant client API et la même clé privée, chiffrée AES-256-GCM côté serveur. Les démos OAuth 3 et 4 gardent leurs configurations séparées.</small></div></div>
       </aside>
 
       <div class="main-column">
         <section class="panel">
-          <div class="panel-title"><div><span class="eyebrow">MES PROJETS</span><h3>Configuration utilisée par toutes les démos</h3></div><button id="reloadConnections" class="btn small ghost" type="button">Actualiser</button></div>
+          <div class="panel-title"><div><span class="eyebrow">MES PROJETS</span><h3>Configuration commune aux démos 1 et 2</h3></div><button id="reloadConnections" class="btn small ghost" type="button">Actualiser</button></div>
           <div id="connectionsList" class="connection-list"><div class="empty-state">Connectez votre première API pour commencer.</div></div>
         </section>
         <section class="panel" id="playground">
           <div class="panel-title"><div><span class="eyebrow">LABORATOIRE DE TEST API</span><h3>Tests API disponibles</h3></div><span class="step-icon">02</span></div>
-          <p class="subtle">Enregistrez votre configuration API une seule fois. Le portail de gestion des fichiers et les tests du laboratoire réutiliseront automatiquement cette API et la même clé chiffrée côté serveur.</p>
+          <p class="subtle">Enregistrez vos identifiants une seule fois dans la configuration commune. Le portail de gestion des fichiers (démo 1) et les tests du laboratoire (démo 2) réutiliseront automatiquement la même ressource API et la même clé chiffrée côté serveur.</p>
           <div class="demo-grid">
             <button class="demo-card" data-endpoint="status" type="button"><span class="demo-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h4l2-6 4 12 2-6h4"/></svg></span><b>État du projet</b><small>Vérifier API, projet et Drive</small><span class="demo-run">Tester</span></button>
             <button class="demo-card" data-endpoint="files" type="button"><span class="demo-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5z"/><path d="M14 3v6h5M8 13h8M8 17h8"/></svg></span><b>Mes fichiers</b><small>Afficher les fichiers du projet</small><span class="demo-run">Tester</span></button>
