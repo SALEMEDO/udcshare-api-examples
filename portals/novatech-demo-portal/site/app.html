@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#102a25">
   <meta name="description" content="NOVATECH Developer Playground — testez votre propre API UDCShare avec vos identifiants et vos ressources.">
   <title>NOVATECH — Developer Playground</title>
-  <link rel="stylesheet" href="/styles.css?v=20261201b-guide-index">
-  <link rel="stylesheet" href="/uix-pro-max.css?v=20261201b-guide-index">
+  <link rel="stylesheet" href="/styles.css?v=20261201c-demo-catalog">
+  <link rel="stylesheet" href="/uix-pro-max.css?v=20261201c-demo-catalog">
   <style>
     .brand-mark{background:none!important;padding:0!important;overflow:hidden;width:auto;height:auto;border-radius:0}
     .brand-mark-svg{display:block;border-radius:12px;box-shadow:0 6px 18px rgba(183,139,57,.3)}
@@ -73,6 +73,36 @@
 
   <section id="workspace" class="hidden">
     <div class="workspace-head"><div><span class="eyebrow">MON ESPACE DÉVELOPPEUR</span><h2>Bonjour, <span id="userLabel">développeur</span></h2><p>Vos configurations personnelles et votre historique de tests.</p></div><div class="account-chip"><span class="online-dot"></span><span id="userEmail"></span></div></div>
+    <section class="panel demo-catalog" aria-labelledby="demoCatalogTitle">
+      <div class="panel-title">
+        <div><span class="eyebrow">PARCOURS NOVATECH</span><h3 id="demoCatalogTitle">Les 4 démonstrations disponibles</h3></div>
+        <span class="step-icon">01–04</span>
+      </div>
+      <p class="subtle">Choisissez un scénario pour explorer les possibilités de l’API UDCShare et de la connexion OAuth.</p>
+      <nav class="demo-launch-grid" aria-label="Les quatre démonstrations NOVATECH">
+        <a class="demo-launch-card" href="/client-portal.html">
+          <span class="demo-launch-number">01</span>
+          <span class="demo-launch-copy"><strong>Portail client</strong><small>Envoyer, consulter et gérer vos fichiers dans votre espace UDCShare.</small></span>
+          <span class="demo-launch-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="demo-launch-card" href="/app.html#playground">
+          <span class="demo-launch-number">02</span>
+          <span class="demo-launch-copy"><strong>Playground API</strong><small>Tester l’état du projet, les fichiers et la consommation API.</small></span>
+          <span class="demo-launch-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="demo-launch-card" href="/oauth-login.html">
+          <span class="demo-launch-number">03</span>
+          <span class="demo-launch-copy"><strong>Connexion OAuth / OIDC</strong><small>Tester « Continuer avec UDCShare » et récupérer l’identité utilisateur.</small></span>
+          <span class="demo-launch-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="demo-launch-card" href="/oauth-files.html">
+          <span class="demo-launch-number">04</span>
+          <span class="demo-launch-copy"><strong>OAuth + API</strong><small>Associer l’identité UDCShare aux opérations sur les fichiers.</small></span>
+          <span class="demo-launch-arrow" aria-hidden="true">↗</span>
+        </a>
+      </nav>
+      <p class="demo-catalog-note">Les démonstrations 3 et 4 utilisent deux configurations de clients OAuth distinctes.</p>
+    </section>
     <section class="panel guide-index" aria-labelledby="guideIndexTitle">
       <div class="panel-title">
         <div><span class="eyebrow">APPRENDRE PAS À PAS</span><h3 id="guideIndexTitle">Les 10 tutoriels UDCShare API</h3></div>
@@ -111,7 +141,7 @@
           <div class="panel-title"><div><span class="eyebrow">MES PROJETS</span><h3>Configuration utilisée par toutes les démos</h3></div><button id="reloadConnections" class="btn small ghost" type="button">Actualiser</button></div>
           <div id="connectionsList" class="connection-list"><div class="empty-state">Connectez votre première API pour commencer.</div></div>
         </section>
-        <section class="panel">
+        <section class="panel" id="playground">
           <div class="panel-title"><div><span class="eyebrow">API PLAYGROUND</span><h3>Démonstrations disponibles</h3></div><span class="step-icon">02</span></div>
           <p class="subtle">Enregistrez votre configuration API une seule fois. Le portail client, le Playground et les prochaines démonstrations utiliseront automatiquement la même API et la même clé chiffrée côté serveur.</p>
           <div class="demo-grid">
