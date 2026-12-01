@@ -19,6 +19,8 @@ const SCOPES=String(process.env.UDCSHARE_OAUTH_SCOPES||"openid profile email fil
 const API_BASE=String(process.env.UDCSHARE_API_BASE_URL||"https://api.udcshare.com/v1").replace(/\/+$/,"");
 const API_CLIENT_ID=String(process.env.UDCSHARE_API_CLIENT_ID||"");
 const API_KEY=String(process.env.UDCSHARE_API_KEY||"");
+const DRIVE_MODE=String(process.env.UDCSHARE_DRIVE_MODE||"individual").toLowerCase();
+const ENTERPRISE_EXTERNAL_USER_ID=String(process.env.UDCSHARE_ENTERPRISE_EXTERNAL_USER_ID||"").trim();
 const AUTH_URL=ISSUER+"/oauth/authorize",TOKEN_URL=ISSUER+"/oauth/token",USERINFO_URL=ISSUER+"/oauth/userinfo",JWKS_URL=ISSUER+"/oauth/jwks";
 const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:50*1024*1024,files:1}});
 let jwksCache=null,jwksUntil=0;
@@ -27,7 +29,14 @@ function random(){return crypto.randomBytes(32).toString("base64url");}
 function pkce(value){return crypto.createHash("sha256").update(value).digest("base64url");}
 function decode(value){return JSON.parse(Buffer.from(value,"base64url").toString("utf8"));}
 function requireIdentity(req,res,next){if(!req.session.identity)return res.status(401).json({error:{message:"Connectez-vous avec UDCShare."}});next();}
-function externalId(sub){return "oidc_"+crypto.createHash("sha256").update("udcshare-user:"+sub).digest("hex").slice(0,48);}
+function externalId(sub){
+  if(DRIVE_MODE==="enterprise"){
+    if(!ENTERPRISE_EXTERNAL_USER_ID)throw new Error("Définissez UDCSHARE_ENTERPRISE_EXTERNAL_USER_ID pour un Drive entreprise.");
+    return "enterprise_"+crypto.createHash("sha256").update(ENTERPRISE_EXTERNAL_USER_ID).digest("hex").slice(0,40);
+  }
+  if(DRIVE_MODE!=="individual")throw new Error("UDCSHARE_DRIVE_MODE doit être individual ou enterprise.");
+  return "oidc_"+crypto.createHash("sha256").update("udcshare-user:"+sub).digest("hex").slice(0,48);
+}
 async function jwks(){
   if(jwksCache&&Date.now()<jwksUntil)return jwksCache;
   const response=await fetch(JWKS_URL,{cache:"no-store",redirect:"manual",signal:AbortSignal.timeout(10000)});
@@ -43,7 +52,12 @@ async function verifyIdToken(token,nonce){
   const publicKey=crypto.createPublicKey({key,format:"jwk"});
   if(!crypto.verify("RSA-SHA256",Buffer.from(parts[0]+"."+parts[1]),publicKey,Buffer.from(parts[2],"base64url")))throw new Error("Signature ID Token invalide.");
   const now=Math.floor(Date.now()/1000),aud=Array.isArray(claims.aud)?claims.aud:[claims.aud];
-  if(claims.iss!==ISSUER||!aud.includes(CLIENT_ID)||claims.exp<=now-30||claims.nonce!==nonce||!claims.sub)throw new Error("Claims ID Token invalides.");
+  if(claims.iss!==ISSUER||!CLIENT_ID||!aud.includes(CLIENT_ID)||
+     !Number.isFinite(claims.exp)||claims.exp<=now-30||
+     !Number.isFinite(claims.iat)||claims.iat>now+60||
+     (claims.nbf!==undefined&&(!Number.isFinite(claims.nbf)||claims.nbf>now+30))||
+     claims.nonce!==nonce||typeof claims.sub!=="string"||!claims.sub)throw new Error("Claims ID Token invalides.");
+  if(aud.length>1&&claims.azp!==CLIENT_ID)throw new Error("Authorized party ID Token invalide.");
   return claims;
 }
 async function verifyProjectLink(){
@@ -118,6 +132,20 @@ app.post("/api/files",requireIdentity,(req,res,next)=>upload.single("file")(req,
     const response=await fetch(API_BASE+"/apps/"+encodeURIComponent(API_CLIENT_ID)+"/files",{method:"POST",headers:{"X-API-Key":API_KEY,"X-External-User-ID":externalId(req.session.identity.sub)},body:form,cache:"no-store",redirect:"manual",signal:AbortSignal.timeout(120000)});
     const data=await response.json().catch(()=>({}));return res.status(response.status).json(data);
   }catch(e){res.status(502).json({error:{message:e.message}});}
+});
+app.get("/api/files/:id/download",requireIdentity,async(req,res)=>{
+  try{
+    const upstream=await fetch(API_BASE+"/apps/"+encodeURIComponent(API_CLIENT_ID)+"/files/"+encodeURIComponent(req.params.id)+"/download",{
+      headers:{"X-API-Key":API_KEY,"X-External-User-ID":externalId(req.session.identity.sub)},
+      cache:"no-store",redirect:"manual",signal:AbortSignal.timeout(120000)
+    });
+    if(!upstream.ok){const data=await upstream.json().catch(()=>({}));return res.status(upstream.status>=400&&upstream.status<500?upstream.status:502).json({error:data?.error||{message:"Téléchargement refusé."}});}
+    const name=String(req.query.name||"fichier").replace(/[\\/\\x00-\\x1f\\x7f]/g,"_").slice(0,160);
+    res.setHeader("Content-Type",upstream.headers.get("content-type")||"application/octet-stream");
+    res.setHeader("Content-Disposition","attachment; filename*=UTF-8''"+encodeURIComponent(name));
+    res.setHeader("Cache-Control","private, no-store");
+    return res.status(200).end(Buffer.from(await upstream.arrayBuffer()));
+  }catch(error){res.status(502).json({error:{message:error.message||"Téléchargement impossible."}});}
 });
 app.delete("/api/files/:id",requireIdentity,async(req,res)=>{
   try{
