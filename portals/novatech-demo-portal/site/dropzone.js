@@ -5,6 +5,7 @@
   let activeCampaign = null;
   let page = 1;
   let rows = [];
+  let hasApiConnection = false;
 
   function message(id, text, error = false) {
     const node = $(id);
@@ -66,6 +67,7 @@
     $("dropzoneWorkspace").classList.remove("hidden");
     const result = await api("/api/connections");
     const connection = (result.connections || [])[0];
+    hasApiConnection = Boolean(connection);
     if (!connection) {
       $("dropzoneConnectionStatus").textContent = "Configuration requise";
       $("dropzoneConnectionStatus").classList.add("bad");
@@ -265,7 +267,7 @@
     } catch (error) {
       message("campaignMessage", error.message, true);
     } finally {
-      $("createCampaignBtn").disabled = false;
+      $("createCampaignBtn").disabled = !hasApiConnection;
     }
   }
   async function generateLink() {
@@ -328,7 +330,6 @@
   });
   loadConnection().then(authenticated => {
     if (!authenticated) return;
-    $("createCampaignBtn").disabled = false;
     return loadCampaigns();
   }).catch(error => message("dropzonePageMessage", error.message, true));
 })();
