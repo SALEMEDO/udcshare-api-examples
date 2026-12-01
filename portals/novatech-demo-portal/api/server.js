@@ -2183,7 +2183,7 @@ app.get("/api/oauth-demo/config", requireUser, async (req, res) => {
   try {
     // Les secrets chiffrés restent strictement côté serveur : ils servent ici uniquement
     // à relire les métadonnées publiques (nom/logo) du client auprès d'UDCShare.
-    const rows = await db(req, "userdemo_oauth_connections?select=demo_slug,label,client_id,redirect_uri,scopes,environment_mode,api_base_url,api_client_id,oauth_client_secret_ciphertext,oauth_client_secret_iv,oauth_client_secret_tag,is_active,created_at&order=demo_slug");
+    const rows = await db(req, "userdemo_oauth_connections?select=demo_slug,label,client_id,redirect_uri,scopes,environment_mode,api_base_url,api_client_id,application_name,application_logo_url,oauth_client_secret_ciphertext,oauth_client_secret_iv,oauth_client_secret_tag,is_active,created_at&order=demo_slug");
     const connections = await Promise.all((rows || []).map(async row => {
       let applicationName = row.application_name || null;
       let applicationLogoUrl = row.application_logo_url || null;
