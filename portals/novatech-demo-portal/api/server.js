@@ -1054,6 +1054,19 @@ const demoUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 50 * 1024 * 1024, files: 1 }
 });
+const dropzoneUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024, files: 1 }
+});
+function parseDropzoneFile(req, res, next) {
+  dropzoneUpload.single("file")(req, res, error => {
+    if (!error) return next();
+    if (error.code === "LIMIT_FILE_SIZE") {
+      return jsonError(res, 413, "DROPZONE_FILE_TOO_LARGE", "Le CV dépasse la limite de 15 Mo de cette démonstration.");
+    }
+    return jsonError(res, 400, "DROPZONE_UPLOAD_INVALID", "Le fichier n’a pas pu être reçu. Vérifiez le formulaire et réessayez.");
+  });
+}
 
 function validDemoSlug(slug) {
   return /^[a-z0-9][a-z0-9-]{1,79}$/.test(String(slug || ""));
@@ -1125,6 +1138,89 @@ async function requireClientDemoConnection(req, res) {
   }
   return connection;
 }
+
+app.post("/api/dropzone/upload", requireUser, limit(10, 60 * 60 * 1000), parseDropzoneFile, async (req, res) => {
+  const started = Date.now();
+  if (!req.file) return jsonError(res, 400, "FILE_REQUIRED", "Choisissez un CV à déposer.");
+  const extension = require("node:path").extname(String(req.file.originalname || "")).toLowerCase();
+  if (![".pdf", ".doc", ".docx"].includes(extension)) {
+    return jsonError(res, 415, "CV_FORMAT_NOT_ALLOWED", "Cette démonstration accepte uniquement les fichiers PDF, DOC et DOCX.");
+  }
+  if (!req.file.size) return jsonError(res, 400, "EMPTY_FILE", "Le fichier sélectionné est vide.");
+
+  let connection;
+  try {
+    connection = await requireClientDemoConnection(req, res);
+    if (!connection) return;
+    const apiBase = await validateApiBase(normalizeApiBase(connection.api_base_url));
+    const apiKey = decryptSecret(connection);
+    const apiClientId = connection.api_client_id || connection.project_id;
+    const safeName = String(req.file.originalname || "cv" + extension)
+      .replace(/[\\/\\x00-\\x1f\\x7f]/g, "_").slice(0, 180);
+    const form = new FormData();
+    form.append("file", new Blob([req.file.buffer], {
+      type: req.file.mimetype || "application/octet-stream"
+    }), safeName);
+
+    const upstream = await fetch(apiBase + projectSuffix(connection, "files"), {
+      method: "POST",
+      headers: {
+        "X-API-Key": apiKey,
+        "X-External-User-ID": externalUserId(req.user.id),
+        "Accept": "application/json"
+      },
+      body: form,
+      cache: "no-store",
+      redirect: "manual",
+      signal: AbortSignal.timeout(120000)
+    });
+    const raw = await upstream.text();
+    if (raw.length > MAX_API_RESPONSE) {
+      return jsonError(res, 502, "UDCSHARE_RESPONSE_TOO_LARGE", "La réponse de l’API UDCShare est trop volumineuse.");
+    }
+    let payload = null;
+    try { payload = raw ? JSON.parse(raw) : null; } catch { payload = { message: raw.slice(0, 300) }; }
+    if (!upstream.ok) {
+      const apiError = payload?.error;
+      const apiMessage = (apiError && typeof apiError === "object" && apiError.message) ||
+        payload?.message || (typeof apiError === "string" ? apiError : "UDCShare a refusé ce CV.");
+      const apiCode = (apiError && typeof apiError === "object" && apiError.code) ||
+        payload?.code || "UDCSHARE_UPLOAD_FAILED";
+      await recordTest(req, connection.id, "Dropzone · réception CV", "POST", false,
+        upstream.status, apiCode, Date.now() - started, { message: String(apiMessage).slice(0, 180) });
+      return jsonError(res, upstream.status >= 400 && upstream.status < 500 ? upstream.status : 502,
+        apiCode, String(apiMessage).slice(0, 300));
+    }
+    const uploadedFile = payload?.file;
+    if (!uploadedFile?.id) {
+      return jsonError(res, 502, "UDCSHARE_UPLOAD_RESPONSE_INVALID", "Le dépôt a répondu sans identifiant de fichier exploitable.");
+    }
+    await recordTest(req, connection.id, "Dropzone · réception CV", "POST", true,
+      upstream.status, null, Date.now() - started, {
+        file_id: uploadedFile.id,
+        file_name: uploadedFile.name || safeName,
+        file_size: uploadedFile.size || req.file.size
+      });
+    return res.status(201).json({
+      ok: true,
+      file: {
+        id: uploadedFile.id,
+        name: uploadedFile.name || safeName,
+        size: uploadedFile.size || req.file.size,
+        mime_type: uploadedFile.mime_type || req.file.mimetype || "application/octet-stream",
+        created_at: uploadedFile.created_at || null
+      },
+      message: "CV reçu et enregistré dans le Google Drive associé à votre ressource UDCShare."
+    });
+  } catch (error) {
+    if (connection) await recordTest(req, connection.id, "Dropzone · réception CV", "POST", false,
+      error.status || 502, error.code || "DROPZONE_UPLOAD_FAILED", Date.now() - started,
+      { message: String(error.message || "").slice(0, 180) });
+    return jsonError(res, error.status || 502, error.code || "DROPZONE_UPLOAD_FAILED",
+      error.message || "Le CV n’a pas pu être envoyé à UDCShare.");
+  }
+});
+
 app.get("/api/client-demo/overview", requireUser, async (req, res) => {
   try {
     const connection = await requireClientDemoConnection(req, res);
