@@ -1,11 +1,11 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07100e"><title>NOVATECH — Démo 3 · Connexion et identité UDCShare</title><style>:root{color-scheme:dark;--bg:#07100e;--panel:#10211c;--line:#29463b;--text:#effaf4;--muted:#a8c0b4;--accent:#69e0a9;--danger:#ff9c9c}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#173d2e,transparent 45%),var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,sans-serif}main{width:min(960px,calc(100% - 32px));margin:36px auto 80px}a{color:var(--accent)}header{display:flex;justify-content:space-between;align-items:center;padding:20px max(16px,calc((100% - 960px)/2));border-bottom:1px solid #ffffff18}header strong{letter-spacing:.13em}h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;margin:14px 0}p{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:grid;gap:6px;margin:10px 0}label{font-size:13px;color:var(--muted)}input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:#071510;color:var(--text);font:inherit}.copy-field{display:flex;gap:10px;align-items:stretch}.copy-field input{flex:1;min-width:0}.copy-field button{flex:0 0 auto;min-width:96px}button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border:0;border-radius:10px;background:var(--accent);color:#052015;font-weight:800;cursor:pointer;text-decoration:none}button.secondary,.button.secondary{background:#18352a;border:1px solid var(--line);color:var(--text)}button:disabled{opacity:.55;cursor:wait}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.notice{padding:12px 14px;border-radius:10px;background:#142e25;color:var(--muted);white-space:pre-wrap}.error{background:#3b1d1d;color:#ffd0d0}.identity{display:flex;gap:14px;align-items:center}.identity img{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#203a30}.identity strong{display:block}.muted{color:var(--muted);font-size:13px}pre{overflow:auto;padding:14px;background:#06100c;border-radius:10px;color:#bcebd0}@media(max-width:650px){.grid{grid-template-columns:1fr}.panel{padding:16px}header{gap:12px}header span{font-size:12px}.copy-field{flex-direction:column}.copy-field button{width:100%}}</style></head><body>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07100e"><title>NOVATECH — Démo 3 · Connexion et identité UDCShare</title><style>:root{color-scheme:dark;--bg:#07100e;--panel:#10211c;--line:#29463b;--text:#effaf4;--muted:#a8c0b4;--accent:#69e0a9;--danger:#ff9c9c}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#173d2e,transparent 45%),var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,sans-serif}main{width:min(960px,calc(100% - 32px));margin:36px auto 80px}a{color:var(--accent)}header{display:flex;justify-content:space-between;align-items:center;padding:20px max(16px,calc((100% - 960px)/2));border-bottom:1px solid #ffffff18}header strong{letter-spacing:.13em}h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;margin:14px 0}p{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:grid;gap:6px;margin:10px 0}label{font-size:13px;color:var(--muted)}input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:#071510;color:var(--text);font:inherit}.copy-field{display:flex;gap:10px;align-items:stretch}.copy-field .callback-value{flex:1;min-width:0;display:block;overflow-wrap:anywhere;padding:13px;border:1px solid var(--line);border-radius:10px;background:#071510;color:var(--text);font-size:13px}button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border:0;border-radius:10px;background:var(--accent);color:#052015;font-weight:800;cursor:pointer;text-decoration:none}button.secondary,.button.secondary{background:#18352a;border:1px solid var(--line);color:var(--text)}button:disabled{opacity:.55;cursor:wait}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.notice{padding:12px 14px;border-radius:10px;background:#142e25;color:var(--muted);white-space:pre-wrap}.error{background:#3b1d1d;color:#ffd0d0}.identity{display:flex;gap:14px;align-items:center}.identity img{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#203a30}.identity strong{display:block}.muted{color:var(--muted);font-size:13px}pre{overflow:auto;padding:14px;background:#06100c;border-radius:10px;color:#bcebd0}@media(max-width:650px){.grid{grid-template-columns:1fr}.panel{padding:16px}header{gap:12px}header span{font-size:12px}.copy-field{flex-direction:column}.copy-field button{width:100%}}</style></head><body>
 <header><strong>NOVATECH</strong><span>Démo 3 · Connexion et identité UDCShare</span></header><main>
 <p class="muted"><a href="/">← Toutes les démonstrations</a> · <a href="/app.html">Mon compte NOVATECH</a></p>
 <h1>Connexion et identité UDCShare</h1><p>OAuth 2.0 / OpenID Connect : permettez à vos utilisateurs de se connecter avec leur compte UDCShare et de partager les informations de profil qu’ils autorisent. Aucun accès aux fichiers n’est demandé.</p>
 <section class="panel"><h2>1. Configurer le client OAuth</h2><p>Créez un client OAuth distinct dans votre projet développeur personnel UDCShare. Enregistrez l'URI de retour ci-dessous à l'identique.</p>
-<div class="field"><label for="redirect">URI de retour exacte</label><div class="copy-field"><input id="redirect" type="text" value="https://api-novatech-test.udcshare.com/api/oauth-demo/callback" readonly autocomplete="off" spellcheck="false" aria-describedby="redirectStatus"><button type="button" class="secondary" id="copyRedirect">Copier l’URI</button></div><p id="redirectStatus" class="muted" aria-live="polite">Adresse générée par NOVATECH. Elle n’est pas modifiable : utilisez « Copier l’URI » pour la coller dans votre client OAuth.</p></div>
+<div class="field"><label for="redirect">URI de retour exacte</label><div class="copy-field"><code id="redirectValue" class="callback-value">Détection automatique…</code><button type="button" class="secondary" id="copyRedirect">Copier</button></div><p id="redirectStatus" class="muted" aria-live="polite">NOVATECH calcule cette adresse côté serveur et l’utilise automatiquement. Elle doit être autorisée une seule fois dans les URI de redirection de votre client UDCShare.</p></div>
 <div class="grid"><div class="field"><label>Client ID</label><input id="clientId" autocomplete="off" placeholder="Votre client_id OAuth"></div><div class="field"><label>Client Secret</label><input id="clientSecret" type="password" autocomplete="new-password" placeholder="Obligatoire la première fois"></div></div>
-<button id="save">Enregistrer la configuration</button><p id="credentialHint" class="muted">Après enregistrement, le Client Secret est conservé chiffré. Vous n’aurez pas à le saisir à chaque visite.</p><p class="muted">Le secret est chiffré AES-256-GCM côté serveur et n'est jamais renvoyé au navigateur. Cette démo ne demande aucun scope files:*.</p></section>
+<button id="save">Tester et enregistrer</button><p id="credentialHint" class="muted">Après enregistrement, le Client Secret est conservé chiffré. Vous n’aurez pas à le saisir à chaque visite.</p><p class="muted">Le secret est chiffré AES-256-GCM côté serveur et n'est jamais renvoyé au navigateur. Cette démo ne demande aucun scope files:*.</p></section>
 <section class="panel"><h2>2. Essayer « Continuer avec UDCShare »</h2><div class="actions"><button id="connect">Continuer avec UDCShare</button><button class="secondary" id="refresh">Vérifier la session</button><button class="secondary" id="logout">Se déconnecter</button></div><div id="message" class="notice" role="status">Connectez-vous à votre espace NOVATECH pour commencer.</div><div id="identity" hidden class="identity" style="margin-top:18px"><img id="avatar" alt=""><div><strong id="name"></strong><span id="email" class="muted"></span><div id="subject" class="muted"></div></div></div></section>
 <section class="panel"><h2>Scopes demandés</h2><pre>openid profile email</pre><p class="muted">Aucun accès en lecture, écriture ou suppression de fichiers n'est demandé par cette démo.</p></section>
 </main><script src="/config.js"></script><script>
@@ -14,20 +14,22 @@ const api=window.NOVATECH_API_BASE,$=id=>document.getElementById(id);
 let configured=false;
 const msg=(t,bad=false)=>{$("message").textContent=t;$("message").className="notice"+(bad?" error":"")};
 async function copyRedirect(){
- const field=$("redirect"),status=$("redirectStatus"),value=String(field.value||"").trim();
- if(!value){status.textContent="URI de retour indisponible. Actualisez la page puis réessayez.";return}
+ const value=String($("redirectValue").textContent||"").trim(),status=$("redirectStatus");
+ if(!value||value==="Détection automatique…"){status.textContent="URI de retour indisponible. Actualisez la page puis réessayez.";return}
  let copied=false;
- try{
-  if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);copied=true}
- }catch(_){}
+ try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);copied=true}}catch(_){}
  if(!copied){
-  try{field.focus({preventScroll:true});field.select();copied=document.execCommand("copy")}catch(_){}
+  const field=document.createElement("textarea");field.value=value;field.readOnly=true;
+  field.style.position="fixed";field.style.opacity="0";field.style.pointerEvents="none";
+  document.body.append(field);field.select();
+  try{copied=document.execCommand("copy")}catch(_){}
+  field.remove();
  }
- if(copied){status.textContent="URI copiée. Collez-la dans les URI de redirection autorisées de votre client OAuth."}
- else{field.focus({preventScroll:true});field.select();status.textContent="Copie automatique bloquée. L’URI est sélectionnée : maintenez le texte puis choisissez Copier."}
+ status.textContent=copied
+  ?"URI copiée. Elle est déjà utilisée automatiquement lors de la vérification OAuth."
+  :"Copie automatique indisponible. Sélectionnez l’adresse affichée puis choisissez Copier.";
 }
 $("copyRedirect").addEventListener("click",copyRedirect);
-$("redirect").addEventListener("click",()=> $("redirect").select());
 function redirectToAccount(){const next=location.pathname+location.search+location.hash;location.replace("/app.html?next="+encodeURIComponent(next))}
 async function call(path,opt={}){
  const r=await fetch(api+path,{...opt,credentials:"include",headers:{...(opt.body?{"Content-Type":"application/json"}:{}),...(opt.headers||{})}});
@@ -38,7 +40,7 @@ async function call(path,opt={}){
 async function load(){
  try{
   const d=await call("/api/oauth-demo/config");
-  $("redirect").value=d.redirect_uri;
+  $("redirectValue").textContent=d.redirect_uri;
   const c=(d.connections||[]).find(x=>x.demo_slug==="oauth-only"&&x.is_active);
   configured=Boolean(c);$("connect").disabled=!configured;
   if(c){
@@ -63,15 +65,20 @@ async function me(){
  }catch(e){$("identity").hidden=true;if(e.status===401&&e.code!=="OAUTH_SESSION_REQUIRED")redirectToAccount()}
 }
 $("save").onclick=async()=>{
+ const button=$("save");
+ button.disabled=true;button.textContent="Vérification des identifiants…";
  try{
   const d=await call("/api/oauth-demo/connections/oauth-only",{method:"POST",body:JSON.stringify({
-   client_id:$("clientId").value,client_secret:$("clientSecret").value,redirect_uri:$("redirect").value
+   client_id:$("clientId").value,client_secret:$("clientSecret").value
   })});
   configured=true;$("connect").disabled=false;$("clientSecret").value="";
   $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
-  $("credentialHint").textContent="Configuration enregistrée dans votre compte NOVATECH. Le Client Secret reste chiffré côté serveur. Vous n’aurez pas à le ressaisir.";
-  msg(d.client_secret_preserved?"Configuration mise à jour. Le Client Secret existant a été conservé.":"Configuration enregistrée. Le Client Secret est maintenant conservé de façon chiffrée.");
+  $("credentialHint").textContent="Client ID, Client Secret, autorisations et URI de retour vérifiés par UDCShare. Configuration enregistrée chiffrée côté serveur NOVATECH.";
+  msg(d.client_secret_preserved
+   ?"Vérification réussie. Configuration mise à jour ; le Client Secret existant a été conservé."
+   :"Vérification UDCShare réussie. Configuration enregistrée de façon sécurisée.");
  }catch(e){if(e.status===401){redirectToAccount();return}msg(e.message,true)}
+ finally{button.disabled=false;button.textContent="Tester et enregistrer"}
 };
 $("connect").onclick=()=>{if(!configured){msg("Enregistrez d’abord votre configuration OAuth.",true);return}location.href=api+"/api/oauth-demo/oauth-only/authorize"};
 $("refresh").onclick=me;
