@@ -1646,6 +1646,57 @@ app.get("/api/dropzone/campaigns/:campaignId/overview", requireUser, async (req,
   }
 });
 
+app.get("/api/dropzone/campaigns/:campaignId/applications/:applicationId/documents/:documentKey", requireUser, limit(120, 60 * 60 * 1000), async (req, res) => {
+  try {
+    const campaign = await getOwnedDropzoneCampaign(req, req.params.campaignId);
+    if (!campaign || !validCampaignId(req.params.applicationId)) return jsonError(res,404,"APPLICATION_NOT_FOUND","Candidature introuvable.");
+    const rows = await db(req,
+      "userdemo_dropzone_applications?select=id,owner_id,documents,status" +
+      "&id=eq." + encodeURIComponent(req.params.applicationId) +
+      "&campaign_id=eq." + encodeURIComponent(campaign.id) +
+      "&owner_id=eq." + encodeURIComponent(req.user.id) + "&status=eq.submitted&limit=1"
+    );
+    const application = rows?.[0];
+    const documents = Array.isArray(application?.documents) ? application.documents : [];
+    const document = documents.find(item => item.key === req.params.documentKey);
+    if (!document?.file_id) return jsonError(res,404,"DOCUMENT_NOT_FOUND","Cette pièce n’existe pas dans le dossier.");
+    const connections = await db(req,
+      "userdemo_api_connections?select=*&id=eq." + encodeURIComponent(campaign.connection_id) +
+      "&userdemo_id=eq." + encodeURIComponent(req.user.id) + "&is_active=eq.true&limit=1"
+    );
+    const connection = connections?.[0];
+    if (!connection) return jsonError(res,409,"API_CONNECTION_INACTIVE","La connexion API de cette campagne n’est plus active.");
+    const apiBase = await validateApiBase(normalizeApiBase(connection.api_base_url));
+    const apiKey = decryptSecret(connection);
+    const apiClientId = connection.api_client_id || connection.project_id;
+    const upstream = await fetch(apiBase + "/apps/" + encodeURIComponent(apiClientId) +
+      "/files/" + encodeURIComponent(document.file_id) + "/download", {
+        method:"GET",
+        headers:{
+          "X-API-Key":apiKey,
+          "X-External-User-ID":externalUserId(req.user.id)
+        },
+        cache:"no-store",redirect:"manual",signal:AbortSignal.timeout(120000)
+      });
+    if (!upstream.ok) {
+      const payload = await upstream.json().catch(()=>({}));
+      return jsonError(res,upstream.status>=400&&upstream.status<500?upstream.status:502,
+        payload?.error?.code||"DOCUMENT_DOWNLOAD_FAILED",
+        payload?.error?.message||"UDCShare n’a pas pu fournir cette pièce.");
+    }
+    const bytes = Buffer.from(await upstream.arrayBuffer());
+    const filename = String(document.name || document.label || "document")
+      .replace(/[\/\x00-\x1f\x7f]/g,"_").slice(0,180);
+    res.setHeader("Content-Type",document.mime_type||upstream.headers.get("content-type")||"application/octet-stream");
+    res.setHeader("Content-Length",String(bytes.length));
+    res.setHeader("Content-Disposition","attachment; filename*=UTF-8''"+encodeURIComponent(filename));
+    res.setHeader("Cache-Control","private, no-store");
+    return res.status(200).end(bytes);
+  } catch (error) {
+    return jsonError(res,error.status||502,error.code||"DOCUMENT_DOWNLOAD_FAILED","Le téléchargement de cette pièce a échoué.");
+  }
+});
+
 app.get("/api/dropzone/campaigns/:campaignId/applications/:applicationId/cv", requireUser, limit(60, 60 * 60 * 1000), async (req, res) => {
   try {
     const campaign = await getOwnedDropzoneCampaign(req, req.params.campaignId);
