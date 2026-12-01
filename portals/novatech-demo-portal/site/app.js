@@ -270,6 +270,9 @@
       const result = await request("/api/connections");
       connections = result.connections || [];
       if (!connections.some(item => item.id === selectedConnection)) selectedConnection = connections[0]?.id || null;
+      if (connections[0]?.api_client_id || connections[0]?.project_id) {
+        $("projectId").value = connections[0].api_client_id || connections[0].project_id;
+      }
       renderConnections();
     } catch (error) { message("connectionMessage", error.message, true); }
   }
@@ -287,8 +290,8 @@
     const row = document.createElement("div");
     row.className = "connection-item selected";
     const info = document.createElement("div");
-    const name = document.createElement("div"); name.className = "connection-name"; name.textContent = "Configuration API globale · " + item.label;
-    const meta = document.createElement("div"); meta.className = "connection-meta"; meta.textContent = "API UDCShare · version gérée automatiquement · api_client_id " + item.project_id;
+    const name = document.createElement("div"); name.className = "connection-name"; name.textContent = "Projet UDCShare · " + item.label;
+    const meta = document.createElement("div"); meta.className = "connection-meta"; meta.textContent = "Ressource API · " + (item.api_client_id || item.project_id) + " · API v1 gérée automatiquement";
     const state = document.createElement("span"); state.className = "status-pill " + (item.last_status === "connected" ? "ok" : item.last_status === "invalid_key" || item.last_status === "error" ? "bad" : "");
     state.textContent = item.last_status === "connected" ? "Connectée" : item.last_status === "invalid_key" ? "Clé invalide" : item.last_status === "error" ? "Erreur" : "À vérifier";
     const note = document.createElement("small"); note.textContent = "Cette configuration est partagée par toutes vos démonstrations NOVATECH.";
@@ -301,15 +304,16 @@
     $("saveConnection").textContent = "Vérification des identifiants…";
     try {
       const payload = {
-        label: $("connectionLabel").value.trim(),
-        project_id: $("projectId").value.trim(),
+        api_client_id: $("projectId").value.trim(),
         api_key: $("apiKey").value.trim()
       };
       const result = await request("/api/connections", { method: "POST", body: JSON.stringify(payload) });
       $("apiKey").value = "";
-      $("connectionForm").reset();
-      $("connectionLabel").value = "Configuration globale UDCShare";
-      message("connectionMessage", result.message + (result.verification?.duration_ms != null ? " (" + result.verification.duration_ms + " ms)." : ""));
+      $("apiKey").placeholder = "Clé enregistrée — laissez vide pour la conserver";
+      $("projectId").value = result.connection.api_client_id || result.connection.project_id;
+      message("connectionMessage", result.message +
+        (result.api?.version ? " · API " + result.api.version : "") +
+        (result.verification?.duration_ms != null ? " · " + result.verification.duration_ms + " ms" : ""));
       await loadConnections();
       selectedConnection = result.connection.id;
       renderConnections();
