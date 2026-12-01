@@ -192,18 +192,18 @@ app.post("/api/candidatures", receiveCv.single("file"), async (req, res) =&gt; {
 </ul>
 <p><a class="btn primary" href="/dropzone.html">Essayer la démo 5 — Recrutement digital</a> <a class="btn secondary" href="https://udcshare.com/api/docs#project-api" target="_blank" rel="noopener">Documentation API fichiers</a></p>
 
-<h3>Parcours complet de la démo 5 : candidat et responsable</h3>
-<p>La démo NOVATECH va au-delà d'un simple champ fichier. Le responsable crée une campagne depuis <code>/dropzone.html</code> et partage le lien public généré. Le candidat n'a pas besoin de compte NOVATECH : il ouvre ce lien, remplit son identité et ses coordonnées à l'étape 1, puis joint son CV à l'étape 2.</p>
+<h3>Parcours complet de la démo 5 : campagnes multi-modèles</h3>
+<p>La démo NOVATECH propose plusieurs modèles métier modifiables : offre d'emploi, stage professionnel, recrutement marketing, candidature spontanée, concours/sélection et formulaire personnalisé. Le responsable peut activer/désactiver les pièces proposées, les rendre obligatoires ou facultatives, ajuster les questions et ajouter ses propres questions avant publication.</p>
 <ol>
-<li><strong>Responsable :</strong> il se connecte, crée l'offre, puis partage le lien candidat. Le lien est une clé d'accès à cette campagne ; seul son hash est conservé dans la base.</li>
-<li><strong>Candidat :</strong> il saisit nom, postnom, prénom, e-mail, téléphone et ville, accepte l'information de traitement, puis dépose un CV PDF, DOC ou DOCX.</li>
-<li><strong>Transmission :</strong> le backend valide les données, appelle l'API UDCShare avec la clé conservée côté serveur, et ne marque le dossier comme « envoyé » qu'après confirmation du fichier par UDCShare.</li>
-<li><strong>Responsable :</strong> il retrouve les dossiers confirmés dans la liste, avec référence de candidature, identité, coordonnées, nom du CV et date/heure de dépôt. Le téléchargement passe par le backend après vérification de la propriété de la campagne.</li>
+<li><strong>Responsable :</strong> il se connecte, choisit un modèle, renseigne l'intitulé et la description, configure les pièces et les questions, puis publie l'offre et partage son lien candidat.</li>
+<li><strong>Candidat :</strong> il ouvre le lien sans créer de compte NOVATECH ou Google, saisit son identité et ses coordonnées, répond aux questions propres à l'offre, puis joint chaque pièce demandée : CV, lettre de motivation, diplômes, attestation, portfolio ou pièce d'identité selon le modèle.</li>
+<li><strong>Transmission :</strong> le backend valide les réponses et chaque pièce, transmet les fichiers à UDCShare avec la clé conservée côté serveur et n'affiche un dossier comme confirmé qu'après réception des identifiants de fichiers attendus. Les tentatives incomplètes restent identifiables pour rapprochement.</li>
+<li><strong>Responsable :</strong> il consulte les candidats, les réponses et les documents, télécharge chaque pièce via une route protégée, ajoute des notes internes, attribue une étape et une note, puis exporte la liste en CSV.</li>
 </ol>
-<p>Le tableau de bord affiche le total des candidatures reçues, celles du jour (fuseau Africa/Kinshasa), celles des 7 derniers jours et les réceptions à vérifier. Les listes sont paginées ; la recherche locale filtre la page affichée.</p>
-<h3>Où vont les informations et les CV ?</h3>
-<p>Les champs d'identité et les métadonnées de suivi sont conservés dans les tables NOVATECH <code>userdemo_dropzone_campaigns</code> et <code>userdemo_dropzone_applications</code>, protégées par RLS et liées au compte du responsable. Le fichier binaire du CV reste dans le Google Drive autorisé de la ressource UDCShare. NOVATECH conserve l'identifiant de fichier retourné par l'API afin de pouvoir demander un téléchargement contrôlé. Aucun candidat fictif n'est préchargé : la liste commence vide et ne se remplit qu'après une soumission réelle.</p>
-<div class="note warn">Pour la production, ajoutez une protection anti-robot (captcha ou équivalent), des règles de conservation et de suppression, une politique de confidentialité adaptée, des limites de dépôt et une procédure de contrôle des candidatures incomplètes. La démo limite les CV à 15 Mo.</div>
+<p>Le pipeline proposé est : reçu, en examen, présélectionné, épreuve, entretien, offre, recruté ou non retenu. Le modèle marketing contient des questions d'analyse de campagne ; les exercices plus longs peuvent être confiés séparément après présélection.</p>
+<h3>Où vont les informations et les documents ?</h3>
+<p>Les informations de candidature, les réponses et les références des fichiers restent dans les tables NOVATECH <code>userdemo_dropzone_campaigns</code> et <code>userdemo_dropzone_applications</code>, avec RLS par responsable. Les octets du CV, de la lettre et des pièces restent dans le Google Drive autorisé par la ressource UDCShare. Aucun candidat fictif n'est préchargé : chaque dossier provient d'une soumission réelle.</p>
+<div class="note warn">Pour la production, ajoutez une protection anti-robot (captcha ou équivalent), une politique de conservation et de suppression, une information de confidentialité conforme, une analyse antivirus adaptée, des limites de dépôt et un processus de traitement des envois partiels. La démo NOVATECH limite chaque document à 15 Mo et huit documents par candidature.</div>
 </section>
 
 <section id="application"><h2>7. Intégrer l'API dans ta propre application</h2>
@@ -252,12 +252,15 @@ app.listen(3000);</pre>
 <section id="securite"><h2>9. Sécuriser ton intégration</h2>
 <ul><li><b>Clé API :</b> conserve-la côté serveur dans une variable d'environnement ou un gestionnaire de secrets.</li><li><b>Navigateur :</b> ne mets jamais une clé secrète dans React, Vue, JavaScript public, HTML ou une application mobile distribuée.</li><li><b>Git :</b> ajoute <code>.env</code> à <code>.gitignore</code> ; ne commite jamais une clé.</li><li><b>Comptes :</b> authentifie les utilisateurs de ton application et vérifie qu'ils ne peuvent accéder qu'à leurs propres ressources.</li><li><b>Quotas :</b> contrôle les appels et évite les boucles de retry agressives.</li><li><b>Transport :</b> utilise HTTPS et masque les clés dans les logs.</li></ul>
 </section>
-<section id="exemples"><h2>10. Télécharger les exemples de code</h2>
-<p>Le dépôt public contient des projets de départ. Clone-le, ouvre le dossier du langage choisi et suis son README. Chaque exemple peut être adapté à ton infrastructure ; tu n'es pas obligé d'utiliser NOVATECH.</p>
-<pre>git clone https://github.com/SALEMEDO/udcshare-api-examples.git
-cd udcshare-api-examples
-# Choisir ensuite le dossier de l'exemple voulu</pre>
-<ul><li><a href="https://github.com/SALEMEDO/udcshare-api-examples/tree/main/nodejs-upload-api" target="_blank" rel="noopener">Backend Node.js</a></li><li><a href="https://github.com/SALEMEDO/udcshare-api-examples/tree/main/python-backup-system" target="_blank" rel="noopener">Backend Python</a></li><li><a href="https://github.com/SALEMEDO/udcshare-api-examples/tree/main/php-upload-service" target="_blank" rel="noopener">Backend PHP</a></li><li><a href="https://github.com/SALEMEDO/udcshare-api-examples/tree/main/go-backup-service" target="_blank" rel="noopener">Backend Go</a></li></ul>
+<section id="exemples"><h2>10. Télécharger le code source de chaque démonstration</h2>
+<p>Chaque archive ne contient que le dossier autonome de la démonstration choisie : sources HTML, CSS, JavaScript, backend, fichier SQL de référence, <code>.env.example</code>, README et prompt IA. Elle ne contient ni le code de la plateforme NOVATECH, ni les comptes, ni les clés ou secrets du laboratoire.</p>
+<ul>
+<li><b>Démo 1 — Portail client :</b> <a href="/api/source-packs/demo-01/download">Télécharger le ZIP</a> · <a href="/prompt.html?demo=demo-01">Voir le prompt IA</a></li>
+<li><b>Démo 3 — OAuth / OpenID Connect :</b> <a href="/api/source-packs/demo-03/download">Télécharger le ZIP</a> · <a href="/prompt.html?demo=demo-03">Voir le prompt IA</a></li>
+<li><b>Démo 4 — OAuth + API fichiers :</b> <a href="/api/source-packs/demo-04/download">Télécharger le ZIP</a> · <a href="/prompt.html?demo=demo-04">Voir le prompt IA</a></li>
+<li><b>Démo 5 — Recrutement digital et Dropzone :</b> <a href="/api/source-packs/demo-05/download">Télécharger le ZIP</a> · <a href="/prompt.html?demo=demo-05">Voir le prompt IA</a></li>
+</ul>
+<p>Le prompt de chaque démonstration peut être lu ou copié indépendamment du ZIP. Il demande à l'IA de consulter la documentation Swagger/OpenAPI et la Developer Console UDCShare, de confirmer les endpoints, les permissions et les champs, puis de reconstruire le projet sans accéder au code NOVATECH.</p>
 </section>
 <section id="parcours"><h2>11. Ton parcours de réalisation</h2>
 <ol><li>Crée un projet et sa ressource API dans Developer Console, puis récupère la clé et le <code>api_client_id</code>.</li><li>Lis <code>GET /usage</code> et vérifie <code>GET /apps/{clientId}/status</code>.</li><li>Liste les fichiers avec <code>GET /apps/{clientId}/files</code>.</li><li>Ajoute un fichier avec <code>POST /apps/{clientId}/files</code>.</li><li>Teste la suppression avec <code>DELETE /apps/{clientId}/files/{fileId}</code> sur un fichier de test.</li><li>Consulte <code>GET /stats</code>, puis teste les erreurs, quotas et droits.</li><li>Garde la clé et l'identifiant externe côté backend, jamais dans le navigateur.</li></ol>
