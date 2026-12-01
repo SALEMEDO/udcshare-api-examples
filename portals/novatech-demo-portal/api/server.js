@@ -647,10 +647,14 @@ async function dbWithCount(req, path) {
 }
 async function supabaseAdminDb(path, options = {}) {
   const method = String(options.method || "GET").toUpperCase();
+  const prefer = String(options.headers?.Prefer || "");
+  // Supabase nécessite Accept-Profile pour lire la réponse d'un DELETE/PATCH avec return=representation.
+  const needsReadProfile = method === "GET" || prefer.includes("return=representation");
   return supabaseAdminFetch("/rest/v1/" + path, {
     ...options,
     headers: {
-      ...(method === "GET" ? { "Accept-Profile": SUPABASE_DB_SCHEMA } : { "Content-Profile": SUPABASE_DB_SCHEMA }),
+      ...(needsReadProfile ? { "Accept-Profile": SUPABASE_DB_SCHEMA } : {}),
+      ...(method !== "GET" ? { "Content-Profile": SUPABASE_DB_SCHEMA } : {}),
       ...(options.headers || {})
     }
   });
@@ -2427,20 +2431,24 @@ app.get("/api/oauth-demo/:slug/authorize", requireUser, limit(20, 15 * 60 * 1000
   }
 });
 
-app.get("/api/oauth-demo/callback", requireUser, limit(30, 15 * 60 * 1000), async (req, res) => {
+// Le callback OAuth ne nécessite pas de session active : le navigateur arrive ici après
+// une navigation complète depuis udcshare.com, sans cookies Supabase cross-site disponibles.
+// La sécurité repose sur le state à usage unique (PKCE + hash en BDD) — pas sur la session.
+app.get("/api/oauth-demo/callback", limit(30, 15 * 60 * 1000), async (req, res) => {
   const state = String(req.query?.state || "");
   if (!state || state.length > 256) return jsonError(res, 400, "OAUTH_CALLBACK_INVALID", "Retour OAuth sans state valide.");
   try {
-    const states = await db(req, "userdemo_oauth_states?state_hash=eq." + sha256Hex(state) +
-      "&userdemo_id=eq." + encodeURIComponent(req.user.id) + "&select=*&limit=1");
+    // Lecture via le token admin : le cookie utilisateur n'est pas disponible ici (navigation cross-site).
+    const states = await supabaseAdminDb("userdemo_oauth_states?state_hash=eq." + sha256Hex(state) +
+      "&select=*&limit=1");
     const pending = states?.[0];
     if (!pending || Date.parse(pending.expires_at) <= Date.now()) {
       return jsonError(res, 400, "OAUTH_STATE_EXPIRED", "La session de connexion a expiré. Recommencez.");
     }
     // Consume state before processing either success or provider-side denial.
-    const consumedStates = await db(req,
+    const consumedStates = await supabaseAdminDb(
       "userdemo_oauth_states?state_hash=eq." + sha256Hex(state) +
-      "&userdemo_id=eq." + encodeURIComponent(req.user.id), {
+      "&userdemo_id=eq." + encodeURIComponent(pending.userdemo_id), {
         method: "DELETE", headers: { Prefer: "return=representation" }
       });
     if (!Array.isArray(consumedStates) || consumedStates.length !== 1) {
@@ -2454,9 +2462,9 @@ app.get("/api/oauth-demo/callback", requireUser, limit(30, 15 * 60 * 1000), asyn
 
     const code = String(req.query?.code || "");
     if (!code || code.length > 2048) return jsonError(res, 400, "OAUTH_CALLBACK_INVALID", "Retour OAuth sans code valide.");
-    const rows = await db(req, "userdemo_oauth_connections?id=eq." + encodeURIComponent(pending.connection_id) + "&select=*&limit=1");
+    const rows = await supabaseAdminDb("userdemo_oauth_connections?id=eq." + encodeURIComponent(pending.connection_id) + "&select=*&limit=1");
     const connection = rows?.[0];
-    if (!connection || connection.demo_slug !== pending.demo_slug || connection.userdemo_id !== req.user.id || !connection.is_active) {
+    if (!connection || connection.demo_slug !== pending.demo_slug || connection.userdemo_id !== pending.userdemo_id || !connection.is_active) {
       return jsonError(res, 400, "OAUTH_CLIENT_MISMATCH", "Le client OAuth ne correspond pas à cette démonstration.");
     }
 
@@ -2507,10 +2515,10 @@ app.get("/api/oauth-demo/callback", requireUser, limit(30, 15 * 60 * 1000), asyn
     const accessExpiresAt = new Date(Date.now() + accessSeconds * 1000);
     const refreshExpiresAt = new Date(Date.now() + refreshSeconds * 1000);
 
-    await db(req, "userdemo_oauth_tokens", {
+    await supabaseAdminDb("userdemo_oauth_tokens", {
       method: "POST", headers: { Prefer: "return=minimal" },
       body: JSON.stringify({
-        userdemo_id: req.user.id, connection_id: connection.id, demo_slug: pending.demo_slug,
+        userdemo_id: pending.userdemo_id, connection_id: connection.id, demo_slug: pending.demo_slug,
         session_token_hash: sha256Hex(sessionToken), access_token_hash: accessHash,
         refresh_token_hash: refreshHash, access_token_ciphertext: access.ciphertext,
         access_token_iv: access.iv, access_token_tag: access.tag,
@@ -2520,7 +2528,7 @@ app.get("/api/oauth-demo/callback", requireUser, limit(30, 15 * 60 * 1000), asyn
         refresh_expires_at: refreshExpiresAt.toISOString()
       })
     });
-    await db(req, "userdemo_oauth_connections?id=eq." + encodeURIComponent(connection.id), {
+    await supabaseAdminDb("userdemo_oauth_connections?id=eq." + encodeURIComponent(connection.id), {
       method: "PATCH", headers: { Prefer: "return=minimal" },
       body: JSON.stringify({ last_connected_at: new Date().toISOString() })
     });
