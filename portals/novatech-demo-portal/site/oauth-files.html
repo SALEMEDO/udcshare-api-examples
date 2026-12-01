@@ -1,13 +1,13 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07100e"><title>NOVATECH — Démo 4 · Connexion et gestion des fichiers</title><style>:root{color-scheme:dark;--bg:#07100e;--panel:#10211c;--line:#29463b;--text:#effaf4;--muted:#a8c0b4;--accent:#69e0a9;--danger:#ff9c9c}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#173d2e,transparent 45%),var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,sans-serif}main{width:min(960px,calc(100% - 32px));margin:36px auto 80px}a{color:var(--accent)}header{display:flex;justify-content:space-between;align-items:center;padding:20px max(16px,calc((100% - 960px)/2));border-bottom:1px solid #ffffff18}header strong{letter-spacing:.13em}h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;margin:14px 0}p{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:grid;gap:6px;margin:10px 0}label{font-size:13px;color:var(--muted)}input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:#071510;color:var(--text);font:inherit}button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border:0;border-radius:10px;background:var(--accent);color:#052015;font-weight:800;cursor:pointer;text-decoration:none}button.secondary,.button.secondary{background:#18352a;border:1px solid var(--line);color:var(--text)}button:disabled{opacity:.55;cursor:wait}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.notice{padding:12px 14px;border-radius:10px;background:#142e25;color:var(--muted);white-space:pre-wrap}.error{background:#3b1d1d;color:#ffd0d0}.identity{display:flex;gap:14px;align-items:center}.identity img{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#203a30}.identity strong{display:block}.muted{color:var(--muted);font-size:13px}pre{overflow:auto;padding:14px;background:#06100c;border-radius:10px;color:#bcebd0}@media(max-width:650px){.grid{grid-template-columns:1fr}.panel{padding:16px}header{gap:12px}header span{font-size:12px}}</style></head><body>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07100e"><title>NOVATECH — Démo 4 · Connexion et gestion des fichiers</title><style>:root{color-scheme:dark;--bg:#07100e;--panel:#10211c;--line:#29463b;--text:#effaf4;--muted:#a8c0b4;--accent:#69e0a9;--danger:#ff9c9c}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#173d2e,transparent 45%),var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,sans-serif}main{width:min(960px,calc(100% - 32px));margin:36px auto 80px}a{color:var(--accent)}header{display:flex;justify-content:space-between;align-items:center;padding:20px max(16px,calc((100% - 960px)/2));border-bottom:1px solid #ffffff18}header strong{letter-spacing:.13em}h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;margin:14px 0}p{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:grid;gap:6px;margin:10px 0}label{font-size:13px;color:var(--muted)}input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:#071510;color:var(--text);font:inherit}button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border:0;border-radius:10px;background:var(--accent);color:#052015;font-weight:800;cursor:pointer;text-decoration:none}button.secondary,.button.secondary{background:#18352a;border:1px solid var(--line);color:var(--text)}button:disabled{opacity:.55;cursor:wait}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.notice{padding:12px 14px;border-radius:10px;background:#142e25;color:var(--muted);white-space:pre-wrap}.error{background:#3b1d1d;color:#ffd0d0}.identity{display:flex;gap:14px;align-items:center}.identity img{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#203a30}.identity strong{display:block}.copy-field{display:flex;gap:10px;align-items:stretch}.copy-field .callback-value{flex:1;min-width:0;display:block;overflow-wrap:anywhere;padding:13px;border:1px solid var(--line);border-radius:10px;background:#071510;color:var(--text);font-size:13px}.copy-field button{flex:0 0 auto;min-width:96px}.muted{color:var(--muted);font-size:13px}pre{overflow:auto;padding:14px;background:#06100c;border-radius:10px;color:#bcebd0}@media(max-width:650px){.grid{grid-template-columns:1fr}.panel{padding:16px}header{gap:12px}header span{font-size:12px}.copy-field{flex-direction:column}.copy-field button{width:100%}}</style></head><body>
 <header><strong>NOVATECH</strong><span>Démo 4 · Connexion et gestion des fichiers</span></header><main>
 <p class="muted"><a href="/">← Toutes les démonstrations</a> · <a href="/app.html">Mon compte NOVATECH</a></p>
 <h1>Connexion et gestion des fichiers</h1><p>OAuth 2.0 + API : associez l’identité de l’utilisateur UDCShare à une ressource API de projet pour consulter, envoyer et supprimer les fichiers autorisés.</p>
 <section class="panel"><h2>1. Configurer la connexion et l’accès API</h2><p>Créez un client OAuth distinct de celui de la démonstration 3. Le projet UDCShare associé doit être configuré en mode OAuth + API et autoriser les scopes fichiers.</p>
-<div class="field"><label>URI de retour exacte</label><input id="redirect" readonly></div>
+<div class="field"><label>URI de retour détectée automatiquement</label><div class="copy-field"><code id="redirectValue" class="callback-value">Détection automatique…</code><button type="button" class="secondary" id="copyRedirect">Copier</button></div><p id="redirectStatus" class="muted" aria-live="polite">NOVATECH calcule cette adresse côté serveur et l’utilise automatiquement. Elle doit être autorisée une seule fois dans les URI de redirection de votre client UDCShare.</p></div>
 <div class="grid"><div class="field"><label>Client ID OAuth</label><input id="clientId" autocomplete="off" placeholder="Client ID OAuth"></div><div class="field"><label>Client Secret OAuth</label><input id="clientSecret" type="password" autocomplete="new-password" placeholder="Obligatoire la première fois"></div>
-<div class="field"><label>API base URL</label><input id="apiBase" value="https://api.udcshare.com/v1"></div><div class="field"><label>api_client_id (ressource API)</label><input id="apiClientId" placeholder="Identifiant public de la ressource"></div>
+<div class="field"><label>Point d’accès UDCShare</label><p class="muted">Adresse et version de l’API détectées et gérées automatiquement par NOVATECH.</p></div><div class="field"><label>api_client_id (ressource API)</label><input id="apiClientId" placeholder="Identifiant public de la ressource"></div>
 <div class="field"><label>Clé API du projet</label><input id="apiKey" type="password" autocomplete="new-password" placeholder="Obligatoire la première fois"></div></div>
-<button id="save">Enregistrer la configuration</button><p id="credentialHint" class="muted">Après enregistrement, le Client Secret OAuth et la clé API sont conservés chiffrés. Vous n’aurez pas à les saisir à chaque visite.</p></section>
+<button id="save">Tester et enregistrer</button><p id="credentialHint" class="muted">Après enregistrement, le Client Secret OAuth et la clé API sont conservés chiffrés. Vous n’aurez pas à les saisir à chaque visite.</p></section>
 <section class="panel"><h2>2. Connexion utilisateur</h2><div class="actions"><button id="connect">Continuer avec UDCShare</button><button class="secondary" id="me">Vérifier la session</button><button class="secondary" id="logout">Se déconnecter</button></div><div id="message" class="notice" role="status">Configurez votre client avant de vous connecter.</div><div id="identity" hidden style="margin-top:12px"></div></section>
 <section class="panel"><h2>3. Tester les opérations fichiers</h2><div class="actions"><button id="list" class="secondary">Lister mes fichiers</button></div><div class="field"><label>Envoyer un fichier (50 Mo maximum pour la démo)</label><input id="file" type="file"></div><button id="upload">Envoyer dans mon Google Drive UDCShare</button>
 <div class="grid"><div class="field"><label>ID du fichier à supprimer</label><input id="fileId" placeholder="ID retourné par l'API"></div><div class="field" style="align-self:end"><button id="delete" class="secondary">Supprimer le fichier</button></div></div>
@@ -19,6 +19,23 @@ const api=window.NOVATECH_API_BASE,$=id=>document.getElementById(id);
 let configured=false;
 const msg=(t,bad=false)=>{$("message").textContent=t;$("message").className="notice"+(bad?" error":"")};
 const out=d=>{$("output").textContent=JSON.stringify(d,null,2)};
+async function copyRedirect(){
+ const value=String($("redirectValue").textContent||"").trim(),status=$("redirectStatus");
+ if(!value||value==="Détection automatique…"){status.textContent="URI de retour indisponible. Actualisez la page puis réessayez.";return}
+ let copied=false;
+ try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);copied=true}}catch(_){}
+ if(!copied){
+  const field=document.createElement("textarea");field.value=value;field.readOnly=true;
+  field.style.position="fixed";field.style.opacity="0";field.style.pointerEvents="none";
+  document.body.append(field);field.select();
+  try{copied=document.execCommand("copy")}catch(_){}
+  field.remove();
+ }
+ status.textContent=copied
+  ?"URI copiée. Elle est utilisée automatiquement lors de la vérification OAuth."
+  :"Copie automatique indisponible. Sélectionnez l’adresse affichée puis choisissez Copier.";
+}
+$("copyRedirect").addEventListener("click",copyRedirect);
 function redirectToAccount(){const next=location.pathname+location.search+location.hash;location.replace("/app.html?next="+encodeURIComponent(next))}
 async function call(path,opt={}){
  const r=await fetch(api+path,{...opt,credentials:"include",headers:{...(opt.headers||{})}});
@@ -28,13 +45,12 @@ async function call(path,opt={}){
 }
 async function load(){
  try{
-  const d=await call("/api/oauth-demo/config");$("redirect").value=d.redirect_uri;
+  const d=await call("/api/oauth-demo/config");$("redirectValue").textContent=d.redirect_uri;
   const c=(d.connections||[]).find(x=>x.demo_slug==="oauth-api"&&x.is_active);
   configured=Boolean(c);
   ["connect","list","upload","delete"].forEach(id=>$(id).disabled=!configured);
   if(c){
    $("clientId").value=c.client_id;
-   $("apiBase").value=(c.api_base_url==="https://udcshare.com/api/v1"||c.api_base_url==="https://udcshare.com/api/v1/")?"https://api.udcshare.com/v1":(c.api_base_url||"https://api.udcshare.com/v1");
    $("apiClientId").value=c.api_client_id||"";
    $("clientSecret").value="";$("apiKey").value="";
    $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
@@ -56,18 +72,21 @@ async function me(){
  }catch(e){$("identity").hidden=true;if(e.status===401&&e.code!=="OAUTH_SESSION_REQUIRED")redirectToAccount()}
 }
 $("save").onclick=async()=>{
+ const button=$("save");
+ button.disabled=true;button.textContent="Vérification OAuth et API…";
  try{
   const d=await call("/api/oauth-demo/connections/oauth-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-   client_id:$("clientId").value,client_secret:$("clientSecret").value,redirect_uri:$("redirect").value,
-   api_base_url:$("apiBase").value,api_client_id:$("apiClientId").value,api_key:$("apiKey").value
+   client_id:$("clientId").value,client_secret:$("clientSecret").value,
+   api_client_id:$("apiClientId").value,api_key:$("apiKey").value
   })});
   configured=true;["connect","list","upload","delete"].forEach(id=>$(id).disabled=false);
   $("clientSecret").value="";$("apiKey").value="";
   $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
   $("apiKey").placeholder="Déjà enregistrée — laissez vide pour la conserver";
-  $("credentialHint").textContent="Configuration enregistrée dans votre compte NOVATECH. Le Client Secret OAuth et la clé API restent chiffrés côté serveur. Vous n’aurez pas à les ressaisir.";
-  msg((d.client_secret_preserved?"Client Secret conservé. ":"Client Secret enregistré. ")+(d.api_key_preserved?"Clé API conservée.":"Clé API enregistrée."));
+  $("credentialHint").textContent="Client OAuth et ressource API vérifiés. Le Client Secret et la clé API sont conservés chiffrés côté serveur NOVATECH.";
+  msg((d.client_secret_preserved?"Client Secret conservé. ":"Client Secret enregistré. ")+(d.api_key_preserved?"Clé API conservée. ":"Clé API enregistrée. ")+"Vérification OAuth + API réussie ; configuration sauvegardée.");
  }catch(e){if(e.status===401){redirectToAccount();return}msg(e.message,true)}
+ finally{button.disabled=false;button.textContent="Tester et enregistrer"}
 };
 $("connect").onclick=()=>{if(!configured){msg("Enregistrez d’abord votre configuration OAuth + API.",true);return}location.href=api+"/api/oauth-demo/oauth-api/authorize"};
 $("me").onclick=me;
