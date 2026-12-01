@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OAuth + API UDCShare — Démo 04</title><link rel="stylesheet" href="/app.css"><script src="/app.js" defer></script></head>
+<body><main class="shell">
+<header><strong>Démo 04 · OAuth 2.0 + API fichiers</strong><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Documentation UDCShare</a></header>
+<section class="hero"><p class="eyebrow">IDENTITÉ + RESSOURCE FICHIERS</p><h1>Connecter un utilisateur et gérer ses fichiers</h1><p>OAuth identifie l'utilisateur. La clé API serveur autorise les opérations sur la ressource fichiers associée au même projet UDCShare.</p></section>
+<section class="panel"><h2>Connexion utilisateur</h2><button id="login">Continuer avec UDCShare</button><button id="refresh" class="secondary">Actualiser la session</button><button id="logout" class="secondary" hidden>Se déconnecter</button><p id="message" role="status"></p><div id="identity" hidden><strong id="name"></strong><p id="email"></p></div></section>
+<section class="panel"><h2>Opérations fichiers</h2><p class="muted">Connectez-vous avant d'utiliser les opérations. La clé API et le Client Secret ne sont jamais transmis au navigateur.</p><button id="list" class="secondary" disabled>Lister les fichiers</button>
+<form id="uploadForm"><label>Fichier à envoyer<input id="file" type="file" required></label><button id="upload" disabled>Envoyer le fichier</button></form>
+<div class="table-wrap"><table><thead><tr><th>Fichier</th><th>Identifiant</th><th>Action</th></tr></thead><tbody id="files"><tr><td colspan="3">Connectez-vous puis listez vos fichiers.</td></tr></tbody></table></div>
+<pre id="output"></pre></section>
+<section class="panel"><h2>Autorisations</h2><code>openid profile email files:read files:write files:delete</code><p class="muted">Le client OAuth et la ressource API doivent être associés au même projet UDCShare configuré en mode OAuth + API.</p></section>
+<footer>Identité OAuth et autorisation API sont distinctes. Le Client Secret OAuth et la clé API restent côté serveur.</footer>
+</main></body></html>
