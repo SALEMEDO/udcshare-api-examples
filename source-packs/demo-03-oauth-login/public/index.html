@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connexion UDCShare — Démo 03</title><link rel="stylesheet" href="/app.css"><script src="/app.js" defer></script></head>
+<body><main class="shell">
+<header><strong>Démo 03 · OAuth 2.0 / OpenID Connect</strong><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Documentation UDCShare</a></header>
+<section class="hero"><p class="eyebrow">AUTHENTIFICATION FÉDÉRÉE</p><h1>Se connecter avec UDCShare</h1><p>Exemple OAuth 2.0 / OpenID Connect pour laisser une personne se connecter avec son compte UDCShare et partager uniquement les informations de profil autorisées.</p></section>
+<section class="panel"><h2>Connexion utilisateur</h2><p>Le navigateur est redirigé vers UDCShare. Le Client Secret reste uniquement sur le serveur.</p><button id="login">Continuer avec UDCShare</button><button id="refresh" class="secondary">Vérifier ma session</button><button id="logout" class="secondary" hidden>Se déconnecter</button><p id="message" role="status"></p></section>
+<section id="identity" class="panel" hidden><h2>Identité autorisée</h2><dl><dt>Nom</dt><dd id="name">—</dd><dt>E-mail</dt><dd id="email">—</dd><dt>Sujet OIDC (sub)</dt><dd id="sub">—</dd></dl></section>
+<section class="panel"><h2>Scopes demandés</h2><code>openid profile email</code><p class="muted">Cette démo ne demande aucun accès aux fichiers. Pour lire ou écrire des fichiers, utilisez une intégration distincte OAuth + API.</p></section>
+<footer>Le compte et les fichiers UDCShare ne sont pas copiés dans votre application.</footer>
+</main></body></html>
