@@ -2,7 +2,7 @@
   const link = document.querySelector("[data-novatech-auth-link]");
   if (!link) return;
 
-  const API = String(window.NOVATECH_API_BASE || "").replace(/\\/+$/, "");
+  const API = String(window.NOVATECH_API_BASE || "").trim();
   if (!API) return;
 
   function renderAuthState(authenticated) {
