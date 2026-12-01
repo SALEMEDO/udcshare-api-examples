@@ -1604,12 +1604,11 @@ app.get("/api/dropzone/public/:token", limit(60, 60 * 60 * 1000), async (req, re
   }
 });
 
-app.post("/api/dropzone/public/:token/applications", limit(12, 60 * 60 * 1000, "Trop de tentatives de candidature depuis cette connexion."), parseDropzoneFile, async (req, res) => {
-  if (!req.file) return jsonError(res, 400, "CV_REQUIRED", "Joignez votre CV pour terminer la candidature.");
-  const extension = require("node:path").extname(String(req.file.originalname || "")).toLowerCase();
-  if (![".pdf", ".doc", ".docx"].includes(extension)) return jsonError(res, 415, "CV_FORMAT_NOT_ALLOWED", "Formats acceptés : PDF, DOC ou DOCX.");
-  if (!req.file.size) return jsonError(res, 400, "EMPTY_FILE", "Le fichier choisi est vide.");
+app.post("/api/dropzone/public/:token/applications", limit(12, 60 * 60 * 1000, "Trop de tentatives de candidature depuis cette connexion."), parseDropzoneDocuments, async (req, res) => {
+  const files = Array.isArray(req.files) ? req.files : [];
+  if (!files.length) return jsonError(res, 400, "DOCUMENTS_REQUIRED", "Ajoutez les pièces demandées pour terminer votre candidature.");
   if (String(req.body?.website || "").trim()) return jsonError(res, 400, "BOT_REJECTED", "Le formulaire n’a pas pu être accepté.");
+
   const lastName = cleanCandidateField(req.body?.last_name, 100);
   const middleName = cleanCandidateField(req.body?.middle_name, 100);
   const firstName = cleanCandidateField(req.body?.first_name, 100);
@@ -1620,22 +1619,54 @@ app.post("/api/dropzone/public/:token/applications", limit(12, 60 * 60 * 1000, "
   if (!lastName || !firstName || !phone || !consentAccepted || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return jsonError(res, 400, "CANDIDATE_DETAILS_INVALID", "Vérifiez le nom, le prénom, l’adresse e-mail et le numéro de téléphone.");
   }
+
   let draft = null;
-  let uploadedFile = null;
-  let safeName = "";
+  let uploadedDocuments = [];
   try {
     const campaign = await findPublicDropzoneCampaign(req.params.token);
     if (!campaign) return jsonError(res, 404, "CAMPAIGN_LINK_INVALID", "Ce lien de candidature est invalide ou n’existe plus.");
     if (campaign.status !== "active") return jsonError(res, 410, "CAMPAIGN_CLOSED", "Les candidatures pour cette offre sont clôturées.");
+
     const connections = await supabaseAdminDb(
       "userdemo_api_connections?select=*&id=eq." + encodeURIComponent(campaign.connection_id) +
       "&userdemo_id=eq." + encodeURIComponent(campaign.owner_id) + "&is_active=eq.true&limit=1"
     );
     const connection = connections?.[0];
     if (!connection) return jsonError(res, 409, "RECRUITMENT_API_CONNECTION_INACTIVE", "La ressource API du recrutement n’est plus active. Contactez le responsable.");
+
+    const documentSchema = Array.isArray(campaign.document_schema) && campaign.document_schema.length
+      ? campaign.document_schema
+      : (RECRUITMENT_TEMPLATES[campaign.template_key] || RECRUITMENT_TEMPLATES.employment).documents;
+    const questionSchema = Array.isArray(campaign.question_schema) ? campaign.question_schema : [];
+    let documentKeys;
+    try {
+      documentKeys = JSON.parse(String(req.body?.document_keys || "[]"));
+    } catch {
+      return jsonError(res, 400, "DOCUMENT_KEYS_INVALID", "La liste des pièces jointes est invalide.");
+    }
+    if (!Array.isArray(documentKeys) || documentKeys.length !== files.length) {
+      return jsonError(res, 400, "DOCUMENT_KEYS_INVALID", "Chaque fichier doit correspondre à une pièce demandée.");
+    }
+    const selected = new Map();
+    for (let index = 0; index < files.length; index++) {
+      const key = String(documentKeys[index] || "");
+      const schema = documentSchema.find(doc => doc.key === key);
+      if (!schema || selected.has(key)) return jsonError(res, 400, "DOCUMENT_KEY_UNKNOWN", "Une pièce jointe ne correspond pas au formulaire.");
+      const extension = require("node:path").extname(String(files[index].originalname || "")).replace(".", "").toLowerCase();
+      const allowedExtensions = Array.isArray(schema.extensions) ? schema.extensions : ["pdf","doc","docx"];
+      if (!allowedExtensions.includes(extension)) {
+        return jsonError(res, 415, "DOCUMENT_FORMAT_NOT_ALLOWED", "Format non autorisé pour : " + schema.label + ". Formats acceptés : " + allowedExtensions.join(", ").toUpperCase());
+      }
+      if (!files[index].size) return jsonError(res, 400, "EMPTY_DOCUMENT", "Le fichier " + schema.label + " est vide.");
+      selected.set(key, {file:files[index],schema});
+    }
+    for (const schema of documentSchema) {
+      if (schema.required && !selected.has(schema.key)) {
+        return jsonError(res, 400, "REQUIRED_DOCUMENT_MISSING", "Joignez la pièce obligatoire : " + schema.label + ".");
+      }
+    }
+    const answers = normalizeAnswers(req.body?.answers, questionSchema);
     const applicationCode = candidateApplicationCode();
-    const fileOriginalName = String(req.file.originalname || "CV" + extension)
-      .replace(/[\/\x00-\x1f\x7f]/g, "_").slice(0, 140);
     const draftRows = await supabaseAdminDb("userdemo_dropzone_applications", {
       method: "POST",
       headers: { Prefer: "return=representation" },
@@ -1643,84 +1674,105 @@ app.post("/api/dropzone/public/:token/applications", limit(12, 60 * 60 * 1000, "
         campaign_id: campaign.id, owner_id: campaign.owner_id,
         application_code: applicationCode,
         last_name: lastName, middle_name: middleName, first_name: firstName,
-        email, phone, city, consent_accepted_at: new Date().toISOString(), status: "receiving"
+        email, phone, city, answers,
+        consent_accepted_at: new Date().toISOString(),
+        status: "receiving",
+        recruitment_stage: "submitted"
       })
     });
     draft = draftRows?.[0];
     if (!draft?.id) throw new Error("La candidature n’a pas pu être initialisée.");
+
     const apiBase = await validateApiBase(normalizeApiBase(connection.api_base_url));
     const apiKey = decryptSecret(connection);
     const apiClientId = connection.api_client_id || connection.project_id;
-    safeName = applicationCode + "_" + fileOriginalName;
-    const form = new FormData();
-    form.append("file", new Blob([req.file.buffer], {
-      type: req.file.mimetype || "application/octet-stream"
-    }), safeName);
-    const upstream = await fetch(apiBase + "/apps/" + encodeURIComponent(apiClientId) + "/files", {
-      method: "POST",
-      headers: {
-        "X-API-Key": apiKey,
-        "X-External-User-ID": externalUserId(campaign.owner_id),
-        "Accept": "application/json"
-      },
-      body: form,
-      cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(120000)
-    });
-    const raw = await upstream.text();
-    let payload = null;
-    try { payload = raw ? JSON.parse(raw) : null; } catch { payload = { message: raw.slice(0, 300) }; }
-    if (!upstream.ok) {
-      const apiError = payload?.error;
-      const message = (apiError && typeof apiError === "object" && apiError.message) ||
-        payload?.message || (typeof apiError === "string" ? apiError : "UDCShare a refusé ce CV.");
-      const code = (apiError && typeof apiError === "object" && apiError.code) || payload?.code || "UDCSHARE_UPLOAD_FAILED";
+
+    for (const [key, entry] of selected.entries()) {
+      const file = entry.file;
+      const safeOriginalName = String(file.originalname || entry.schema.label)
+        .replace(/[\/\x00-\x1f\x7f]/g, "_").slice(0, 140);
+      const safeName = applicationCode + "_" + key + "_" + safeOriginalName;
+      const form = new FormData();
+      form.append("file", new Blob([file.buffer], {
+        type: file.mimetype || "application/octet-stream"
+      }), safeName);
+      const upstream = await fetch(apiBase + "/apps/" + encodeURIComponent(apiClientId) + "/files", {
+        method: "POST",
+        headers: {
+          "X-API-Key": apiKey,
+          "X-External-User-ID": externalUserId(campaign.owner_id),
+          "Accept": "application/json"
+        },
+        body: form,
+        cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(120000)
+      });
+      const raw = await upstream.text();
+      let payload = null;
+      try { payload = raw ? JSON.parse(raw) : null; } catch { payload = {message:raw.slice(0,300)}; }
+      if (!upstream.ok) {
+        const apiError = payload?.error;
+        const message = (apiError && typeof apiError === "object" && apiError.message) ||
+          payload?.message || (typeof apiError === "string" ? apiError : "UDCShare a refusé le document.");
+        const code = (apiError && typeof apiError === "object" && apiError.code) || payload?.code || "UDCSHARE_UPLOAD_FAILED";
+        throw Object.assign(new Error(String(message).slice(0,300)), {
+          status: upstream.status >= 400 && upstream.status < 500 ? upstream.status : 502,
+          code,
+          documentsUploaded: uploadedDocuments.length
+        });
+      }
+      const remoteFile = payload?.file;
+      if (!remoteFile?.id) throw Object.assign(new Error("UDCShare n’a pas retourné l’identifiant de " + entry.schema.label + "."), {code:"UDCSHARE_UPLOAD_RESPONSE_INVALID"});
+      uploadedDocuments.push({
+        key,
+        label: entry.schema.label,
+        required: Boolean(entry.schema.required),
+        file_id: remoteFile.id,
+        name: remoteFile.name || safeName,
+        size: Number(remoteFile.size) || file.size,
+        mime_type: remoteFile.mime_type || file.mimetype || "application/octet-stream",
+        uploaded_at: new Date().toISOString()
+      });
       await supabaseAdminDb("userdemo_dropzone_applications?id=eq." + encodeURIComponent(draft.id), {
-        method: "DELETE", headers: { Prefer: "return=minimal" }
-      }).catch(() => {});
-      draft = null;
-      return jsonError(res, upstream.status >= 400 && upstream.status < 500 ? upstream.status : 502, code, String(message).slice(0, 300));
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({documents:uploadedDocuments})
+      });
     }
-    uploadedFile = payload?.file;
-    if (!uploadedFile?.id) throw Object.assign(new Error("UDCShare n’a pas retourné la référence du CV."), { code: "UDCSHARE_UPLOAD_RESPONSE_INVALID" });
+
     const submittedAt = new Date().toISOString();
+    const cv = uploadedDocuments.find(doc => doc.key === "cv") || uploadedDocuments[0];
     const updated = await supabaseAdminDb("userdemo_dropzone_applications?id=eq." + encodeURIComponent(draft.id), {
-      method: "PATCH", headers: { Prefer: "return=representation" },
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
       body: JSON.stringify({
-        status: "submitted", udcshare_file_id: uploadedFile.id,
-        file_name: uploadedFile.name || safeName,
-        file_size: Number(uploadedFile.size) || req.file.size,
-        mime_type: uploadedFile.mime_type || req.file.mimetype || "application/octet-stream",
-        submitted_at: submittedAt
+        status:"submitted",
+        recruitment_stage:"submitted",
+        documents:uploadedDocuments,
+        udcshare_file_id:cv.file_id,
+        file_name:cv.name,
+        file_size:cv.size,
+        mime_type:cv.mime_type,
+        submitted_at:submittedAt
       })
     });
     if (!updated?.[0] || updated[0].status !== "submitted") {
-      throw Object.assign(new Error("Le CV a été transmis, mais la confirmation de candidature n’a pas abouti. Contactez le responsable avec votre référence."), { code: "APPLICATION_CONFIRMATION_FAILED" });
+      throw Object.assign(new Error("Les pièces ont été envoyées, mais la confirmation du dossier n’a pas abouti. Contactez le responsable avec votre référence."), {code:"APPLICATION_CONFIRMATION_FAILED"});
     }
     return res.status(201).json({
-      ok: true, application: {
-        code: applicationCode, submitted_at: submittedAt,
-        campaign_title: campaign.title
-      },
-      message: "Votre dossier a été transmis. Conservez votre numéro de candidature."
+      ok:true,
+      application:{code:applicationCode,submitted_at:submittedAt,campaign_title:campaign.title},
+      message:"Votre dossier et ses pièces ont été transmis. Conservez votre numéro de candidature."
     });
   } catch (error) {
-    if (draft?.id && uploadedFile?.id) {
-      // Keep a reconciliable record if UDCShare accepted the CV but the
-      // NOVATECH confirmation update failed after the upload completed.
+    if (draft?.id && uploadedDocuments.length) {
       await supabaseAdminDb("userdemo_dropzone_applications?id=eq." + encodeURIComponent(draft.id), {
-        method: "PATCH", headers: { Prefer: "return=minimal" },
-        body: JSON.stringify({
-          udcshare_file_id: uploadedFile.id,
-          file_name: uploadedFile.name || safeName || "CV",
-          file_size: Number(uploadedFile.size) || req.file.size,
-          mime_type: uploadedFile.mime_type || req.file.mimetype || "application/octet-stream"
-        })
-      }).catch(() => {});
+        method:"PATCH",
+        headers:{Prefer:"return=minimal"},
+        body:JSON.stringify({documents:uploadedDocuments})
+      }).catch(()=>{});
     }
-    // If the upload result is uncertain (network interruption), retain the
-    // receiving row so the manager can see that manual reconciliation is needed.
-    return jsonError(res, error.status || 502, error.code || "APPLICATION_SUBMISSION_FAILED",
-      error.message || "Votre candidature n’a pas pu être enregistrée. Réessayez.");
+    return jsonError(res,error.status||502,error.code||"APPLICATION_SUBMISSION_FAILED",
+      error.message||"Votre candidature n’a pas pu être enregistrée. Réessayez.");
   }
 });
 
