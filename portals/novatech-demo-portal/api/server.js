@@ -1844,6 +1844,7 @@ app.post("/api/dropzone/public/:token/applications", limit(12, 60 * 60 * 1000, "
         application_code: applicationCode,
         last_name: lastName, middle_name: middleName, first_name: firstName,
         email, phone, city, answers,
+        question_schema_snapshot: questionSchema,
         consent_accepted_at: new Date().toISOString(),
         status: "receiving",
         recruitment_stage: "submitted"
