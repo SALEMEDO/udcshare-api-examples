@@ -48,7 +48,7 @@
     .candidate-success{text-align:center;padding:30px 15px}
     .candidate-success-mark{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#e8f6ec;color:#207348;font-size:32px;margin:0 auto 16px}
     .candidate-reference{display:inline-block;padding:11px 17px;border-radius:10px;background:#f2f7f3;border:1px solid #dce9e0;font:700 15px ui-monospace,monospace;color:#1e5f3d;margin:12px 0}
-    .candidate-hidden-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+    .candidate-hidden-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.candidate-honeypot{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
     @media(max-width:600px){.candidate-wrap{width:calc(100% - 26px)}.candidate-hero{padding:28px 0 18px}.candidate-fields{grid-template-columns:1fr}.candidate-field.full{grid-column:auto}.candidate-summary dl{grid-template-columns:1fr}.candidate-actions{flex-direction:column-reverse}.candidate-actions button{width:100%}.candidate-drop{padding:28px 12px}}
   </style>
 </head>
@@ -81,6 +81,7 @@
     </div>
 
     <form id="candidateDetailsForm">
+      <div class="candidate-honeypot" aria-hidden="true"><label for="candidateWebsite">Laisser ce champ vide</label><input id="candidateWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></div>
       <span class="eyebrow">ÉTAPE 1 SUR 2</span>
       <h3>Identité et coordonnées</h3>
       <p class="subtle">Renseignez les informations qui permettront au responsable de vous identifier et de vous contacter.</p>
