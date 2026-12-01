@@ -2,9 +2,7 @@
 <header><strong>NOVATECH</strong><span>Démo 3 · Connexion et identité UDCShare</span></header><main>
 <p class="muted"><a href="/">← Toutes les démonstrations</a> · <a href="/app.html">Mon compte NOVATECH</a></p>
 <h1>Connexion et identité UDCShare</h1><p>OAuth 2.0 / OpenID Connect : permettez à vos utilisateurs de se connecter avec leur compte UDCShare et de partager les informations de profil qu’ils autorisent. Aucun accès aux fichiers n’est demandé.</p>
-<section class="panel"><h2>1. Configurer le client OAuth</h2><p>Créez un client OAuth distinct dans votre projet développeur personnel UDCShare. Enregistrez l'URI de retour ci-dessous à l'identique.</p>
-<div class="field"><label for="redirect">URI de retour exacte</label><div class="copy-field"><code id="redirectValue" class="callback-value">Détection automatique…</code><button type="button" class="secondary" id="copyRedirect">Copier</button></div><p id="redirectStatus" class="muted" aria-live="polite">NOVATECH calcule cette adresse côté serveur et l’utilise automatiquement. Elle doit être autorisée une seule fois dans les URI de redirection de votre client UDCShare.</p></div>
-<div class="grid"><div class="field"><label>Client ID</label><input id="clientId" autocomplete="off" placeholder="Votre client_id OAuth"></div><div class="field"><label>Client Secret</label><input id="clientSecret" type="password" autocomplete="new-password" placeholder="Obligatoire la première fois"></div></div>
+<section class="panel"><h2>1. Configurer le client OAuth</h2><p>Renseignez les identifiants du client OAuth déjà configuré dans UDCShare. NOVATECH calcule automatiquement son URI de retour côté serveur et la vérifie auprès d’UDCShare. Aucune URI à saisir, copier ou recopier dans ce formulaire.</p>
 <button id="save">Tester et enregistrer</button><p id="credentialHint" class="muted">Après enregistrement, le Client Secret est conservé chiffré. Vous n’aurez pas à le saisir à chaque visite.</p><p class="muted">Le secret est chiffré AES-256-GCM côté serveur et n'est jamais renvoyé au navigateur. Cette démo ne demande aucun scope files:*.</p></section>
 <section class="panel"><h2>2. Essayer « Continuer avec UDCShare »</h2><div class="actions"><button id="connect">Continuer avec UDCShare</button><button class="secondary" id="refresh">Vérifier la session</button><button class="secondary" id="logout">Se déconnecter</button></div><div id="message" class="notice" role="status">Connectez-vous à votre espace NOVATECH pour commencer.</div><div id="identity" hidden class="identity" style="margin-top:18px"><img id="avatar" alt=""><div><strong id="name"></strong><span id="email" class="muted"></span><div id="subject" class="muted"></div></div></div></section>
 <section class="panel"><h2>Scopes demandés</h2><pre>openid profile email</pre><p class="muted">Aucun accès en lecture, écriture ou suppression de fichiers n'est demandé par cette démo.</p></section>
@@ -13,23 +11,6 @@
 const api=window.NOVATECH_API_BASE,$=id=>document.getElementById(id);
 let configured=false;
 const msg=(t,bad=false)=>{$("message").textContent=t;$("message").className="notice"+(bad?" error":"")};
-async function copyRedirect(){
- const value=String($("redirectValue").textContent||"").trim(),status=$("redirectStatus");
- if(!value||value==="Détection automatique…"){status.textContent="URI de retour indisponible. Actualisez la page puis réessayez.";return}
- let copied=false;
- try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);copied=true}}catch(_){}
- if(!copied){
-  const field=document.createElement("textarea");field.value=value;field.readOnly=true;
-  field.style.position="fixed";field.style.opacity="0";field.style.pointerEvents="none";
-  document.body.append(field);field.select();
-  try{copied=document.execCommand("copy")}catch(_){}
-  field.remove();
- }
- status.textContent=copied
-  ?"URI copiée. Elle est déjà utilisée automatiquement lors de la vérification OAuth."
-  :"Copie automatique indisponible. Sélectionnez l’adresse affichée puis choisissez Copier.";
-}
-$("copyRedirect").addEventListener("click",copyRedirect);
 function redirectToAccount(){const next=location.pathname+location.search+location.hash;location.replace("/app.html?next="+encodeURIComponent(next))}
 async function call(path,opt={}){
  const r=await fetch(api+path,{...opt,credentials:"include",headers:{...(opt.body?{"Content-Type":"application/json"}:{}),...(opt.headers||{})}});
@@ -40,7 +21,7 @@ async function call(path,opt={}){
 async function load(){
  try{
   const d=await call("/api/oauth-demo/config");
-  $("redirectValue").textContent=d.redirect_uri;
+  
   const c=(d.connections||[]).find(x=>x.demo_slug==="oauth-only"&&x.is_active);
   configured=Boolean(c);$("connect").disabled=!configured;
   if(c){
@@ -73,7 +54,7 @@ $("save").onclick=async()=>{
   })});
   configured=true;$("connect").disabled=false;$("clientSecret").value="";
   $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
-  $("credentialHint").textContent="Client ID, Client Secret, autorisations et URI de retour vérifiés par UDCShare. Configuration enregistrée chiffrée côté serveur NOVATECH.";
+  $("credentialHint").textContent="Client ID, Client Secret, autorisations et URI de retour gérés et vérifiés automatiquement auprès d’UDCShare. Configuration enregistrée chiffrée côté serveur NOVATECH.";
   msg(d.client_secret_preserved
    ?"Vérification réussie. Configuration mise à jour ; le Client Secret existant a été conservé."
    :"Vérification UDCShare réussie. Configuration enregistrée de façon sécurisée.");
