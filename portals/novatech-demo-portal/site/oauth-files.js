@@ -5,17 +5,24 @@ const msg=(t,bad=false)=>{$("message").textContent=t;$("message").className="not
 const out=d=>{$("output").textContent=JSON.stringify(d,null,2)};
 function redirectToAccount(){const next=location.pathname+location.search+location.hash;location.replace("/app.html?next="+encodeURIComponent(next))}
 function renderOAuthApplicationBrand(connection){
- const brand=$("oauthApplicationBrand"),logo=$("oauthApplicationLogo"),name=$("oauthApplicationName");
- if(!brand||!logo||!name)return;
- const appName=String(connection?.application_name||connection?.application?.name||"").trim();
+ const brand=$("oauthApplicationBrand"),logo=$("oauthApplicationLogo");
+ if(!brand||!logo)return;
  const logoUrl=String(connection?.application_logo_url||connection?.application?.logo_url||"").trim();
- name.textContent=appName||"Application OAuth UDCShare";
- if(logoUrl){
-  logo.src=logoUrl;logo.alt=appName?"Logo de "+appName:"Logo de l’application OAuth UDCShare";logo.hidden=false;
- }else{
-  logo.removeAttribute("src");logo.alt="";logo.hidden=true;
+ logo.alt="Logo du projet UDCShare";
+ logo.onerror=()=>{
+  logo.removeAttribute("src");
+  logo.hidden=true;
+  brand.hidden=true;
+ };
+ if(!logoUrl){
+  logo.removeAttribute("src");
+  logo.hidden=true;
+  brand.hidden=true;
+  return;
  }
- brand.hidden=!appName&&!logoUrl;
+ logo.hidden=false;
+ brand.hidden=false;
+ if(logo.getAttribute("src")!==logoUrl)logo.src=logoUrl;
 }
 async function call(path,opt={}){
  if(!api)throw new Error("L’URL de l’API NOVATECH est absente. Rechargez la page puis réessayez.");
