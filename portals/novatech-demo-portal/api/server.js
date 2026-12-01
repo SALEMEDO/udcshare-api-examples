@@ -20,8 +20,8 @@ const ALLOWED_ORIGIN = [...ALLOWED_ORIGINS][0] || "https://novatech-test.udcshar
 const COOKIE_SECURE = process.env.NODE_ENV !== "development";
 const MAX_API_RESPONSE = 1024 * 1024;
 
-// Secrets used by Supabase Auth's Send Email Hook. The hook sends directly through Resend;
-// Supabase's built-in SMTP sender is not used for NOVATECH auth messages.
+// Server-side custom auth delivery: Supabase creates the one-time confirmation link;
+// NOVATECH sends it directly through Resend. No Supabase email delivery is triggered.
 const RESEND_API_KEY = String(process.env.RESEND_API_KEY || "").trim();
 const SUPABASE_SERVICE_ROLE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 const RESEND_AUTH_FROM = String(process.env.RESEND_AUTH_FROM || "NOVATECH <support@udcshare.com>").trim();
@@ -788,7 +788,7 @@ app.post("/api/auth/signup", limit(12, 15 * 60 * 1000, "Trop de demandes d’ins
   }
 });
 
-app.post("/api/auth/resend-confirmation", limit(3, 15 * 15 * 1000), async (req, res) => {
+app.post("/api/auth/resend-confirmation", limit(3, 15 * 60 * 1000), async (req, res) => {
   if (!configured()) return jsonError(res, 503, "SERVICE_NOT_CONFIGURED", "Le service de compte NOVATECH n'est pas encore configuré.");
   if (!RESEND_API_KEY) return jsonError(res, 503, "RESEND_NOT_CONFIGURED", "Le service d’e-mails Resend n’est pas configuré.");
   if (!SUPABASE_SERVICE_ROLE_KEY) return jsonError(res, 503, "SUPABASE_ADMIN_NOT_CONFIGURED", "La clé administrative Supabase doit être ajoutée aux secrets du Worker.");
