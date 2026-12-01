@@ -281,7 +281,7 @@
     host.replaceChildren();
     const item = connections[0];
     if (!item) {
-      host.innerHTML = '<div class="empty-state">Aucune configuration globale. Enregistrez votre API une seule fois pour toutes les démonstrations.</div>';
+      host.innerHTML = '<div class="empty-state">Aucune configuration commune. Enregistrez vos identifiants une seule fois pour les démos 1 et 2.</div>';
       document.querySelectorAll(".demo-card").forEach(button => button.disabled = true);
       return;
     }
@@ -294,7 +294,7 @@
     const meta = document.createElement("div"); meta.className = "connection-meta"; meta.textContent = "Ressource API · " + (item.api_client_id || item.project_id) + " · API v1 gérée automatiquement";
     const state = document.createElement("span"); state.className = "status-pill " + (item.last_status === "connected" ? "ok" : item.last_status === "invalid_key" || item.last_status === "error" ? "bad" : "");
     state.textContent = item.last_status === "connected" ? "Connectée" : item.last_status === "invalid_key" ? "Clé invalide" : item.last_status === "error" ? "Erreur" : "À vérifier";
-    const note = document.createElement("small"); note.textContent = "Cette configuration est partagée par toutes vos démonstrations NOVATECH.";
+    const note = document.createElement("small"); note.textContent = "Cette configuration API est partagée uniquement par les démos 1 et 2.";
     info.append(name, meta, state, note);
     row.append(info); host.append(row);
   }
