@@ -1178,9 +1178,14 @@ function validCampaignId(value) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || ""));
 }
 function candidateApplicationCode() {
-  const date = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-  const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kinshasa", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).replace(/-/g, "");
+  const date = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Kinshasa",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(new Date()).replace(/-/g, "");
   return "CV-" + date + "-" + crypto.randomBytes(5).toString("hex").toUpperCase();
+}
 function cleanCandidateField(value, maximum) {
   return String(value || "").trim().replace(/[\x00-\x1f\x7f]/g, "").slice(0, maximum);
 }
