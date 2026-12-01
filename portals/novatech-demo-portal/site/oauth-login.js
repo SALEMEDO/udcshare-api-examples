@@ -1,6 +1,44 @@
 (()=>{
 const api=window.NOVATECH_API_BASE,$=id=>document.getElementById(id);
 let configured=false;
+function notifyOAuthPopup(demoSlug,success,error=""){
+ if(!window.opener||window.opener===window)return;
+ try{
+  window.opener.postMessage({source:"novatech-oauth",demoSlug,success,error},location.origin);
+  window.close();
+ }catch{}
+}
+function startOAuthPopup(demoSlug){
+ if(!configured){msg("Enregistrez d’abord votre configuration OAuth.",true);return}
+ const popup=window.open("about:blank","novatech-udcshare-"+demoSlug,"popup=yes,width=520,height=720,resizable=yes,scrollbars=yes");
+ if(!popup){msg("La fenêtre de connexion a été bloquée. Autorisez les fenêtres contextuelles pour NOVATECH puis réessayez.",true);return}
+ let finished=false;
+ const cleanup=()=>{
+  if(finished)return;
+  finished=true;
+  window.removeEventListener("message",onMessage);
+  window.clearInterval(closeWatcher);
+ };
+ const onMessage=event=>{
+  if(event.origin!==location.origin||event.source!==popup||event.data?.source!=="novatech-oauth"||event.data?.demoSlug!==demoSlug)return;
+  cleanup();
+  if(event.data.success){
+   msg("Autorisation UDCShare réussie. Vérification de la session…");
+   me();
+  }else{
+   msg("Autorisation UDCShare annulée ou refusée"+(event.data.error?": "+event.data.error:"")+" .",true);
+  }
+ };
+ window.addEventListener("message",onMessage);
+ const closeWatcher=window.setInterval(async()=>{
+  if(finished||!popup.closed)return;
+  cleanup();
+  const connected=await me();
+  if(!connected)msg("La fenêtre de connexion a été fermée avant la fin de l’autorisation.",true);
+ },500);
+ popup.location.href=api+"/api/oauth-demo/"+demoSlug+"/authorize";
+ popup.focus();
+}
 const msg=(t,bad=false)=>{$("message").textContent=t;$("message").className="notice"+(bad?" error":"")};
 function redirectToAccount(){const next=location.pathname+location.search+location.hash;location.replace("/app.html?next="+encodeURIComponent(next))}
 function renderOAuthApplicationBrand(connection){
@@ -69,7 +107,8 @@ async function me(){
   $("email").textContent=d.identity.email||"Adresse e-mail non communiquée";
   $("subject").textContent="Identifiant pairwise : "+d.identity.sub;$("avatar").src=d.identity.picture||"";
   msg("Connexion OAuth active. Portées : "+d.scopes.join(", "));
- }catch(e){$("identity").hidden=true;if(e.status===401&&e.code!=="OAUTH_SESSION_REQUIRED")redirectToAccount()}
+  return true;
+ }catch(e){$("identity").hidden=true;if(e.status===401&&e.code!=="OAUTH_SESSION_REQUIRED")redirectToAccount();return false}
 }
 const saveMsg=(t,bad=false)=>{msg(t,bad);const el=$("saveStatus");el.textContent=t;el.className="notice"+(bad?" error":"");el.hidden=false;el.scrollIntoView({behavior:"smooth",block:"nearest"})};
 function oauthClientIdError(){
@@ -106,10 +145,18 @@ $("save").onclick=async()=>{
  }catch(e){if(e.status===401){saveMsg("Votre session NOVATECH a expiré. Reconnectez-vous depuis Mon compte, puis revenez à cette démonstration.",true);return}saveMsg(e.message,true)}
  finally{button.disabled=false;button.textContent="Tester et enregistrer"}
 };
-$("connect").onclick=()=>{if(!configured){msg("Enregistrez d’abord votre configuration OAuth.",true);return}location.href=api+"/api/oauth-demo/oauth-only/authorize"};
+$("connect").onclick=()=>startOAuthPopup("oauth-only");
 $("refresh").onclick=me;
 $("logout").onclick=async()=>{try{await call("/api/oauth-demo/oauth-only/logout",{method:"POST"});$("identity").hidden=true;msg("Session UDCShare terminée. Votre compte et votre configuration NOVATECH sont conservés.")}catch(e){if(e.status===401){redirectToAccount();return}msg(e.message,true)}};
-if(new URLSearchParams(location.search).has("connected"))msg("Autorisation UDCShare réussie.");
-if(new URLSearchParams(location.search).has("oauth_error"))msg("Autorisation refusée ou annulée : "+new URLSearchParams(location.search).get("oauth_error"),true);
+const oauthParams=new URLSearchParams(location.search);
+if(oauthParams.has("connected")){
+ msg("Autorisation UDCShare réussie.");
+ notifyOAuthPopup("oauth-only",true);
+}
+if(oauthParams.has("oauth_error")){
+ const oauthError=oauthParams.get("oauth_error");
+ msg("Autorisation refusée ou annulée : "+oauthError,true);
+ notifyOAuthPopup("oauth-only",false,oauthError);
+}
 load();
 })();
