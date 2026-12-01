@@ -126,8 +126,7 @@ async function generateSignupConfirmation(email, confirmationRedirect, password,
     body: JSON.stringify(body)
   });
   const actionLink = String(generated?.action_link || "");
-  const emailOtp = String(generated?.email_otp || "");
-  if (!actionLink || !emailOtp) {
+  if (!actionLink) {
     throw Object.assign(new Error("Supabase n’a pas généré le lien de confirmation."), {
       status: 502,
       code: "AUTH_LINK_GENERATION_FAILED"
@@ -140,7 +139,7 @@ async function generateSignupConfirmation(email, confirmationRedirect, password,
       code: "AUTH_LINK_INVALID"
     });
   }
-  return { actionLink, emailOtp, userId: generated.id || null, hashedToken: generated.hashed_token || "" };
+  return { actionLink, userId: generated.id || null, hashedToken: generated.hashed_token || "" };
 }
 
 async function sendResendSignupConfirmation(to, generated, messageId = "") {
@@ -151,7 +150,6 @@ async function sendResendSignupConfirmation(to, generated, messageId = "") {
     });
   }
   const actionLink = escapeEmailHtml(generated.actionLink);
-  const otp = escapeEmailHtml(generated.emailOtp);
   const html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confirmez votre adresse e-mail — NOVATECH</title></head>' +
     '<body style="margin:0;background:#0b1715;padding:28px 12px;font-family:Arial,sans-serif;color:#eaf2ed">' +
     '<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:560px;margin:auto;background:#102a25;border:1px solid #29443b;border-radius:16px">' +
@@ -159,8 +157,6 @@ async function sendResendSignupConfirmation(to, generated, messageId = "") {
     '<h1 style="font-size:24px;line-height:1.3;margin:24px 0 16px;color:#fff">Confirmez votre adresse e-mail</h1>' +
     '<p style="font-size:15px;line-height:1.7;color:#d4e0d9">Merci de créer votre espace développeur NOVATECH. Cliquez sur le bouton ci-dessous pour confirmer votre adresse e-mail.</p>' +
     '<p style="text-align:center;margin:30px 0"><a href="' + actionLink + '" style="display:inline-block;background:#b78b39;color:#102a25;text-decoration:none;font-weight:700;padding:14px 26px;border-radius:9px">Confirmer mon adresse</a></p>' +
-    '<p style="font-size:14px;line-height:1.6;color:#d4e0d9;text-align:center">Ou saisissez ce code de confirmation :</p>' +
-    '<div style="margin:20px 0 26px;text-align:center;background:#182d27;border:1px solid #b78b39;border-radius:12px;padding:20px"><strong style="font:700 32px/1.3 ui-monospace,monospace;letter-spacing:8px;color:#f3d98e">' + otp + '</strong></div>' +
     '<p style="font-size:12px;line-height:1.6;color:#a8b9b0;margin-top:26px">Si vous n’êtes pas à l’origine de cette inscription, ignorez ce message. Ne partagez jamais ce code avec quelqu’un.</p>' +
     '<p style="font-size:12px;color:#8fa399;margin-top:24px;border-top:1px solid #29443b;padding-top:18px">NOVATECH · Espace développeur propulsé par UDCShare</p>' +
     '</td></tr></table></body></html>';
@@ -771,7 +767,7 @@ app.post("/api/auth/signup", limit(12, 15 * 60 * 1000, "Trop de demandes d’ins
       created: true,
       authenticated: false,
       confirmation_pending: true,
-      message: "Votre inscription est enregistrée. Un e-mail de confirmation a été envoyé par NOVATECH via Resend. Cliquez sur le bouton du message ou saisissez le code reçu."
+      message: "Votre inscription est enregistrée. Un e-mail de confirmation a été envoyé directement par NOVATECH via Resend. Cliquez sur le bouton « Confirmer mon adresse » pour activer votre compte."
     });
   } catch (error) {
     const raw = String(error.message || "").toLowerCase();
