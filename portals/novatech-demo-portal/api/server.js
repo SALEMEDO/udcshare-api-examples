@@ -1339,7 +1339,15 @@ function normalizeAnswers(raw, questions) {
   const result = {};
   for (const question of questions) {
     const rawValue = values[question.key];
-    const value = typeof rawValue === "boolean" ? rawValue : cleanCandidateField(rawValue, question.type === "long_text" ? 5000 : 500);
+    let value;
+    if (question.type === "yes_no") {
+      value = rawValue === true || rawValue === "true" ? true :
+        rawValue === false || rawValue === "false" ? false : "";
+    } else if (question.type === "number") {
+      value = rawValue === "" || rawValue === null || rawValue === undefined ? "" : Number(rawValue);
+    } else {
+      value = cleanCandidateField(rawValue, question.type === "long_text" ? 5000 : 500);
+    }
     if (question.required && (value === "" || value === null || value === undefined)) {
       throw Object.assign(new Error("Répondez à la question : " + question.label), {status:400,code:"ANSWER_REQUIRED"});
     }
