@@ -368,6 +368,20 @@ function oauthRedirectUri(req) {
 function oauthIssuer() {
   return String(process.env.UDCSHARE_OIDC_ISSUER || "https://udcshare.com").replace(/\/+$/, "");
 }
+function safeOAuthApplicationLogoUrl(value, applicationId) {
+  if (!value || !applicationId) return null;
+  try {
+    const url = new URL(String(value));
+    const issuer = new URL(oauthIssuer());
+    const prefix = "/oauth/apps/" + encodeURIComponent(String(applicationId)) + "/logo/";
+    const fileId = url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) : "";
+    if (url.protocol !== "https:" || url.origin !== issuer.origin ||
+        !/^[A-Za-z0-9_-]{10,200}$/.test(fileId) || url.hash) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
 function oauthCookieName(slug) { return slug === "oauth-api" ? "novatech_oauth_api" : "novatech_oauth_only"; }
 function oauthCookie(res, name, value, maxAge) {
   const seconds = Math.max(0, Math.floor(Number(maxAge) || 0));
@@ -409,11 +423,15 @@ async function verifyOAuthClientCredentials(clientId, clientSecret, redirectUri,
       code
     });
   }
-  if (result.redirect_uri !== redirectUri || result.client_id !== clientId) {
+  if (result.redirect_uri !== redirectUri || result.client_id !== clientId ||
+      !result.application?.id || result.application.client_id !== clientId) {
     throw Object.assign(new Error("UDCShare a retourné une configuration OAuth différente de celle demandée."), {
       status: 502, code: "OAUTH_CLIENT_VERIFY_MISMATCH"
     });
   }
+  // Accepter uniquement l'URL publique du logo du client, hébergée par l'émetteur UDCShare.
+  // Une URL externe ou un chemin quelconque ne doit jamais être injecté dans l'interface.
+  result.application.logo_url = safeOAuthApplicationLogoUrl(result.application.logo_url, result.application.id);
   if (slug === "oauth-api" &&
       (result.owner_verified !== true || !result.project?.id || !result.project?.name || result.project.status !== "active" ||
        result.project.integration_mode !== "oauth_api" || result.project.uses_file_api !== true ||
@@ -2163,8 +2181,38 @@ app.delete("/api/client-demo/files/:id", requireUser, async (req, res) => {
 /* NOVATECH OAuth demos 3 and 4 — credentials and sessions are isolated by demo_slug. */
 app.get("/api/oauth-demo/config", requireUser, async (req, res) => {
   try {
-    const rows = await db(req, "userdemo_oauth_connections?select=demo_slug,label,client_id,redirect_uri,scopes,environment_mode,api_base_url,api_client_id,is_active,created_at&order=demo_slug");
-    return res.json({ redirect_uri: oauthRedirectUri(req), issuer: oauthIssuer(), connections: rows || [] });
+    // Les secrets chiffrés restent strictement côté serveur : ils servent ici uniquement
+    // à relire les métadonnées publiques (nom/logo) du client auprès d'UDCShare.
+    const rows = await db(req, "userdemo_oauth_connections?select=demo_slug,label,client_id,redirect_uri,scopes,environment_mode,api_base_url,api_client_id,oauth_client_secret_ciphertext,oauth_client_secret_iv,oauth_client_secret_tag,is_active,created_at&order=demo_slug");
+    const connections = await Promise.all((rows || []).map(async row => {
+      let applicationName = null;
+      let applicationLogoUrl = null;
+      if (row.is_active && row.client_id && row.oauth_client_secret_ciphertext) {
+        try {
+          const clientSecret = decryptValue(
+            row.oauth_client_secret_ciphertext,
+            row.oauth_client_secret_iv,
+            row.oauth_client_secret_tag
+          );
+          const verified = await verifyOAuthClientCredentials(
+            row.client_id, clientSecret, row.redirect_uri, row.demo_slug
+          );
+          applicationName = String(verified.application?.name || "").trim() || null;
+          applicationLogoUrl = verified.application?.logo_url || null;
+        } catch {
+          // Une indisponibilité temporaire d'UDCShare ne doit pas masquer une configuration sauvegardée.
+        }
+      }
+      // Liste blanche : aucun ciphertext, IV, tag ou secret ne quitte le serveur.
+      return {
+        demo_slug: row.demo_slug, label: row.label, client_id: row.client_id,
+        redirect_uri: row.redirect_uri, scopes: row.scopes,
+        environment_mode: row.environment_mode, api_base_url: row.api_base_url,
+        api_client_id: row.api_client_id, is_active: row.is_active, created_at: row.created_at,
+        application_name: applicationName, application_logo_url: applicationLogoUrl
+      };
+    }));
+    return res.json({ redirect_uri: oauthRedirectUri(req), issuer: oauthIssuer(), connections });
   } catch { return jsonError(res, 502, "OAUTH_CONFIG_READ_FAILED", "Impossible de charger les configurations OAuth."); }
 });
 
@@ -2315,6 +2363,10 @@ app.post("/api/oauth-demo/connections/:slug", requireUser, limit(8, 60 * 60 * 10
       saved: true, verified: true, api_verified: apiVerified,
       demo_slug: slug, client_id: saved.client_id,
       redirect_uri: saved.redirect_uri, scopes: saved.scopes,
+      application: {
+        name: oauthVerification.application?.name || null,
+        logo_url: oauthVerification.application?.logo_url || null
+      },
       client_secret_preserved: !hasNewSecret,
       api_key_preserved: reusedApiKey
     });
