@@ -100,9 +100,9 @@
         "CV enregistré dans ton Google Drive UDCShare. Fichier : " + (file.name || selectedFile.name) +
         " · Identifiant : " + (file.id || "confirmé") + ". Tu peux le retrouver dans le portail de gestion des fichiers.";
       $("uploadedCv").classList.remove("hidden");
-      showMessage("dropzoneMessage", payload.message || "CV reçu et enregistré avec succès.");
       $("cvFileInput").value = "";
       setSelected(null);
+      showMessage("dropzoneMessage", payload.message || "CV reçu et enregistré avec succès.");
     } catch (error) {
       showMessage("dropzoneMessage", error.message || "Une erreur est survenue pendant l'envoi.", true);
     } finally {
