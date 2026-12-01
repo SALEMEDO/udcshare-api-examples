@@ -4,6 +4,19 @@ let configured=false;
 const msg=(t,bad=false)=>{$("message").textContent=t;$("message").className="notice"+(bad?" error":"")};
 const out=d=>{$("output").textContent=JSON.stringify(d,null,2)};
 function redirectToAccount(){const next=location.pathname+location.search+location.hash;location.replace("/app.html?next="+encodeURIComponent(next))}
+function renderOAuthApplicationBrand(connection){
+ const brand=$("oauthApplicationBrand"),logo=$("oauthApplicationLogo"),name=$("oauthApplicationName");
+ if(!brand||!logo||!name)return;
+ const appName=String(connection?.application_name||connection?.application?.name||"").trim();
+ const logoUrl=String(connection?.application_logo_url||connection?.application?.logo_url||"").trim();
+ name.textContent=appName||"Application OAuth UDCShare";
+ if(logoUrl){
+  logo.src=logoUrl;logo.alt=appName?"Logo de "+appName:"Logo de l’application OAuth UDCShare";logo.hidden=false;
+ }else{
+  logo.removeAttribute("src");logo.alt="";logo.hidden=true;
+ }
+ brand.hidden=!appName&&!logoUrl;
+}
 async function call(path,opt={}){
  if(!api)throw new Error("L’URL de l’API NOVATECH est absente. Rechargez la page puis réessayez.");
  const controller=new AbortController();
@@ -29,7 +42,7 @@ async function load(){
   const d=await call("/api/oauth-demo/config");
   const c=(d.connections||[]).find(x=>x.demo_slug==="oauth-api"&&x.is_active);
   configured=Boolean(c);
-  ["connect","list","upload","delete"].forEach(id=>$(id).disabled=!configured);
+  ["connect","list","upload","delete"].forEach(id=>$(id).disabled=!configured);renderOAuthApplicationBrand(c);
   if(c){
    $("clientId").value=c.client_id;
 
@@ -80,7 +93,7 @@ $("save").onclick=async()=>{
    client_id:$("clientId").value,client_secret:$("clientSecret").value,
     api_key:$("apiKey").value
   })});
-  configured=true;["connect","list","upload","delete"].forEach(id=>$(id).disabled=false);
+  configured=true;["connect","list","upload","delete"].forEach(id=>$(id).disabled=false);renderOAuthApplicationBrand({application:d.application});
   $("clientSecret").value="";$("apiKey").value="";
   $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
   $("apiKey").placeholder="Déjà enregistrée — laissez vide pour la conserver";
