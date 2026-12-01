@@ -190,7 +190,20 @@ app.post("/api/candidatures", receiveCv.single("file"), async (req, res) =&gt; {
 <li>Respecte les quotas de ton forfait et traite les statuts 409 (Drive), 413 (taille), 422 (fichier refusé) et 429 (quota/débit).</li>
 <li>Informe les candidats de la finalité de collecte, de la durée de conservation et de leurs droits. Définis une procédure de suppression et limite l'accès aux CV aux recruteurs autorisés.</li>
 </ul>
-<p><a class="btn primary" href="/dropzone.html">Essayer la démo 5 — Dropzone CV</a> <a class="btn secondary" href="https://udcshare.com/api/docs#project-api" target="_blank" rel="noopener">Documentation API fichiers</a></p>
+<p><a class="btn primary" href="/dropzone.html">Essayer la démo 5 — Recrutement digital</a> <a class="btn secondary" href="https://udcshare.com/api/docs#project-api" target="_blank" rel="noopener">Documentation API fichiers</a></p>
+
+<h3>Parcours complet de la démo 5 : candidat et responsable</h3>
+<p>La démo NOVATECH va au-delà d'un simple champ fichier. Le responsable crée une campagne depuis <code>/dropzone.html</code> et partage le lien public généré. Le candidat n'a pas besoin de compte NOVATECH : il ouvre ce lien, remplit son identité et ses coordonnées à l'étape 1, puis joint son CV à l'étape 2.</p>
+<ol>
+<li><strong>Responsable :</strong> il se connecte, crée l'offre, puis partage le lien candidat. Le lien est une clé d'accès à cette campagne ; seul son hash est conservé dans la base.</li>
+<li><strong>Candidat :</strong> il saisit nom, postnom, prénom, e-mail, téléphone et ville, accepte l'information de traitement, puis dépose un CV PDF, DOC ou DOCX.</li>
+<li><strong>Transmission :</strong> le backend valide les données, appelle l'API UDCShare avec la clé conservée côté serveur, et ne marque le dossier comme « envoyé » qu'après confirmation du fichier par UDCShare.</li>
+<li><strong>Responsable :</strong> il retrouve les dossiers confirmés dans la liste, avec référence de candidature, identité, coordonnées, nom du CV et date/heure de dépôt. Le téléchargement passe par le backend après vérification de la propriété de la campagne.</li>
+</ol>
+<p>Le tableau de bord affiche le total des candidatures reçues, celles du jour (fuseau Africa/Kinshasa), celles des 7 derniers jours et les réceptions à vérifier. Les listes sont paginées ; la recherche locale filtre la page affichée.</p>
+<h3>Où vont les informations et les CV ?</h3>
+<p>Les champs d'identité et les métadonnées de suivi sont conservés dans les tables NOVATECH <code>userdemo_dropzone_campaigns</code> et <code>userdemo_dropzone_applications</code>, protégées par RLS et liées au compte du responsable. Le fichier binaire du CV reste dans le Google Drive autorisé de la ressource UDCShare. NOVATECH conserve l'identifiant de fichier retourné par l'API afin de pouvoir demander un téléchargement contrôlé. Aucun candidat fictif n'est préchargé : la liste commence vide et ne se remplit qu'après une soumission réelle.</p>
+<div class="note warn">Pour la production, ajoutez une protection anti-robot (captcha ou équivalent), des règles de conservation et de suppression, une politique de confidentialité adaptée, des limites de dépôt et une procédure de contrôle des candidatures incomplètes. La démo limite les CV à 15 Mo.</div>
 </section>
 
 <section id="application"><h2>7. Intégrer l'API dans ta propre application</h2>
