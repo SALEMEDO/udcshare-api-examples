@@ -623,6 +623,91 @@ function projectSuffix(connection, endpoint) {
   throw new Error("Démonstration API inconnue.");
 }
 
+const UDCSHARE_API_BASE_URL = "https://api.udcshare.com/v1";
+
+async function verifyOAuthClient(clientId, clientSecret, redirectUri, requiredScopes) {
+  let response;
+  try {
+    response = await fetch(oauthIssuer() + "/oauth/client-info", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ client_id: clientId, client_secret: clientSecret }),
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(12000)
+    });
+  } catch {
+    throw Object.assign(new Error("UDCShare ne peut pas être joint pour vérifier ce Client ID. Réessayez."), {
+      status: 502, code: "OAUTH_PROVIDER_UNAVAILABLE"
+    });
+  }
+  const payload = await response.json().catch(() => ({}));
+  if (response.status === 401) {
+    throw Object.assign(new Error("Client ID ou Client Secret incorrect, ou client OAuth inactif."), {
+      status: 401, code: "OAUTH_CLIENT_REJECTED"
+    });
+  }
+  if (!response.ok || !payload.client) {
+    throw Object.assign(new Error("UDCShare n'a pas pu confirmer la configuration de ce client OAuth."), {
+      status: response.status || 502, code: payload.error || "OAUTH_CLIENT_CHECK_FAILED"
+    });
+  }
+  const client = payload.client;
+  const redirects = Array.isArray(client.redirect_uris) ? client.redirect_uris : [];
+  if (!redirects.includes(redirectUri)) {
+    throw Object.assign(new Error("Client OAuth vérifié, mais son projet ne contient pas l'URI de retour NOVATECH. Ajoutez cette URI dans la console développeur UDCShare : " + redirectUri), {
+      status: 400, code: "OAUTH_REDIRECT_NOT_REGISTERED"
+    });
+  }
+  const scopes = Array.isArray(client.allowed_scopes) ? client.allowed_scopes : [];
+  const missingScopes = requiredScopes.filter(scope => !scopes.includes(scope));
+  if (missingScopes.length) {
+    throw Object.assign(new Error("Le client OAuth ne permet pas toutes les autorisations nécessaires. Scopes manquants : " + missingScopes.join(", ")), {
+      status: 400, code: "OAUTH_SCOPES_MISSING"
+    });
+  }
+  return client;
+}
+
+async function verifyApiCredentials(apiClientId, apiKey, userId) {
+  const base = await validateApiBase(process.env.UDCSHARE_API_BASE_URL || UDCSHARE_API_BASE_URL);
+  let response;
+  try {
+    response = await fetch(base + "/apps/" + encodeURIComponent(apiClientId) + "/status", {
+      method: "GET",
+      headers: {
+        "X-API-Key": apiKey,
+        "X-External-User-ID": externalUserId(userId),
+        Accept: "application/json"
+      },
+      cache: "no-store",
+      redirect: "manual",
+      signal: AbortSignal.timeout(15000)
+    });
+  } catch {
+    throw Object.assign(new Error("L'API UDCShare est momentanément inaccessible. Aucun identifiant n'a été enregistré."), {
+      status: 502, code: "API_PROVIDER_UNAVAILABLE"
+    });
+  }
+  if (response.status === 401 || response.status === 403) {
+    throw Object.assign(new Error("La clé API est incorrecte, inactive ou ne permet pas d'accéder à cette ressource."), {
+      status: response.status, code: "API_CREDENTIALS_REJECTED"
+    });
+  }
+  if (response.status === 404) {
+    throw Object.assign(new Error("La ressource API identifiée par ce projet est introuvable ou inactive."), {
+      status: 404, code: "API_RESOURCE_NOT_FOUND"
+    });
+  }
+  if (!response.ok) {
+    throw Object.assign(new Error("UDCShare a refusé le test de la ressource API (HTTP " + response.status + "). Aucun identifiant n'a été enregistré."), {
+      status: response.status, code: "API_CREDENTIALS_CHECK_FAILED"
+    });
+  }
+  return { api_base_url: base, api_client_id: apiClientId, verified: true };
+}
+
+
 app.get("/", (_req, res) => {
   res.status(200).type("html").send(`<!doctype html>
 <html lang="fr">
