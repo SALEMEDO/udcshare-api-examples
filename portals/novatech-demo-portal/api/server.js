@@ -413,6 +413,36 @@ async function verifyOAuthClientCredentials(clientId, clientSecret, redirectUri,
       status: 502, code: "OAUTH_CLIENT_VERIFY_MISMATCH"
     });
   }
+  if (slug === "oauth-api" &&
+      (!result.project?.id || !result.project?.name || result.project.status !== "active" ||
+       result.project.integration_mode !== "oauth_api" || result.project.uses_file_api !== true ||
+       !result.api_resource?.api_client_id ||
+       result.api_resource.oauth_app_id !== result.application?.id)) {
+    throw Object.assign(new Error("Le client OAuth n’est pas associé à un projet UDCShare OAuth + API actif et à sa ressource API."), {
+      status: 409, code: "OAUTH_API_PROJECT_LINK_INVALID"
+    });
+  }
+  return result;
+}
+async function verifyApiResourceCredentials(apiClientId, apiKey) {
+  const id = String(apiClientId || "").trim();
+  const key = String(apiKey || "").trim();
+  if (!/^udc_api_[A-Za-z0-9_-]{20,}$/.test(id)) throw Object.assign(new Error("L’identifiant client API (api_client_id) est invalide."), { status: 400, code: "API_CLIENT_ID_INVALID" });
+  if (!key || key.length > 2048) throw Object.assign(new Error("La clé API privée est obligatoire."), { status: 400, code: "API_KEY_REQUIRED" });
+  const base = await validateApiBase(normalizeApiBase(UDCSHARE_API_BASE_URL));
+  const response = await fetch(base + "/apps/" + encodeURIComponent(id) + "/verify", {
+    method: "GET", headers: { "X-API-Key": key, "Accept": "application/json" },
+    cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000)
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.verified !== true) {
+    const code = result.code || result.error?.code || "API_CREDENTIALS_INVALID";
+    const message = result.message || result.error?.message || "UDCShare n’a pas validé cet identifiant et cette clé API.";
+    throw Object.assign(new Error(String(message)), { status: response.status >= 400 && response.status < 500 ? response.status : 502, code });
+  }
+  if (result.resource?.api_client_id !== id || !result.project?.id || !result.project?.name || result.project.status !== "active") {
+    throw Object.assign(new Error("Les informations de projet ou de ressource retournées par UDCShare sont incohérentes."), { status: 502, code: "API_VERIFY_RESPONSE_INVALID" });
+  }
   return result;
 }
 async function oauthConnection(req, slug) {
@@ -573,7 +603,7 @@ async function db(req, path, options = {}) {
 }
 function cleanConnection(row) {
   return {
-    id: row.id, label: row.label, api_base_url: row.api_base_url, project_id: row.project_id,
+    id: row.id, label: row.label, api_base_url: normalizeApiBase(row.api_base_url), project_id: row.project_id, api_client_id: row.project_id,
     is_active: row.is_active, last_verified_at: row.last_verified_at, last_status: row.last_status,
     created_at: row.created_at
   };
@@ -593,6 +623,11 @@ function isPrivateAddress(address) {
       v.startsWith("::ffff:127.") || v.startsWith("::ffff:10.") || v.startsWith("::ffff:192.168.");
   }
   return true;
+}
+function normalizeApiBase(value) {
+  const base = String(value || "").replace(/\/+$/, "");
+  if (base === "https://udcshare.com/api/v1" || base === "https://www.udcshare.com/api/v1") return "https://api.udcshare.com/v1";
+  return base || UDCSHARE_API_BASE_URL;
 }
 async function validateApiBase(value) {
   let url;
@@ -621,7 +656,7 @@ async function recordTest(req, connectionId, label, method, success, status, cod
   } catch { /* Un échec de journalisation ne doit pas divulguer la clé ni masquer la réponse API. */ }
 }
 async function callUserApi(connection, userId, suffix, method = "GET", body) {
-  const base = await validateApiBase(connection.api_base_url);
+  const base = await validateApiBase(normalizeApiBase(connection.api_base_url));
   const apiKey = decryptSecret(connection);
   const url = base + suffix;
   const started = Date.now();
@@ -650,7 +685,7 @@ async function callUserApi(connection, userId, suffix, method = "GET", body) {
 }
 function projectSuffix(connection, endpoint) {
   // La colonne historique project_id stocke ici l'api_client_id public de la ressource.
-  const apiClientId = String(connection.project_id || "").trim();
+  const apiClientId = String(connection.api_client_id || connection.project_id || "").trim();
   if (!apiClientId) throw new Error("L'identifiant client API (api_client_id) est obligatoire.");
   const resource = "/apps/" + encodeURIComponent(apiClientId);
   if (endpoint === "status") return resource + "/status";
