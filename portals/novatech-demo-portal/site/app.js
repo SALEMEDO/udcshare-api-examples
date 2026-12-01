@@ -53,8 +53,8 @@
     $("confirmPassword").value = "";
     $("resendConfirmation").classList.toggle("hidden", !needsConfirmation);
     message("authMessage", serverMessage || (needsConfirmation
-      ? "Ce compte existe déjà, mais son adresse e-mail n'est pas confirmée. Renvoyez l'e-mail de confirmation."
-      : "Ce compte existe déjà. Connectez-vous avec votre mot de passe habituel."));
+      ? "Votre adresse e-mail reste à confirmer. Utilisez le bouton ci-dessous pour recevoir un nouveau lien."
+      : "Un compte utilise déjà cette adresse. Connectez-vous avec votre mot de passe habituel."));
     $("password").focus();
   }
   function startAuthCooldown(seconds) {
@@ -158,9 +158,11 @@
         } else {
           saveSignupState(payload.email, "pending");
           pendingConfirmationEmail = payload.email;
+          $("password").value = "";
+          $("confirmPassword").value = "";
           setMode("login");
           $("email").value = payload.email;
-          message("authMessage", result.message || "Inscription enregistrée. Confirmez votre adresse e-mail avant de vous connecter.");
+          message("authMessage", "Votre inscription est enregistrée. Nous avons envoyé un lien de confirmation à " + payload.email + ". Ouvrez cet e-mail et cliquez sur « Confirmer mon adresse » pour activer votre compte. Pensez à vérifier vos courriers indésirables.");
           $("resendConfirmation").classList.remove("hidden");
         }
       } else {
@@ -200,7 +202,7 @@
       const remaining = Math.max(0, Math.ceil((until - Date.now()) / 1000));
       if (!remaining) {
         button.disabled = false;
-        button.textContent = "Renvoyer l'e-mail de confirmation";
+        button.textContent = "Renvoyer le lien de confirmation";
         return;
       }
       const minutes = Math.floor(remaining / 60);
@@ -230,7 +232,7 @@
       });
       message(
         "authMessage",
-        "NOVATECH a demandé l'envoi d'un nouvel e-mail directement via Resend. Vérifiez votre boîte de réception et les courriers indésirables."
+        "Un nouveau lien de confirmation vient de vous être envoyé. Consultez votre boîte de réception et vos courriers indésirables."
       );
       cooldownSeconds = 30;
     } catch (error) {
@@ -242,7 +244,7 @@
         startResendCooldown(button, cooldownSeconds);
       } else {
         button.disabled = false;
-        button.textContent = "Renvoyer l'e-mail de confirmation";
+        button.textContent = "Renvoyer le lien de confirmation";
       }
     }
   });
@@ -372,16 +374,24 @@
       const authError = fragment.get("error_description") || fragment.get("error");
       if (accessToken || refreshToken || authError) {
         window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
-        if (authError) throw new Error("Confirmation impossible : " + authError.replace(/\\+/g, " "));
-        const callback = await request("/api/auth/callback", {
-          method: "POST",
-          body: JSON.stringify({ access_token: accessToken, refresh_token: refreshToken })
-        });
-        if (callback.authenticated) {
-          showWorkspace(callback.user);
-          message("authMessage", "Adresse e-mail confirmée. Bienvenue dans NOVATECH.");
+        if (authError) {
+          message("authMessage", "Ce lien de confirmation est invalide ou a expiré. Demandez un nouveau lien pour continuer.", true);
           return;
         }
+        try {
+          const callback = await request("/api/auth/callback", {
+            method: "POST",
+            body: JSON.stringify({ access_token: accessToken, refresh_token: refreshToken })
+          });
+          if (callback.authenticated) {
+            showWorkspace(callback.user);
+            return;
+          }
+          message("authMessage", "La confirmation n'a pas pu aboutir. Demandez un nouveau lien et réessayez.", true);
+        } catch {
+          message("authMessage", "Ce lien de confirmation n'est plus valide. Demandez un nouveau lien et réessayez.", true);
+        }
+        return;
       }
       const cfg = await request("/api/config");
       if (!cfg.authReady || !cfg.credentialVaultReady) {
