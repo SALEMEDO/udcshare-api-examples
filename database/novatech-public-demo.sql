@@ -89,3 +89,77 @@ drop policy if exists userdemo_test_runs_owner_select on developer_test.userdemo
 create policy userdemo_test_runs_owner_select on developer_test.userdemo_api_test_runs for select to authenticated using ((select auth.uid()) = userdemo_id);
 drop policy if exists userdemo_test_runs_owner_insert on developer_test.userdemo_api_test_runs;
 create policy userdemo_test_runs_owner_insert on developer_test.userdemo_api_test_runs for insert to authenticated with check ((select auth.uid()) = userdemo_id);
+
+
+-- Recruitment demo 5: public candidate campaigns and owner-scoped applications.
+-- Candidate files are stored in the connected UDCShare project Drive. This schema
+-- stores applicant details, consent timestamp and the UDCShare file reference only.
+create table if not exists developer_test.userdemo_dropzone_campaigns (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references developer_test.userdemo(id) on delete cascade,
+  connection_id uuid not null references developer_test.userdemo_api_connections(id) on delete restrict,
+  title text not null check (char_length(title) between 3 and 140),
+  description text not null default '' check (char_length(description) <= 3000),
+  public_token_hash text not null unique check (public_token_hash ~ '^[0-9a-f]{64}$'),
+  status text not null default 'active' check (status in ('active','closed')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  closed_at timestamptz
+);
+create index if not exists userdemo_dropzone_campaigns_owner_idx
+  on developer_test.userdemo_dropzone_campaigns (owner_id, created_at desc);
+
+create table if not exists developer_test.userdemo_dropzone_applications (
+  id uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references developer_test.userdemo_dropzone_campaigns(id) on delete cascade,
+  owner_id uuid not null references developer_test.userdemo(id) on delete cascade,
+  application_code text not null,
+  last_name text not null check (char_length(last_name) between 1 and 100),
+  middle_name text not null default '' check (char_length(middle_name) <= 100),
+  first_name text not null check (char_length(first_name) between 1 and 100),
+  email text not null check (char_length(email) between 3 and 254),
+  phone text not null check (char_length(phone) between 6 and 40),
+  city text not null default '' check (char_length(city) <= 120),
+  status text not null default 'receiving' check (status in ('receiving','submitted')),
+  udcshare_file_id text,
+  file_name text,
+  file_size bigint check (file_size is null or file_size >= 0),
+  mime_type text,
+  consent_accepted_at timestamptz,
+  submitted_at timestamptz,
+  created_at timestamptz not null default now(),
+  constraint userdemo_dropzone_application_code_unique unique (campaign_id, application_code)
+);
+alter table developer_test.userdemo_dropzone_applications
+  add column if not exists consent_accepted_at timestamptz;
+
+create index if not exists userdemo_dropzone_applications_campaign_idx
+  on developer_test.userdemo_dropzone_applications (campaign_id, status, submitted_at desc);
+create index if not exists userdemo_dropzone_applications_owner_idx
+  on developer_test.userdemo_dropzone_applications (owner_id, submitted_at desc);
+create index if not exists userdemo_dropzone_applications_email_idx
+  on developer_test.userdemo_dropzone_applications (campaign_id, lower(email));
+
+alter table developer_test.userdemo_dropzone_campaigns enable row level security;
+alter table developer_test.userdemo_dropzone_applications enable row level security;
+
+revoke all on developer_test.userdemo_dropzone_campaigns from public, anon, authenticated;
+revoke all on developer_test.userdemo_dropzone_applications from public, anon, authenticated;
+grant select, insert, update on developer_test.userdemo_dropzone_campaigns to authenticated;
+grant select on developer_test.userdemo_dropzone_applications to authenticated;
+grant all on developer_test.userdemo_dropzone_campaigns to service_role;
+grant all on developer_test.userdemo_dropzone_applications to service_role;
+
+drop policy if exists dropzone_campaigns_owner_select on developer_test.userdemo_dropzone_campaigns;
+create policy dropzone_campaigns_owner_select on developer_test.userdemo_dropzone_campaigns
+  for select to authenticated using ((select auth.uid()) = owner_id);
+drop policy if exists dropzone_campaigns_owner_insert on developer_test.userdemo_dropzone_campaigns;
+create policy dropzone_campaigns_owner_insert on developer_test.userdemo_dropzone_campaigns
+  for insert to authenticated with check ((select auth.uid()) = owner_id);
+drop policy if exists dropzone_campaigns_owner_update on developer_test.userdemo_dropzone_campaigns;
+create policy dropzone_campaigns_owner_update on developer_test.userdemo_dropzone_campaigns
+  for update to authenticated using ((select auth.uid()) = owner_id)
+  with check ((select auth.uid()) = owner_id);
+drop policy if exists dropzone_applications_owner_select on developer_test.userdemo_dropzone_applications;
+create policy dropzone_applications_owner_select on developer_test.userdemo_dropzone_applications
+  for select to authenticated using ((select auth.uid()) = owner_id);
