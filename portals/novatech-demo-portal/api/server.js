@@ -196,6 +196,7 @@ async function sendResendSignupConfirmation(to, generated, messageId = "") {
 }
 
 app.use(express.json({ limit: "128kb" }));
+app.use("/api/source-packs", require("./source-packs"));
 
 const windows = new Map();
 const oauthRefreshInFlight = new Map();
