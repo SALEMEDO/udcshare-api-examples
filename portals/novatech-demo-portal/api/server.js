@@ -1246,27 +1246,31 @@ app.post("/api/oauth-demo/connections/:slug", requireUser, limit(8, 60 * 60 * 10
   }
 
   const clientId = String(req.body?.client_id || "").trim();
-  const clientSecret = String(req.body?.client_secret || "").trim();
-  const hasNewSecret = Boolean(clientSecret);
-  const redirectUri = String(req.body?.redirect_uri || oauthRedirectUri(req)).trim();
-
+  const submittedSecret = String(req.body?.client_secret || "").trim();
+  const hasNewSecret = Boolean(submittedSecret);
   if (clientId.length < 8 || clientId.length > 255 ||
-      (hasNewSecret && (clientSecret.length < 12 || clientSecret.length > 2048))) {
-    return jsonError(res, 400, "OAUTH_CREDENTIALS_INVALID", "Renseignez un client_id et un client_secret valides.");
+      (hasNewSecret && (submittedSecret.length < 12 || submittedSecret.length > 2048))) {
+    return jsonError(res, 400, "OAUTH_CREDENTIALS_INVALID", "Renseignez un Client ID et un Client Secret valides.");
   }
-  if (!hasNewSecret && !existing?.oauth_client_secret_ciphertext) {
-    return jsonError(res, 400, "OAUTH_CLIENT_SECRET_REQUIRED", "Le Client Secret est obligatoire lors de la première configuration.");
+  if (!hasNewSecret && (!existing?.oauth_client_secret_ciphertext || clientId !== existing.client_id)) {
+    return jsonError(res, 400, "OAUTH_CLIENT_SECRET_REQUIRED", "Le Client Secret est obligatoire pour ce nouveau Client ID.");
   }
-  if (existing && clientId !== existing.client_id && !hasNewSecret) {
-    return jsonError(res, 400, "OAUTH_CLIENT_SECRET_REQUIRED", "Le Client ID a changé. Saisissez le nouveau Client Secret correspondant.");
-  }
-  if (redirectUri !== oauthRedirectUri(req) || !redirectUri.startsWith("https://")) {
-    return jsonError(res, 400, "OAUTH_REDIRECT_MISMATCH", "L'URI de retour doit correspondre exactement à celle affichée par NOVATECH.");
+
+  const redirectUri = oauthRedirectUri(req);
+  let client;
+  try {
+    const secretToVerify = hasNewSecret
+      ? submittedSecret
+      : decryptValue(existing.oauth_client_secret_ciphertext, existing.oauth_client_secret_iv, existing.oauth_client_secret_tag);
+    client = await verifyOAuthClient(clientId, secretToVerify, redirectUri, oauthScopes(slug));
+  } catch (error) {
+    return jsonError(res, error.status || 502, error.code || "OAUTH_CLIENT_CHECK_FAILED",
+      error.message || "Impossible de vérifier le client OAuth auprès d'UDCShare.");
   }
 
   const secretFields = hasNewSecret
     ? (() => {
-        const secret = encryptValue(clientSecret);
+        const secret = encryptValue(submittedSecret);
         return {
           oauth_client_secret_ciphertext: secret.ciphertext,
           oauth_client_secret_iv: secret.iv,
@@ -1280,44 +1284,62 @@ app.post("/api/oauth-demo/connections/:slug", requireUser, limit(8, 60 * 60 * 10
       };
 
   const payload = {
-    userdemo_id: req.user.id, demo_slug: slug, label: slug === "oauth-only" ? "NOVATECH — OAuth uniquement" : "NOVATECH — OAuth + API",
-    client_id: clientId,
+    userdemo_id: req.user.id,
+    demo_slug: slug,
+    label: slug === "oauth-only" ? "NOVATECH — OAuth uniquement" : "NOVATECH — OAuth + API",
+    client_id: client.client_id,
     ...secretFields,
     redirect_uri: redirectUri,
     scopes: oauthScopes(slug),
-    environment_mode: String(req.body?.environment_mode || existing?.environment_mode || "sandbox") === "production" ? "production" : "sandbox",
+    environment_mode: String(client.environment_mode || "sandbox"),
     updated_at: new Date().toISOString()
   };
 
   let reusedApiKey = false;
   if (slug === "oauth-api") {
-    const apiKey = String(req.body?.api_key || "").trim();
-    const hasNewApiKey = Boolean(apiKey);
-    const apiClientId = String(req.body?.api_client_id || "").trim();
-    if (!apiClientId || apiClientId.length > 255 || (hasNewApiKey && apiKey.length > 2048)) {
-      return jsonError(res, 400, "API_CREDENTIALS_REQUIRED", "Renseignez le api_client_id et une clé API valide.");
+    const submittedApiKey = String(req.body?.api_key || "").trim();
+    const apiKey = submittedApiKey || (existing?.api_key_ciphertext ? decryptSecret(existing) : "");
+    if (!apiKey || apiKey.length > 2048) {
+      return jsonError(res, 400, "API_KEY_REQUIRED", "Saisissez la clé API privée de ce projet. Elle sera vérifiée avant tout enregistrement.");
     }
-    if (!hasNewApiKey && !existing?.api_key_ciphertext) {
-      return jsonError(res, 400, "API_KEY_REQUIRED", "La clé API est obligatoire lors de la première configuration de la démo 4.");
-    }
-    if (existing && apiClientId !== existing.api_client_id && !hasNewApiKey) {
-      return jsonError(res, 400, "API_KEY_REQUIRED", "Le api_client_id a changé. Saisissez la clé API correspondante.");
-    }
-    let apiBaseUrl;
-    try { apiBaseUrl = await validateApiBase(req.body?.api_base_url || existing?.api_base_url || "https://api.udcshare.com/v1"); }
-    catch (error) { return jsonError(res, 400, "API_BASE_URL_INVALID", error.message); }
 
-    const apiKeyFields = hasNewApiKey
-      ? encryptSecret(apiKey)
+    // The API resource is discovered through the authenticated OAuth client.
+    // It must be explicitly linked to this exact OAuth client in its UDCShare project.
+    const apiClientId = String(client.api_resource?.api_client_id || "").trim();
+    if (!apiClientId) {
+      return jsonError(res, 400, "API_RESOURCE_NOT_LINKED_TO_OAUTH_CLIENT",
+        "Aucune ressource API active n'est liée à ce client OAuth. Dans UDCShare, utilisez un projet OAuth + API et liez explicitement sa ressource API à ce client.");
+    }
+
+    let apiCheck;
+    try {
+      apiCheck = await verifyApiCredentials(apiClientId, apiKey, req.user.id);
+    } catch (error) {
+      return jsonError(res, error.status || 502, error.code || "API_CREDENTIALS_CHECK_FAILED",
+        error.message || "Impossible de vérifier les identifiants API. Aucun identifiant n'a été enregistré.");
+    }
+
+    const apiKeyFields = submittedApiKey
+      ? encryptSecret(submittedApiKey)
       : {
           api_key_ciphertext: existing.api_key_ciphertext,
           api_key_iv: existing.api_key_iv,
           api_key_tag: existing.api_key_tag
         };
-    reusedApiKey = !hasNewApiKey;
-    Object.assign(payload, { api_base_url: apiBaseUrl, api_client_id: apiClientId, ...apiKeyFields });
+    reusedApiKey = !submittedApiKey;
+    Object.assign(payload, {
+      api_base_url: apiCheck.api_base_url,
+      api_client_id: apiCheck.api_client_id,
+      ...apiKeyFields
+    });
   } else {
-    Object.assign(payload, { api_base_url: null, api_client_id: null, api_key_ciphertext: null, api_key_iv: null, api_key_tag: null });
+    Object.assign(payload, {
+      api_base_url: null,
+      api_client_id: null,
+      api_key_ciphertext: null,
+      api_key_iv: null,
+      api_key_tag: null
+    });
   }
 
   try {
@@ -1327,14 +1349,21 @@ app.post("/api/oauth-demo/connections/:slug", requireUser, limit(8, 60 * 60 * 10
     });
     const saved = rows?.[0];
     if (!saved) throw new Error("Configuration non enregistrée.");
-    return res.status(201).json({
-      saved: true, demo_slug: slug, client_id: saved.client_id,
-      redirect_uri: saved.redirect_uri, scopes: saved.scopes,
+    return res.status(200).json({
+      saved: true,
+      verified: true,
+      demo_slug: slug,
+      client_id: saved.client_id,
+      redirect_uri: saved.redirect_uri,
+      scopes: saved.scopes,
+      environment_mode: saved.environment_mode,
+      api_client_id: saved.api_client_id || null,
       client_secret_preserved: !hasNewSecret,
       api_key_preserved: reusedApiKey
     });
   } catch (error) {
-    return jsonError(res, error.status || 502, error.code || "OAUTH_CONFIG_SAVE_FAILED", "Impossible d'enregistrer les identifiants OAuth. Vérifiez la migration Supabase de test.");
+    return jsonError(res, error.status || 502, error.code || "OAUTH_CONFIG_SAVE_FAILED",
+      "Les identifiants ont été vérifiés, mais leur enregistrement a échoué. Vérifiez la connexion à la base de test.");
   }
 });
 app.get("/api/oauth-demo/:slug/authorize", requireUser, limit(20, 15 * 60 * 1000), async (req, res) => {
