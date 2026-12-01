@@ -1621,7 +1621,7 @@ app.get("/api/dropzone/campaigns/:campaignId/overview", requireUser, async (req,
       dbWithCount(req, base + "&status=eq.submitted&submitted_at=gte." + encodeURIComponent(weekStart) + "&limit=1"),
       dbWithCount(req, base + "&status=eq.receiving&limit=1"),
       dbWithCount(req,
-        "userdemo_dropzone_applications?select=id,application_code,last_name,middle_name,first_name,email,phone,city,file_name,file_size,mime_type,submitted_at,documents,answers,recruitment_stage,review_score,recruiter_notes" +
+        "userdemo_dropzone_applications?select=id,application_code,last_name,middle_name,first_name,email,phone,city,file_name,file_size,mime_type,submitted_at,documents,answers,question_schema_snapshot,recruitment_stage,review_score,recruiter_notes" +
         "&campaign_id=eq." + encodeURIComponent(campaign.id) +
         "&owner_id=eq." + encodeURIComponent(req.user.id) +
         "&status=eq.submitted&order=submitted_at.desc&limit=" + pageSize +
