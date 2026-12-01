@@ -159,7 +159,7 @@ async function sendResendSignupConfirmation(to, generated, messageId = "") {
     '<h1 style="font-size:24px;line-height:1.3;margin:24px 0 16px;color:#fff">Confirmez votre adresse e-mail</h1>' +
     '<p style="font-size:15px;line-height:1.7;color:#d4e0d9">Merci de créer votre espace développeur NOVATECH. Cliquez sur le bouton ci-dessous pour confirmer votre adresse e-mail.</p>' +
     '<p style="text-align:center;margin:30px 0"><a href="' + actionLink + '" style="display:inline-block;background:#b78b39;color:#102a25;text-decoration:none;font-weight:700;padding:14px 26px;border-radius:9px">Confirmer mon adresse</a></p>' +
-    '<p style="font-size:12px;line-height:1.6;color:#a8b9b0;margin-top:26px">Si vous n’êtes pas à l’origine de cette inscription, ignorez ce message. Ne partagez jamais ce code avec quelqu’un.</p>' +
+    '<p style="font-size:12px;line-height:1.6;color:#a8b9b0;margin-top:26px">Si vous n’êtes pas à l’origine de cette inscription, ignorez ce message. Ne transférez pas ce lien et ne le partagez avec personne.</p>' +
     '<p style="font-size:12px;color:#8fa399;margin-top:24px;border-top:1px solid #29443b;padding-top:18px">NOVATECH · Espace développeur propulsé par UDCShare</p>' +
     '</td></tr></table></body></html>';
   const payload = {
@@ -751,8 +751,8 @@ function authConfirmationRedirect(value) {
 
 app.post("/api/auth/signup", limit(12, 15 * 60 * 1000, "Trop de demandes d’inscription depuis cette connexion."), async (req, res) => {
   if (!configured()) return jsonError(res, 503, "SERVICE_NOT_CONFIGURED", "L'inscription n'est pas encore configurée.");
-  if (!RESEND_API_KEY) return jsonError(res, 503, "RESEND_NOT_CONFIGURED", "Le service d’e-mails Resend n’est pas configuré.");
-  if (!SUPABASE_SERVICE_ROLE_KEY) return jsonError(res, 503, "SUPABASE_ADMIN_NOT_CONFIGURED", "La clé administrative Supabase doit être ajoutée aux secrets du Worker.");
+  if (!RESEND_API_KEY) return jsonError(res, 503, "RESEND_NOT_CONFIGURED", "La confirmation par e-mail est temporairement indisponible. Réessayez dans quelques instants.");
+  if (!SUPABASE_SERVICE_ROLE_KEY) return jsonError(res, 503, "SUPABASE_ADMIN_NOT_CONFIGURED", "La confirmation par e-mail est temporairement indisponible. Réessayez dans quelques instants.");
   const email = String(req.body?.email || "").trim().toLowerCase();
   const password = String(req.body?.password || "");
   const displayName = String(req.body?.display_name || "").trim().slice(0, 100);
@@ -769,7 +769,7 @@ app.post("/api/auth/signup", limit(12, 15 * 60 * 1000, "Trop de demandes d’ins
       created: true,
       authenticated: false,
       confirmation_pending: true,
-      message: "Votre inscription est enregistrée. Un e-mail de confirmation a été envoyé directement par NOVATECH via Resend. Cliquez sur le bouton « Confirmer mon adresse » pour activer votre compte."
+      message: "Votre inscription est enregistrée. Consultez votre boîte de réception pour confirmer votre adresse e-mail et activer votre compte."
     });
   } catch (error) {
     const raw = String(error.message || "").toLowerCase();
@@ -782,14 +782,15 @@ app.post("/api/auth/signup", limit(12, 15 * 60 * 1000, "Trop de demandes d’ins
           : "Cette adresse est déjà inscrite mais n'est pas encore confirmée. Utilisez le bouton de renvoi pour recevoir un nouveau message."
       );
     }
-    return jsonError(res, error.status || 400, error.code || "SIGNUP_FAILED", error.message || "Impossible de créer le compte pour le moment.");
+    console.error("[auth-signup] Confirmation failed:", error.code || "SIGNUP_FAILED", String(error.message || "").slice(0, 180));
+    return jsonError(res, error.status || 503, error.code || "SIGNUP_FAILED", "Nous n'avons pas pu finaliser votre inscription pour le moment. Réessayez dans quelques instants.");
   }
 });
 
 app.post("/api/auth/resend-confirmation", limit(3, 15 * 60 * 1000), async (req, res) => {
   if (!configured()) return jsonError(res, 503, "SERVICE_NOT_CONFIGURED", "Le service de compte NOVATECH n'est pas encore configuré.");
-  if (!RESEND_API_KEY) return jsonError(res, 503, "RESEND_NOT_CONFIGURED", "Le service d’e-mails Resend n’est pas configuré.");
-  if (!SUPABASE_SERVICE_ROLE_KEY) return jsonError(res, 503, "SUPABASE_ADMIN_NOT_CONFIGURED", "La clé administrative Supabase doit être ajoutée aux secrets du Worker.");
+  if (!RESEND_API_KEY) return jsonError(res, 503, "RESEND_NOT_CONFIGURED", "La confirmation par e-mail est temporairement indisponible. Réessayez dans quelques instants.");
+  if (!SUPABASE_SERVICE_ROLE_KEY) return jsonError(res, 503, "SUPABASE_ADMIN_NOT_CONFIGURED", "La confirmation par e-mail est temporairement indisponible. Réessayez dans quelques instants.");
   const email = String(req.body?.email || "").trim().toLowerCase();
   const at = email.indexOf("@");
   if (!email || email.includes(" ") || at < 1 || email.lastIndexOf(".") < at + 2) {
@@ -804,17 +805,18 @@ app.post("/api/auth/resend-confirmation", limit(3, 15 * 60 * 1000), async (req, 
     await sendResendSignupConfirmation(email, generated);
     return res.json({
       sent: true,
-      message: "Un nouvel e-mail de confirmation a été envoyé directement par NOVATECH via Resend. Vérifiez votre boîte de réception et vos courriers indésirables."
+      message: "Un nouveau lien de confirmation vous a été envoyé. Vérifiez votre boîte de réception et vos courriers indésirables."
     });
   } catch (error) {
     if (error.status === 422 || error.status === 404 || error.code === "email_exists" || error.code === "user_not_found") {
       // Keep the response neutral for addresses that have no pending confirmation.
       return res.json({
         sent: true,
-        message: "Si cette adresse attend une confirmation, un nouvel e-mail vient d'être envoyé par NOVATECH via Resend."
+        message: "Si un compte associé à cette adresse attend une confirmation, un nouveau message vous sera envoyé."
       });
     }
-    return jsonError(res, error.status || 400, error.code || "RESEND_FAILED", error.status === 429 ? "Trop de demandes. Attendez quelques minutes avant de réessayer." : error.message || "Impossible d'envoyer un nouvel e-mail pour le moment.");
+    console.error("[auth-resend] Confirmation resend failed:", error.code || "RESEND_FAILED", String(error.message || "").slice(0, 180));
+    return jsonError(res, error.status || 503, error.code || "RESEND_FAILED", error.status === 429 ? "Vous avez effectué plusieurs demandes. Attendez quelques minutes avant de réessayer." : "Nous ne pouvons pas envoyer le lien pour le moment. Réessayez dans quelques instants.");
   }
 });
 app.post("/api/auth/login", limit(8, 15 * 60 * 1000), async (req, res) => {
@@ -831,7 +833,7 @@ app.post("/api/auth/login", limit(8, 15 * 60 * 1000), async (req, res) => {
     await ensureDemoProfile(req);
     return res.json({ authenticated: true, user: { id: user.id, email: user.email } });
   } catch (error) {
-    return jsonError(res, error.status || 401, error.code || "LOGIN_FAILED", error.status === 400 || error.status === 401 ? "E-mail ou mot de passe incorrect, ou e-mail non confirmé." : error.message);
+    return jsonError(res, error.status || 401, error.code || "LOGIN_FAILED", error.status === 400 || error.status === 401 ? "Adresse e-mail ou mot de passe incorrect. Si vous venez de créer votre compte, confirmez d'abord votre adresse e-mail." : "La connexion est momentanément impossible. Réessayez dans quelques instants.");
   }
 });
 app.post("/api/auth/logout", (_req, res) => { clearCookies(res); return res.json({ authenticated: false }); });
