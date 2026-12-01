@@ -5,7 +5,7 @@
 <section class="panel"><h2>1. Configurer la connexion et l’accès API</h2><p>Créez un client OAuth distinct de celui de la démonstration 3. Le projet UDCShare associé doit être configuré en mode OAuth + API et autoriser les scopes fichiers.</p>
 <div class="field"><label>URI de retour détectée automatiquement</label><div class="copy-field"><code id="redirectValue" class="callback-value">Détection automatique…</code><button type="button" class="secondary" id="copyRedirect">Copier</button></div><p id="redirectStatus" class="muted" aria-live="polite">NOVATECH calcule cette adresse côté serveur et l’utilise automatiquement. Elle doit être autorisée une seule fois dans les URI de redirection de votre client UDCShare.</p></div>
 <div class="grid"><div class="field"><label>Client ID OAuth</label><input id="clientId" autocomplete="off" placeholder="Client ID OAuth"></div><div class="field"><label>Client Secret OAuth</label><input id="clientSecret" type="password" autocomplete="new-password" placeholder="Obligatoire la première fois"></div>
-<div class="field"><label>Point d’accès UDCShare</label><p class="muted">L’adresse API, la version, le nom du projet et son propriétaire sont reconnus automatiquement après vérification des identifiants.</p></div><div class="field"><label>Identifiant client API (api_client_id)</label><input id="apiClientId" autocomplete="off" placeholder="udc_api_…"><small class="muted">Identifiant public de la ressource API liée au même projet que votre client OAuth.</small></div>
+<div class="field"><label>Point d’accès UDCShare</label><p class="muted">L’adresse API, la version, le nom du projet et son propriétaire sont reconnus automatiquement après vérification des identifiants.</p></div><div class="field"><label>Ressource API liée</label><p class="muted">UDCShare retrouve automatiquement le api_client_id à partir du client OAuth vérifié et confirme que les deux appartiennent au même projet.</p></div>
 <div class="field"><label>Clé API privée (secret)</label><input id="apiKey" type="password" autocomplete="new-password" placeholder="Clé API privée"><small class="muted">La clé doit correspondre à cet identifiant. NOVATECH vérifie aussi que la ressource API et le client OAuth appartiennent au même projet.</small></div></div>
 <button id="save">Tester et enregistrer</button><p id="credentialHint" class="muted">Après enregistrement, le Client Secret OAuth et la clé API sont conservés chiffrés. Vous n’aurez pas à les saisir à chaque visite.</p></section>
 <section class="panel"><h2>2. Connexion utilisateur</h2><div class="actions"><button id="connect">Continuer avec UDCShare</button><button class="secondary" id="me">Vérifier la session</button><button class="secondary" id="logout">Se déconnecter</button></div><div id="message" class="notice" role="status">Configurez votre client avant de vous connecter.</div><div id="identity" hidden style="margin-top:12px"></div></section>
@@ -56,9 +56,9 @@ async function load(){
    $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
    $("apiKey").placeholder="Déjà enregistrée — laissez vide pour la conserver";
    $("credentialHint").textContent="Configuration retrouvée dans votre compte NOVATECH. Le Client Secret OAuth et la clé API sont conservés chiffrés côté serveur. Laissez ces champs vides pour les garder ; saisissez une nouvelle valeur uniquement pour la remplacer.";
-   msg("Votre configuration OAuth + API est retrouvée. Aucune ressaisie des secrets n’est nécessaire.");
+   msg("Votre configuration OAuth + API est retrouvée. La ressource API est reconnue automatiquement ; les secrets peuvent être conservés sans ressaisie.");
   }else{
-   $("credentialHint").textContent="Première configuration : renseignez le Client ID OAuth, le Client Secret OAuth, le api_client_id et la clé API privée. UDCShare vérifiera que les deux clients sont liés au même projet.";
+   $("credentialHint").textContent="Première configuration : renseignez le Client ID OAuth, le Client Secret OAuth et la clé API privée. UDCShare retrouve automatiquement la ressource API liée au client OAuth et vérifie leur association.";
    msg("Configurez votre client OAuth + API une seule fois pour ce compte.");
   }
   await me();
@@ -83,7 +83,7 @@ $("save").onclick=async()=>{
   $("clientSecret").value="";$("apiKey").value="";
   $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
   $("apiKey").placeholder="Déjà enregistrée — laissez vide pour la conserver";
-  $("credentialHint").textContent="Client OAuth, identifiant client API et clé privée vérifiés sur le même projet UDCShare. Les deux secrets sont conservés chiffrés côté serveur NOVATECH.";
+  $("credentialHint").textContent="Client OAuth, ressource API associée et clé privée vérifiés sur le même projet UDCShare. Les deux secrets sont conservés chiffrés côté serveur NOVATECH.";
   msg((d.client_secret_preserved?"Client Secret conservé. ":"Client Secret enregistré. ")+(d.api_key_preserved?"Clé API conservée. ":"Clé API enregistrée. ")+"Vérification OAuth + API réussie ; configuration sauvegardée.");
  }catch(e){if(e.status===401){redirectToAccount();return}msg(e.message,true)}
  finally{button.disabled=false;button.textContent="Tester et enregistrer"}
