@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portail recruteur — UDCShare</title><link rel="stylesheet" href="/app.css"><script src="/manager.js" defer></script></head>
+<body><header class="topbar"><a class="brand" href="/manager.html">UDCShare <span>Recruitment Desk</span></a><nav><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">API Developer</a><button id="logout" class="secondary hidden" type="button">Déconnexion</button></nav></header>
+<main class="wrap">
+<section class="hero"><p class="eyebrow">DÉMO 05 · RECRUTEMENT DIGITAL</p><h1>Gérez toutes vos campagnes.</h1><p>Créez des offres, choisissez les pièces demandées et suivez les dossiers réellement déposés par les candidats.</p></section>
+<section id="loginPanel" class="panel narrow"><h2>Espace responsable</h2><p>Connectez-vous pour gérer les offres et les candidatures.</p><form id="loginForm"><label>E-mail professionnel<input id="email" type="email" required autocomplete="username"></label><label>Mot de passe<input id="password" type="password" required autocomplete="current-password"></label><button type="submit">Se connecter</button><p id="loginMessage" class="message" role="status"></p></form></section>
+<section id="managerPanel" class="hidden">
+<div class="toolbar"><div><p class="eyebrow">VOTRE ESPACE</p><h2>Campagnes de recrutement</h2></div><button id="newCampaign" type="button">Nouvelle campagne</button></div>
+<div class="grid-two">
+<section class="panel">
+<h3 id="formTitle">Créer une campagne</h3>
+<form id="campaignForm">
+<label>Modèle<select id="templateKey"></select></label>
+<label>Intitulé de l'offre<input id="title" maxlength="140" required></label>
+<label>Description<textarea id="description" rows="4" maxlength="3000"></textarea></label>
+<h4>Pièces à demander</h4><div id="documentEditor" class="editor"></div>
+<h4>Questions du candidat</h4><div id="questionEditor" class="editor"></div>
+<div class="inline"><input id="customQuestion" placeholder="Ajouter une question"><select id="customQuestionType"><option value="short_text">Réponse courte</option><option value="long_text">Paragraphe</option><option value="number">Nombre</option><option value="date">Date</option><option value="yes_no">Oui / Non</option></select><button id="addQuestion" type="button" class="secondary">Ajouter</button></div>
+<div class="inline"><button id="saveCampaign" type="submit">Publier la campagne</button><button id="cancelEdit" type="button" class="secondary hidden">Annuler</button></div><p id="campaignMessage" class="message" role="status"></p>
+</form>
+</section>
+<section class="panel">
+<div class="toolbar"><h3>Mes campagnes</h3><button id="refreshCampaigns" class="secondary" type="button">Actualiser</button></div>
+<div id="campaignList" class="campaign-list"><p class="muted">Aucune campagne pour le moment.</p></div>
+<div id="sharePanel" class="share hidden"><strong>Lien public de candidature</strong><input id="candidateUrl" readonly><button id="copyLink" class="secondary" type="button">Copier le lien</button><a id="openLink" target="_blank" rel="noopener">Ouvrir le formulaire candidat ↗</a></div>
+</section>
+</div>
+<section class="panel">
+<div class="toolbar"><div><p class="eyebrow">SUIVI DES DOSSIERS</p><h2 id="selectedTitle">Sélectionnez une campagne</h2></div><button id="exportCsv" class="secondary" disabled>Exporter CSV</button></div>
+<div id="stats" class="stats"></div><div id="stageStats" class="stage-stats"></div>
+<div class="table-wrap"><table><thead><tr><th>Référence</th><th>Candidat</th><th>Réponses / contact</th><th>Documents</th><th>Étape</th><th>Note</th><th>Notes internes</th><th>Enregistrer</th></tr></thead><tbody id="applications"><tr><td colspan="8">Aucune campagne sélectionnée.</td></tr></tbody></table></div>
+<p id="applicationsMessage" class="message" role="status"></p>
+</section>
+</section>
+</main></body></html>
