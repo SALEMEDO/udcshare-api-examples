@@ -54,7 +54,7 @@ Les politiques RLS imposent auth.uid() = userdemo_id (ou id pour userdemo). Les 
 2. Démo 2 — Laboratoire API : diagnostic, liste des fichiers, statistiques et quotas.
 3. Démo 3 — OAuth 2.0 / OpenID Connect : connexion et identité.
 4. Démo 4 — OAuth 2.0 + API : identité et opérations fichiers.
-5. Démo 5 — Dropzone : réception d'un CV depuis une interface avec glisser-déposer. Elle réutilise la connexion API des démos 1 et 2.
+5. Démo 5 — Recrutement digital : campagne responsable, lien candidat public, formulaire en deux étapes (identité puis CV), liste des dossiers envoyés, téléchargement des CV et statistiques. Elle réutilise la connexion API des démos 1 et 2. Aucun candidat fictif n'est préchargé.
 
 Les endpoints exercés par ces démonstrations incluent :
 
@@ -91,9 +91,9 @@ Utilisez un projet Sandbox ou un projet dont vous êtes propriétaire, des fichi
 - Démo 2 — Laboratoire de test API (API Playground) : https://novatech-test.udcshare.com/app.html
 - Démo 3 — Connexion et identité UDCShare (OAuth 2.0 / OpenID Connect) : https://novatech-test.udcshare.com/oauth-login.html
 - Démo 4 — Connexion et gestion des fichiers (OAuth 2.0 + API) : https://novatech-test.udcshare.com/oauth-files.html.
-- Démo 5 — Dropzone de réception de CV : https://novatech-test.udcshare.com/dropzone.html. La page illustre une zone de glisser-déposer HTML et un upload multipart relayé par le backend vers `POST /apps/{clientId}/files`. Elle réutilise la configuration API des démos 1 et 2.
+- Démo 5 — Recrutement digital et Dropzone : https://novatech-test.udcshare.com/dropzone.html. Le responsable crée une campagne, partage un lien candidat public, puis consulte les candidatures réellement envoyées et leurs CV depuis son tableau de bord. Le candidat remplit ses informations à l'étape 1 et dépose son CV à l'étape 2. Aucun compte NOVATECH n'est requis côté candidat.
 
-La démo 5 utilise la même configuration API personnelle que les démos 1 et 2. Le développeur connecté dépose un fichier fictif dans la page Dropzone ; le backend NOVATECH transmet le CV à UDCShare et le fichier est réellement enregistré dans le Google Drive du projet. La limite locale de cette démonstration est de 15 Mo. Utilisez uniquement des documents de test.
+La démo 5 utilise la configuration API active du responsable et un lien public de campagne stocké sous forme de hash. Le candidat n'a pas besoin de compte NOVATECH : il renseigne son identité et ses coordonnées, accepte l'information de traitement, puis dépose son CV (PDF, DOC ou DOCX, 15 Mo maximum). Le backend utilise une identité externe stable associée au responsable pour que les CV de la campagne partagent le périmètre de fichier du projet. La base NOVATECH conserve la fiche de candidature, la référence, le statut, la date de réception et l'identifiant de fichier UDCShare ; le CV lui-même reste dans le Google Drive du projet. Le responsable connecté voit ses campagnes, les seuls dossiers confirmés, les statistiques et un téléchargement contrôlé. Les tables sont isolées par RLS ; aucun candidat de démonstration n'est prérempli.
 
 Les démos 3 et 4 utilisent les routes OAuth publiques UDCShare sous `https://udcshare.com/oauth`. La démo 3 vérifie la signature RS256 de l'ID Token à partir de `/oauth/jwks`, son issuer, son audience, son expiration et le nonce, puis compare le `sub` à UserInfo. La démo 4 ajoute la clé API de projet et la ressource fichiers associée : les requêtes passent par `https://api.udcshare.com/v1/apps/{api_client_id}/files` avec `X-API-Key` et `Authorization: Bearer`. Le Client Secret OAuth et la clé API restent chiffrés côté serveur. Les utilisateurs doivent rattacher explicitement le client OAuth à la ressource API dans la Developer Console UDCShare ; le simple rattachement du client au projet ne suffit pas.
 
