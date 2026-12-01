@@ -919,11 +919,13 @@ app.get("/api/connections", requireUser, async (req, res) => {
   } catch (error) { jsonError(res, 502, "CONNECTIONS_READ_FAILED", "Impossible de charger la configuration API globale."); }
 });
 app.post("/api/connections", requireUser, limit(10, 60 * 60 * 1000), async (req, res) => {
-  const label = String(req.body?.label || "Configuration API globale").trim().slice(0, 80) || "Configuration API globale";
-  const apiClientId = String(req.body?.project_id || "").trim().slice(0, 180);
+  const apiClientId = String(req.body?.api_client_id || req.body?.project_id || "").trim();
   const submittedApiKey = String(req.body?.api_key || "").trim();
-  if (!apiClientId || apiClientId.length > 180 || submittedApiKey.length > 2048) {
-    return jsonError(res, 400, "CONFIGURATION_INCOMPLETE", "L’identifiant public api_client_id est obligatoire.");
+  if (!/^udc_api_[A-Za-z0-9_-]{20,}$/.test(apiClientId)) {
+    return jsonError(res, 400, "API_CLIENT_ID_INVALID", "Saisissez l’identifiant client API (api_client_id) de votre ressource UDCShare.");
+  }
+  if (submittedApiKey.length > 2048) {
+    return jsonError(res, 400, "API_KEY_INVALID", "La clé API privée fournie est invalide.");
   }
 
   try {
@@ -936,35 +938,34 @@ app.post("/api/connections", requireUser, limit(10, 60 * 60 * 1000), async (req,
         ? decryptSecret(existing)
         : "");
     if (!apiKey || apiKey.length > 2048) {
-      return jsonError(res, 400, "API_KEY_REQUIRED", "Saisissez la clé API privée du projet. Une clé déjà enregistrée est conservée si vous gardez le même api_client_id.");
+      return jsonError(res, 400, "API_KEY_REQUIRED", "Saisissez la clé API privée. Elle est conservée chiffrée si vous gardez le même api_client_id et laissez le champ vide.");
     }
     if (!hasNewApiKey && (!existing?.api_key_ciphertext || apiClientId !== existing.project_id)) {
-      return jsonError(res, 400, "API_KEY_REQUIRED", "Le api_client_id a changé : saisissez la clé API correspondant à cette ressource.");
+      return jsonError(res, 400, "API_KEY_REQUIRED", "L’identifiant client API a changé : saisissez la clé privée correspondant à cette ressource.");
     }
 
-    // L’URL et la version de l’API sont gérées par NOVATECH, pas par le développeur.
-    const apiBaseUrl = await validateApiBase(UDCSHARE_API_BASE_URL);
+    // UDCShare reconnaît le projet et son propriétaire depuis le couple api_client_id + clé privée.
+    const apiBaseUrl = await validateApiBase(normalizeApiBase(UDCSHARE_API_BASE_URL));
+    const discovered = await verifyApiResourceCredentials(apiClientId, apiKey);
     const temporaryConnection = {
-      api_base_url: apiBaseUrl,
-      project_id: apiClientId,
+      api_base_url: apiBaseUrl, project_id: apiClientId, api_client_id: apiClientId,
       ...encryptSecret(apiKey)
     };
+    // Test réel de l'API avant la moindre écriture en base NOVATECH.
     const verification = await callUserApi(
-      temporaryConnection,
-      req.user.id,
-      projectSuffix(temporaryConnection, "status")
+      temporaryConnection, req.user.id, projectSuffix(temporaryConnection, "status")
     );
 
-    // Aucun secret n’est écrit en base avant la réussite du test réel de la ressource.
     const secret = hasNewApiKey ? encryptSecret(apiKey) : null;
     const verifiedAt = new Date().toISOString();
+    const projectName = String(discovered.project.name).trim().slice(0, 100);
     let rows;
     if (existing?.id) {
       rows = await db(req, "userdemo_api_connections?id=eq." + encodeURIComponent(existing.id) +
         "&userdemo_id=eq." + encodeURIComponent(req.user.id), {
         method: "PATCH", headers: { Prefer: "return=representation" },
         body: JSON.stringify({
-          label, api_base_url: apiBaseUrl, project_id: apiClientId,
+          label: projectName, api_base_url: apiBaseUrl, project_id: apiClientId,
           ...(secret || {}), is_active: true, last_status: "connected", last_verified_at: verifiedAt
         })
       });
@@ -976,7 +977,7 @@ app.post("/api/connections", requireUser, limit(10, 60 * 60 * 1000), async (req,
       rows = await db(req, "userdemo_api_connections", {
         method: "POST", headers: { Prefer: "return=representation" },
         body: JSON.stringify({
-          userdemo_id: req.user.id, label, api_base_url: apiBaseUrl, project_id: apiClientId,
+          userdemo_id: req.user.id, label: projectName, api_base_url: apiBaseUrl, project_id: apiClientId,
           ...encryptSecret(apiKey), is_active: true, last_status: "connected", last_verified_at: verifiedAt
         })
       });
@@ -984,13 +985,16 @@ app.post("/api/connections", requireUser, limit(10, 60 * 60 * 1000), async (req,
     if (!rows?.[0]) throw new Error("La configuration vérifiée n’a pas pu être enregistrée.");
     return res.status(200).json({
       verified: true,
+      project: discovered.project,
+      resource: discovered.resource,
+      api: { base_url: apiBaseUrl, version: "v1" },
       verification: { status: verification.status, duration_ms: verification.duration },
       connection: cleanConnection(rows[0]),
-      message: "Test API réussi. Configuration enregistrée de façon sécurisée."
+      message: "Identifiant client API et clé privée vérifiés. Projet « " + projectName + " » reconnu ; configuration enregistrée de façon sécurisée."
     });
   } catch (error) {
     return jsonError(res, error.status || 502, error.code || "API_VERIFICATION_FAILED",
-      "La clé API et la ressource n’ont pas été enregistrées : " + (error.message || "vérification refusée."));
+      "Les identifiants API n’ont pas été enregistrés : " + (error.message || "vérification refusée."));
   }
 });
 app.delete("/api/connections/:id", requireUser, async (req, res) => {
