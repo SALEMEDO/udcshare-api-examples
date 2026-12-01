@@ -128,3 +128,13 @@ html,body{max-width:100%;overflow-x:hidden}
   .demo-grid{grid-template-columns:1fr;gap:8px}
   .demo-card{min-height:80px}
 }
+
+
+/* NOVATECH connected workspace — visible tutorial index */
+.guide-index{margin:4px 0 20px}
+.guide-index .panel-title{align-items:center}
+.guide-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.guide-links a{display:flex;align-items:center;gap:10px;min-width:0;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:12px;font-weight:700;text-decoration:none;transition:border-color var(--motion-fast) ease,background var(--motion-fast) ease}
+.guide-links a:hover{border-color:#7cb894;background:#f7fbf8}
+.guide-links a span{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:var(--mint);color:var(--green);font-size:10px;font-weight:900}
+@media(max-width:600px){.guide-index{margin:0 0 14px}.guide-index .panel-title{align-items:flex-start}.guide-index .panel-title .btn{width:100%;justify-content:center}.guide-links{grid-template-columns:1fr;gap:7px}.guide-links a{min-height:44px;font-size:12px}}
