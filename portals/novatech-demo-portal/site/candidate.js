@@ -109,6 +109,7 @@
     hideMessage("candidateUploadMessage");
     const body = new FormData();
     for (const [key, value] of Object.entries(state.details)) body.append(key, value);
+    body.append("website", $("candidateWebsite").value.trim());
     body.append("file", state.file, state.file.name);
     try {
       const response = await fetch(API + "/api/dropzone/public/" + encodeURIComponent(token) + "/applications", {
@@ -120,7 +121,7 @@
       $("candidateSuccess").classList.remove("hidden");
       $("candidateReference").textContent = payload.application?.code || "Référence confirmée";
       $("candidateSubmittedDate").textContent = "Date de réception : " +
-        new Intl.DateTimeFormat("fr-CD", { dateStyle: "full", timeStyle: "short" }).format(new Date(payload.application?.submitted_at || Date.now()));
+        new Intl.DateTimeFormat("fr-CD", { dateStyle: "full", timeStyle: "short", timeZone: "Africa/Kinshasa" }).format(new Date(payload.application?.submitted_at || Date.now()));
     } catch (error) {
       showMessage("candidateUploadMessage", error.message, true);
       button.disabled = false;
