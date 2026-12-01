@@ -81,6 +81,11 @@
       .recruitment-select{width:100%;min-width:0}
       .recruitment-pagination{align-items:stretch}
     }
+    .demo-engagement{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 18px;font-size:12px;color:var(--muted)}
+    .demo-engagement>*{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:#fff;color:var(--ink);font:inherit;text-decoration:none}
+    .demo-engagement a,.demo-engagement button{cursor:pointer}
+    .demo-engagement [hidden]{display:none}
+    .demo-engagement button:disabled{opacity:.6;cursor:wait}
   </style>
 </head>
 <body>
@@ -97,6 +102,7 @@
     <span class="eyebrow">DÉMO 5 · RECRUTEMENT DIGITAL</span>
     <h1>Gestion des candidatures</h1>
     <p>Créez une offre, partagez un lien public aux candidats, puis suivez les dossiers réellement envoyés. Le candidat remplit ses informations avant de déposer son CV en seconde étape.</p>
+    <div class="demo-engagement" data-demo-engagement data-demo-record-view="true" data-demo-slug="recrutement"><span data-views>Chargement des vues…</span><span data-likes>Chargement des J'aime…</span><a data-like-login href="/app.html?next=%2Fdropzone.html">Se connecter pour aimer</a><button data-like-toggle hidden type="button">J'aime</button></div>
   </section>
 
   <section id="dropzoneLogin" class="panel recruitment-login hidden">
@@ -245,6 +251,7 @@
 </main>
 <footer><div class="container footer-inner"><span><b>NOVATECH</b> · Démo 5 — Recrutement digital</span><nav class="flinks" aria-label="Navigation"><a href="/">Accueil</a><a href="/guide.html">Guide</a><a href="/app.html">Espace développeur</a><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Documentation API</a></nav></div></footer>
 <script src="/config.js"></script>
+<script src="/engagement.js?v=20261201a" defer></script>
 <script src="/dropzone.js" defer></script>
 </body>
 </html>
