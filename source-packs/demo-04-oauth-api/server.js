@@ -87,15 +87,23 @@ app.get("/auth/udcshare/callback",async(req,res)=>{
 });
 app.get("/api/me",requireIdentity,(req,res)=>res.json({identity:req.session.identity,scopes:req.session.scopes||[]}));
 app.post("/auth/logout",(req,res)=>req.session.destroy(()=>{res.clearCookie("udc_oauth_api_session");res.json({ok:true});}));
-async function udc(pathname,{method="GET",body}={}){
-  const response=await fetch(API_BASE+pathname,{method,headers:{"X-API-Key":API_KEY,"X-External-User-ID":externalId(sessionIdentity.sub),...(body?{}:{}) ,Accept:"application/json"},...(body?{body}:{}),cache:"no-store",redirect:"manual",signal:AbortSignal.timeout(120000)});
+async function udc(pathname,{method="GET",body,identity}={}){
+  const response=await fetch(API_BASE+pathname,{
+    method,
+    headers:{
+      "X-API-Key":API_KEY,
+      "X-External-User-ID":externalId(identity.sub),
+      "Accept":"application/json",
+      ...(body?{"Content-Type":"application/json"}:{})
+    },
+    ...(body?{body:JSON.stringify(body)}:{}),
+    cache:"no-store",redirect:"manual",signal:AbortSignal.timeout(120000)
+  });
   return response;
 }
-let sessionIdentity=null;
 app.get("/api/files",requireIdentity,async(req,res)=>{
   try{
-    sessionIdentity=req.session.identity;
-    const response=await udc("/apps/"+encodeURIComponent(API_CLIENT_ID)+"/files?limit=50");
+    const response=await udc("/apps/"+encodeURIComponent(API_CLIENT_ID)+"/files?limit=50",{identity:req.session.identity});
     const data=await response.json().catch(()=>({}));return res.status(response.status).json(data);
   }catch(e){res.status(502).json({error:{message:e.message}});}
 });
