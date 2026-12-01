@@ -1,6 +1,6 @@
 # Démo 04 — OAuth 2.0 + API fichiers UDCShare
 
-Cette démo associe deux mécanismes distincts : OAuth / OpenID Connect pour authentifier l'utilisateur et une ressource API fichiers UDCShare pour lire, envoyer et supprimer des documents.
+Cette démo associe deux mécanismes distincts : OAuth / OpenID Connect pour authentifier l'utilisateur et une ressource API fichiers UDCShare pour lire, envoyer, télécharger et supprimer des documents.
 
 ## Avant le lancement
 
@@ -30,10 +30,12 @@ Ouvrez `http://localhost:3000`. Le serveur calcule le callback depuis `APP_BASE_
 - **api_client_id** : identifie la ressource API fichiers.
 - **Clé API privée** : autorise les opérations API sur cette ressource.
 
-Les quatre valeurs ont des rôles distincts. Les deux secrets restent côté serveur. Le navigateur ne reçoit que les réponses utiles de l'application.
+Les quatre valeurs ont des rôles distincts. Les deux secrets restent côté serveur. Le navigateur ne reçoit que les réponses utiles de l'application. La démo vérifie la relation projet/client OAuth/ressource API avant de démarrer le flux de connexion.
 
 ## Identité externe et stockage
 
-L'exemple dérive un `X-External-User-ID` opaque et stable à partir du `sub` OIDC vérifié. Pour un Drive individuel, liez chaque identité au consentement et à l'espace Drive correspondant. Pour un Drive entreprise partagé, choisissez plutôt une identité externe stable au niveau de l'entreprise/tenant et appliquez votre propre contrôle d'accès utilisateur au-dessus. Confirmez toujours le mode de stockage dans la Developer Console.
+Le mode `UDCSHARE_DRIVE_MODE=individual` dérive un `X-External-User-ID` opaque et stable à partir du `sub` OIDC vérifié. Pour un Drive entreprise partagé, configurez `UDCSHARE_DRIVE_MODE=enterprise` et fournissez un `UDCSHARE_ENTERPRISE_EXTERNAL_USER_ID` stable au niveau de l'entreprise/tenant ; le serveur ne prend jamais cet identifiant dans un champ candidat. Dans les deux cas, votre application doit appliquer ses propres règles d'accès. Confirmez le mode de stockage dans la Developer Console.
 
-Le fichier binaire reste dans le Google Drive configuré dans UDCShare. La base SQL de l'application ne conserve que les correspondances d'identité et traces d'activité éventuelles.
+Le fichier binaire reste dans le Google Drive configuré dans UDCShare. La démo permet de lister, envoyer, télécharger et supprimer les fichiers. La base SQL de l'application ne conserve que les correspondances d'identité et traces d'activité éventuelles.
+
+Le magasin de session de ce starter utilise le stockage mémoire par défaut d'Express. Remplacez-le par PostgreSQL ou Redis en production, activez HTTPS, configurez une durée de session adaptée et vérifiez la politique de conservation des jetons.
