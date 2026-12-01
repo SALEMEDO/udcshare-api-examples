@@ -1297,9 +1297,10 @@ app.post("/api/oauth-demo/connections/:slug", requireUser, limit(8, 60 * 60 * 10
     return jsonError(res, 503, "OAUTH_REDIRECT_NOT_CONFIGURED", "L’URI de retour publique HTTPS de NOVATECH n’est pas configurée.");
   }
 
-  // Vérifier le client, le secret, les scopes et l’URI exacte chez UDCShare AVANT toute écriture.
+  // Vérifier le client, le secret, les scopes, l’URI exacte et le projet chez UDCShare AVANT toute écriture.
+  let oauthVerification;
   try {
-    await verifyOAuthClientCredentials(clientId, clientSecret, redirectUri, slug);
+    oauthVerification = await verifyOAuthClientCredentials(clientId, clientSecret, redirectUri, slug);
   } catch (error) {
     return jsonError(res, error.status || 502, error.code || "OAUTH_CLIENT_VERIFY_FAILED", error.message || "La vérification OAuth a échoué.");
   }
@@ -1340,28 +1341,40 @@ app.post("/api/oauth-demo/connections/:slug", requireUser, limit(8, 60 * 60 * 10
         ? decryptSecret(existing)
         : "");
 
-    if (!apiClientId || apiClientId.length > 255 || !apiKey || apiKey.length > 2048) {
-      return jsonError(res, 400, "API_CREDENTIALS_REQUIRED", "Renseignez l’identifiant public api_client_id et la clé API du projet.");
+    if (!/^udc_api_[A-Za-z0-9_-]{20,}$/.test(apiClientId) || !apiKey || apiKey.length > 2048) {
+      return jsonError(res, 400, "API_CREDENTIALS_REQUIRED", "Renseignez l’identifiant client API (api_client_id) et la clé API privée.");
     }
     if (!hasNewApiKey && (!existing?.api_key_ciphertext || apiClientId !== existing.api_client_id)) {
-      return jsonError(res, 400, "API_KEY_REQUIRED", "La clé API est obligatoire pour ce nouvel identifiant de ressource.");
+      return jsonError(res, 400, "API_KEY_REQUIRED", "La clé API privée est obligatoire pour cette nouvelle ressource.");
     }
 
     let apiBaseUrl;
+    let apiDiscovery;
     try {
-      apiBaseUrl = await validateApiBase(UDCSHARE_API_BASE_URL);
+      apiBaseUrl = await validateApiBase(normalizeApiBase(UDCSHARE_API_BASE_URL));
+      apiDiscovery = await verifyApiResourceCredentials(apiClientId, apiKey);
+
+      // Le Client OAuth et la ressource API doivent appartenir au même projet,
+      // et la ressource doit être explicitement reliée à ce Client OAuth dans UDCShare.
+      if (apiDiscovery.project.id !== oauthVerification.project.id ||
+          apiDiscovery.resource.api_client_id !== oauthVerification.api_resource.api_client_id ||
+          apiDiscovery.resource.oauth_app_id !== oauthVerification.application.id) {
+        throw Object.assign(new Error("Le Client ID OAuth et l’identifiant client API ne désignent pas la même configuration de projet UDCShare."), {
+          status: 409, code: "OAUTH_API_PROJECT_MISMATCH"
+        });
+      }
+
       const temporaryConnection = {
-        api_base_url: apiBaseUrl,
-        project_id: apiClientId,
+        api_base_url: apiBaseUrl, project_id: apiClientId, api_client_id: apiClientId,
         ...encryptSecret(apiKey)
       };
-      // Vérification réelle de la clé et de la ressource API ; rien n’est sauvegardé si l’API refuse.
+      // Vérification opérationnelle additionnelle avant la moindre écriture.
       await callUserApi(temporaryConnection, req.user.id, projectSuffix(temporaryConnection, "status"));
       apiVerified = true;
     } catch (error) {
       const code = error.code || "API_CREDENTIALS_INVALID";
-      const detail = String(error.message || "L’API UDCShare a refusé les identifiants.");
-      return jsonError(res, error.status || 401, code, "Vérification de la ressource API échouée : " + detail + " Aucun changement n’a été enregistré.");
+      const detail = String(error.message || "UDCShare a refusé les identifiants API.");
+      return jsonError(res, error.status || 401, code, "Vérification OAuth + API échouée : " + detail + " Aucun changement n’a été enregistré.");
     }
 
     const apiKeyFields = hasNewApiKey
@@ -1372,7 +1385,10 @@ app.post("/api/oauth-demo/connections/:slug", requireUser, limit(8, 60 * 60 * 10
           api_key_tag: existing.api_key_tag
         };
     reusedApiKey = !hasNewApiKey;
-    Object.assign(payload, { api_base_url: apiBaseUrl, api_client_id: apiClientId, ...apiKeyFields });
+    Object.assign(payload, {
+      label: String(apiDiscovery.project.name).trim().slice(0, 100),
+      api_base_url: apiBaseUrl, api_client_id: apiClientId, ...apiKeyFields
+    });
   } else {
     Object.assign(payload, { api_base_url: null, api_client_id: null, api_key_ciphertext: null, api_key_iv: null, api_key_tag: null });
   }
