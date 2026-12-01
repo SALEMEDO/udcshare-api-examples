@@ -17,7 +17,7 @@
 <p class="muted">La clé API est un identifiant secret distinct du Client ID et du Client Secret OAuth. Elle autorise l’accès à la ressource fichiers du même projet UDCShare. NOVATECH vérifie automatiquement l’association entre les deux configurations.</p>
 <div class="field"><label for="apiKey">Clé API privée (secret API, distinct d’OAuth)</label><input id="apiKey" type="password" name="api_key" autocomplete="new-password" placeholder="Clé API privée"><small class="muted">Saisissez ici la clé API générée pour la ressource API UDCShare, pas le Client Secret OAuth.</small></div>
 <p class="muted">L’adresse API, sa version, le nom du projet, son propriétaire et le api_client_id lié sont détectés automatiquement. Aucun de ces champs n’est à saisir.</p>
-<button id="save">Tester et enregistrer</button><p id="credentialHint" class="muted">Après enregistrement, le Client Secret OAuth et la clé API sont conservés chiffrés. Vous n’aurez pas à les saisir à chaque visite.</p></section>
+<button id="save">Tester et enregistrer</button><div id="saveStatus" class="notice" role="status" aria-live="polite" hidden style="margin-top:12px"></div><p id="credentialHint" class="muted">Après enregistrement, le Client Secret OAuth et la clé API sont conservés chiffrés. Vous n’aurez pas à les saisir à chaque visite.</p></section>
 <section class="panel"><h2>2. Connexion utilisateur</h2><div class="actions"><button id="connect">Continuer avec UDCShare</button><button class="secondary" id="me">Vérifier la session</button><button class="secondary" id="logout">Se déconnecter</button></div><div id="message" class="notice" role="status">Configurez votre client avant de vous connecter.</div><div id="identity" hidden style="margin-top:12px"></div></section>
 <section class="panel"><h2>3. Tester les opérations fichiers</h2><div class="actions"><button id="list" class="secondary">Lister mes fichiers</button></div><div class="field"><label>Envoyer un fichier (50 Mo maximum pour la démo)</label><input id="file" type="file"></div><button id="upload">Envoyer dans mon Google Drive UDCShare</button>
 <div class="grid"><div class="field"><label>ID du fichier à supprimer</label><input id="fileId" placeholder="ID retourné par l'API"></div><div class="field" style="align-self:end"><button id="delete" class="secondary">Supprimer le fichier</button></div></div>
@@ -64,9 +64,10 @@ async function me(){
   msg("Session OAuth active.");
  }catch(e){$("identity").hidden=true;if(e.status===401&&e.code!=="OAUTH_SESSION_REQUIRED")redirectToAccount()}
 }
+const saveMsg=(t,bad=false)=>{msg(t,bad);const el=$("saveStatus");el.textContent=t;el.className="notice"+(bad?" error":"");el.hidden=false;el.scrollIntoView({behavior:"smooth",block:"nearest"})};
 $("save").onclick=async()=>{
  const button=$("save");
- button.disabled=true;button.textContent="Vérification OAuth et API…";
+ button.disabled=true;button.textContent="Vérification OAuth et API…";saveMsg("Vérification en cours auprès d’UDCShare…");
  try{
   const d=await call("/api/oauth-demo/connections/oauth-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
    client_id:$("clientId").value,client_secret:$("clientSecret").value,
@@ -77,8 +78,8 @@ $("save").onclick=async()=>{
   $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
   $("apiKey").placeholder="Déjà enregistrée — laissez vide pour la conserver";
   $("credentialHint").textContent="Client OAuth, ressource API associée et clé privée vérifiés sur le même projet UDCShare. Les deux secrets sont conservés chiffrés côté serveur NOVATECH.";
-  msg((d.client_secret_preserved?"Client Secret conservé. ":"Client Secret enregistré. ")+(d.api_key_preserved?"Clé API conservée. ":"Clé API enregistrée. ")+"Vérification OAuth + API réussie ; configuration sauvegardée.");
- }catch(e){if(e.status===401){redirectToAccount();return}msg(e.message,true)}
+  saveMsg((d.client_secret_preserved?"Client Secret conservé. ":"Client Secret enregistré. ")+(d.api_key_preserved?"Clé API conservée. ":"Clé API enregistrée. ")+"Vérification OAuth + API réussie ; configuration sauvegardée.");
+ }catch(e){if(e.status===401){redirectToAccount();return}saveMsg(e.message,true)}
  finally{button.disabled=false;button.textContent="Tester et enregistrer"}
 };
 $("connect").onclick=()=>{if(!configured){msg("Enregistrez d’abord votre configuration OAuth + API.",true);return}location.href=api+"/api/oauth-demo/oauth-api/authorize"};

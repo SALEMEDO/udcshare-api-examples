@@ -12,7 +12,7 @@ pre{overflow:auto;padding:14px;background:#06100c;border-radius:10px;color:#bceb
 <section class="panel"><h2>1. Configurer le client OAuth</h2><p>Renseignez les identifiants du client OAuth déjà configuré dans UDCShare. NOVATECH calcule automatiquement son URI de retour côté serveur et la vérifie auprès d’UDCShare. Aucune URI à saisir, copier ou recopier dans ce formulaire.</p>
 <h3>Identifiants OAuth</h3><div class="grid"><div class="field"><label for="clientId">Client ID OAuth</label><input id="clientId" name="client_id" type="text" autocomplete="off" placeholder="Client ID OAuth" required></div><div class="field"><label for="clientSecret">Client Secret OAuth</label><input id="clientSecret" name="client_secret" type="password" autocomplete="new-password" placeholder="Client Secret OAuth" required></div></div>
 <p class="muted">Cette démonstration utilise uniquement OAuth / OpenID Connect. **Aucune clé API n’est demandée ici.**</p>
-<button id="save">Tester et enregistrer</button><p id="credentialHint" class="muted">Après enregistrement, le Client Secret est conservé chiffré. Vous n’aurez pas à le saisir à chaque visite.</p><p class="muted">Le secret est chiffré AES-256-GCM côté serveur et n'est jamais renvoyé au navigateur. Cette démo ne demande aucun scope files:*.</p></section>
+<button id="save">Tester et enregistrer</button><div id="saveStatus" class="notice" role="status" aria-live="polite" hidden style="margin-top:12px"></div><p id="credentialHint" class="muted">Après enregistrement, le Client Secret est conservé chiffré. Vous n’aurez pas à le saisir à chaque visite.</p><p class="muted">Le secret est chiffré AES-256-GCM côté serveur et n'est jamais renvoyé au navigateur. Cette démo ne demande aucun scope files:*.</p></section>
 <section class="panel"><h2>2. Essayer « Continuer avec UDCShare »</h2><div class="actions"><button id="connect">Continuer avec UDCShare</button><button class="secondary" id="refresh">Vérifier la session</button><button class="secondary" id="logout">Se déconnecter</button></div><div id="message" class="notice" role="status">Connectez-vous à votre espace NOVATECH pour commencer.</div><div id="identity" hidden class="identity" style="margin-top:18px"><img id="avatar" alt=""><div><strong id="name"></strong><span id="email" class="muted"></span><div id="subject" class="muted"></div></div></div></section>
 <section class="panel"><h2>Scopes demandés</h2><pre>openid profile email</pre><p class="muted">Aucun accès en lecture, écriture ou suppression de fichiers n'est demandé par cette démo.</p></section>
 </main><script src="/config.js"></script><script>
@@ -54,6 +54,7 @@ async function me(){
   msg("Connexion OAuth active. Portées : "+d.scopes.join(", "));
  }catch(e){$("identity").hidden=true;if(e.status===401&&e.code!=="OAUTH_SESSION_REQUIRED")redirectToAccount()}
 }
+const saveMsg=(t,bad=false)=>{msg(t,bad);const el=$("saveStatus");el.textContent=t;el.className="notice"+(bad?" error":"");el.hidden=false;el.scrollIntoView({behavior:"smooth",block:"nearest"})};
 $("save").onclick=async()=>{
  const button=$("save");
  button.disabled=true;button.textContent="Vérification des identifiants…";
@@ -64,10 +65,10 @@ $("save").onclick=async()=>{
   configured=true;$("connect").disabled=false;$("clientSecret").value="";
   $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
   $("credentialHint").textContent="Client ID, Client Secret, autorisations et URI de retour gérés et vérifiés automatiquement auprès d’UDCShare. Configuration enregistrée chiffrée côté serveur NOVATECH.";
-  msg(d.client_secret_preserved
+  saveMsg(d.client_secret_preserved
    ?"Vérification réussie. Configuration mise à jour ; le Client Secret existant a été conservé."
    :"Vérification UDCShare réussie. Configuration enregistrée de façon sécurisée.");
- }catch(e){if(e.status===401){redirectToAccount();return}msg(e.message,true)}
+ }catch(e){if(e.status===401){redirectToAccount();return}saveMsg(e.message,true)}
  finally{button.disabled=false;button.textContent="Tester et enregistrer"}
 };
 $("connect").onclick=()=>{if(!configured){msg("Enregistrez d’abord votre configuration OAuth.",true);return}location.href=api+"/api/oauth-demo/oauth-only/authorize"};
