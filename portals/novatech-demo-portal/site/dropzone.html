@@ -46,6 +46,23 @@
     .recruitment-badge.closed{background:#f2f3f2;color:#69756e}
     .recruitment-actions{display:flex;gap:8px;flex-wrap:wrap}
     .recruitment-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+    .schema-editor{display:grid;gap:8px}
+    .schema-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fbfdfb}
+    .schema-item strong{font-size:12px}
+    .schema-item small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+    .schema-toggle{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);white-space:nowrap}
+    .schema-toggle input{accent-color:var(--green)}
+    .custom-question-row{display:grid;grid-template-columns:minmax(0,1fr) 140px auto;gap:8px}
+    .custom-question-row input,.custom-question-row select{min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px;font:inherit}
+    .application-control{display:grid;gap:6px;min-width:125px}
+    .application-control select,.application-control input,.application-control textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:7px;font:inherit;font-size:11px;background:#fff}
+    .application-docs{display:grid;gap:6px;min-width:150px}
+    .application-doc{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .application-doc button{border:0;background:transparent;color:#246d49;text-decoration:underline;font-size:10px;font-weight:700;padding:0}
+    .application-review{display:grid;gap:6px}
+    .application-review textarea{min-width:145px;min-height:48px}
+    .application-expanded{margin-top:6px;font-size:11px;white-space:pre-wrap;color:var(--muted)}
+    .application-review-btn{font-size:10px;padding:6px 8px}
     .recruitment-login{max-width:600px;margin:30px auto}
     .recruitment-status{font-size:11px;color:var(--muted)}
     @media(max-width:900px){.recruitment-grid{grid-template-columns:1fr}.recruitment-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -104,6 +121,18 @@
         <p class="subtle">Définissez le poste à pourvoir et les informations utiles aux candidats.</p>
         <form id="campaignForm" class="recruitment-fields">
           <div class="recruitment-field">
+            <label for="campaignTemplate">Modèle de recrutement</label>
+            <select id="campaignTemplate" required>
+              <option value="employment">Offre d’emploi</option>
+              <option value="internship">Stage professionnel</option>
+              <option value="marketing">Recrutement marketing</option>
+              <option value="spontaneous">Candidature spontanée</option>
+              <option value="competition">Concours ou sélection</option>
+              <option value="custom">Formulaire personnalisé</option>
+            </select>
+            <small>Le modèle préconfigure les pièces et questions habituelles. Vous pouvez ensuite ajuster les éléments proposés.</small>
+          </div>
+          <div class="recruitment-field">
             <label for="campaignTitle">Intitulé du recrutement</label>
             <input id="campaignTitle" maxlength="140" required placeholder="Ex. : Technicien support informatique">
           </div>
@@ -112,7 +141,29 @@
             <textarea id="campaignDescription" maxlength="3000" placeholder="Missions, profil recherché, pièces attendues…"></textarea>
             <small>Les candidats verront ce texte avant de remplir leur dossier.</small>
           </div>
-          <button id="createCampaignBtn" class="btn primary" type="submit">Créer la campagne de recrutement</button>
+          <div class="recruitment-field">
+            <label>Pièces à fournir</label>
+            <div id="documentSchemaEditor" class="schema-editor"></div>
+          </div>
+          <div class="recruitment-field">
+            <label>Questions du formulaire</label>
+            <div id="questionSchemaEditor" class="schema-editor"></div>
+            <div class="custom-question-row">
+              <input id="customQuestionLabel" maxlength="220" placeholder="Ajouter une question personnalisée">
+              <select id="customQuestionType" aria-label="Type de question">
+                <option value="short_text">Réponse courte</option>
+                <option value="long_text">Paragraphe</option>
+                <option value="number">Nombre</option>
+                <option value="date">Date</option>
+                <option value="yes_no">Oui / Non</option>
+              </select>
+              <button id="addCustomQuestion" class="btn small ghost" type="button">Ajouter</button>
+            </div>
+          </div>
+          <div class="recruitment-actions">
+            <button id="createCampaignBtn" class="btn primary" type="submit">Créer la campagne</button>
+            <button id="cancelCampaignEdit" class="btn small ghost hidden" type="button">Annuler la modification</button>
+          </div>
           <p id="campaignMessage" class="message hidden" role="status"></p>
         </form>
       </section>
@@ -133,6 +184,7 @@
         </div>
         <div id="noCampaignLink" class="recruitment-empty">Créez une campagne ou sélectionnez une campagne active pour générer son lien candidat.</div>
         <div class="recruitment-actions" style="margin-top:14px">
+          <button id="manageCampaignBtn" class="btn small ghost" type="button" disabled>Gérer cette campagne</button>
           <button id="generateCandidateLink" class="btn small ghost" type="button" disabled>Générer / renouveler le lien</button>
           <button id="toggleCampaignStatus" class="btn small ghost" type="button" disabled>Clôturer la campagne</button>
         </div>
@@ -161,13 +213,14 @@
         <div><span class="eyebrow">DOSSIERS ENVOYÉS</span><h3>Liste des candidats</h3></div>
         <div class="recruitment-actions">
           <input id="candidateSearch" class="recruitment-select" style="min-width:210px" type="search" placeholder="Rechercher un candidat…" aria-label="Rechercher un candidat">
+          <button id="exportApplications" class="btn small ghost" type="button">Exporter CSV</button>
           <button id="refreshApplications" class="btn small ghost" type="button">Actualiser</button>
         </div>
       </div>
       <p class="subtle">Seules les candidatures dont le CV a été envoyé et confirmé par UDCShare figurent dans cette liste. Les coordonnées et les fichiers ne sont visibles que par le responsable connecté.</p>
       <div class="recruitment-table-wrap">
         <table class="recruitment-table">
-          <thead><tr><th>Référence</th><th>Candidat</th><th>Contact</th><th>CV reçu</th><th>Date de dépôt</th><th>Action</th></tr></thead>
+          <thead><tr><th>Référence</th><th>Candidat</th><th>Contact</th><th>Documents reçus</th><th>Étape</th><th>Note /100</th><th>Date de dépôt</th><th>Gestion</th></tr></thead>
           <tbody id="candidateRows">
             <tr><td colspan="6"><div class="recruitment-empty">Sélectionnez une campagne pour afficher ses candidatures.</div></td></tr>
           </tbody>
