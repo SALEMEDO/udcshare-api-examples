@@ -623,7 +623,7 @@ async function dbWithCount(req, path) {
     throw error;
   }
   const range = response.headers.get("content-range") || "";
-  const match = range.match(/\\/(\\d+|\\*)$/);
+  const match = range.match(/\/(\d+|\*)$/);
   return { data: Array.isArray(data) ? data : [], total: match && match[1] !== "*" ? Number(match[1]) : null };
 }
 async function supabaseAdminDb(path, options = {}) {
@@ -1182,7 +1182,7 @@ function candidateApplicationCode() {
   return "CV-" + date + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
 }
 function cleanCandidateField(value, maximum) {
-  return String(value || "").trim().replace(/[\\x00-\\x1f\\x7f]/g, "").slice(0, maximum);
+  return String(value || "").trim().replace(/[\x00-\x1f\x7f]/g, "").slice(0, maximum);
 }
 async function findPublicDropzoneCampaign(token) {
   if (!/^[A-Za-z0-9_-]{40,100}$/.test(String(token || ""))) return null;
@@ -1368,7 +1368,7 @@ app.get("/api/dropzone/campaigns/:campaignId/applications/:applicationId/cv", re
     }
     const bytes = Buffer.from(await upstream.arrayBuffer());
     const safeFilename = String(application.file_name || "CV")
-      .replace(/[\\/\\x00-\\x1f\\x7f]/g, "_").slice(0, 180);
+      .replace(/[\/\x00-\x1f\x7f]/g, "_").slice(0, 140);
     res.setHeader("Content-Type", application.mime_type || upstream.headers.get("content-type") || "application/octet-stream");
     res.setHeader("Content-Length", String(bytes.length));
     res.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encodeURIComponent(safeFilename));
@@ -1403,7 +1403,7 @@ app.post("/api/dropzone/public/:token/applications", limit(12, 60 * 60 * 1000, "
   const email = cleanCandidateField(req.body?.email, 254).toLowerCase();
   const phone = cleanCandidateField(req.body?.phone, 40);
   const city = cleanCandidateField(req.body?.city, 120);
-  if (!lastName || !firstName || !phone || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!lastName || !firstName || !phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return jsonError(res, 400, "CANDIDATE_DETAILS_INVALID", "Vérifiez le nom, le prénom, l’adresse e-mail et le numéro de téléphone.");
   }
   let draft = null;
