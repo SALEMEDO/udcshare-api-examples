@@ -1179,8 +1179,8 @@ function validCampaignId(value) {
 }
 function candidateApplicationCode() {
   const date = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-  return "CV-" + date + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
-}
+  const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kinshasa", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).replace(/-/g, "");
+  return "CV-" + date + "-" + crypto.randomBytes(5).toString("hex").toUpperCase();
 function cleanCandidateField(value, maximum) {
   return String(value || "").trim().replace(/[\x00-\x1f\x7f]/g, "").slice(0, maximum);
 }
@@ -1397,6 +1397,7 @@ app.post("/api/dropzone/public/:token/applications", limit(12, 60 * 60 * 1000, "
   const extension = require("node:path").extname(String(req.file.originalname || "")).toLowerCase();
   if (![".pdf", ".doc", ".docx"].includes(extension)) return jsonError(res, 415, "CV_FORMAT_NOT_ALLOWED", "Formats acceptés : PDF, DOC ou DOCX.");
   if (!req.file.size) return jsonError(res, 400, "EMPTY_FILE", "Le fichier choisi est vide.");
+  if (String(req.body?.website || "").trim()) return jsonError(res, 400, "BOT_REJECTED", "Le formulaire n’a pas pu être accepté.");
   const lastName = cleanCandidateField(req.body?.last_name, 100);
   const middleName = cleanCandidateField(req.body?.middle_name, 100);
   const firstName = cleanCandidateField(req.body?.first_name, 100);
