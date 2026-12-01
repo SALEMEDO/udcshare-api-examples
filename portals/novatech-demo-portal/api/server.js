@@ -2187,7 +2187,7 @@ app.get("/api/oauth-demo/config", requireUser, async (req, res) => {
     const connections = await Promise.all((rows || []).map(async row => {
       let applicationName = row.application_name || null;
       let applicationLogoUrl = row.application_logo_url || null;
-      if (!applicationName && row.is_active && row.client_id && row.oauth_client_secret_ciphertext) {
+      if ((!applicationName || !applicationLogoUrl) && row.is_active && row.client_id && row.oauth_client_secret_ciphertext) {
         try {
           const clientSecret = decryptValue(
             row.oauth_client_secret_ciphertext,
