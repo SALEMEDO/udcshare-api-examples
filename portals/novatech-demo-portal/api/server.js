@@ -1623,11 +1623,7 @@ async function callOAuthFilesApi(req, method, suffix, body, headers = {}) {
   const connection = rows?.[0];
   if (!connection || !connection.is_active || connection.demo_slug !== "oauth-api") throw Object.assign(new Error("Configuration OAuth + API inactive."), { status: 409 });
   const apiKey = decryptSecret(connection);
-  let apiBase = connection.api_base_url;
-  if (apiBase === "https://udcshare.com/api/v1" || apiBase === "https://udcshare.com/api/v1/") {
-    apiBase = "https://api.udcshare.com/v1";
-  }
-  apiBase = await validateApiBase(apiBase || "https://api.udcshare.com/v1");
+  const apiBase = await validateApiBase(normalizeApiBase(connection.api_base_url || UDCSHARE_API_BASE_URL));
   const url = apiBase + "/apps/" + encodeURIComponent(connection.api_client_id) + "/files" + suffix;
   const response = await fetch(url, {
     method, headers: {
