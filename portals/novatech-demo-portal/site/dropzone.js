@@ -206,7 +206,7 @@
       document.body.appendChild(link);
       link.click();
       link.remove();
-      URL.revokeObjectURL(objectUrl);
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
     } catch (error) {
       message("applicationsMessage", error.message, true);
     }
