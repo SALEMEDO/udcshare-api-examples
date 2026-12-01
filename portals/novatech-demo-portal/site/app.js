@@ -288,7 +288,7 @@
     row.className = "connection-item selected";
     const info = document.createElement("div");
     const name = document.createElement("div"); name.className = "connection-name"; name.textContent = "Configuration API globale · " + item.label;
-    const meta = document.createElement("div"); meta.className = "connection-meta"; meta.textContent = item.api_base_url + " · API client ID " + item.project_id;
+    const meta = document.createElement("div"); meta.className = "connection-meta"; meta.textContent = "API UDCShare · version gérée automatiquement · api_client_id " + item.project_id;
     const state = document.createElement("span"); state.className = "status-pill " + (item.last_status === "connected" ? "ok" : item.last_status === "invalid_key" || item.last_status === "error" ? "bad" : "");
     state.textContent = item.last_status === "connected" ? "Connectée" : item.last_status === "invalid_key" ? "Clé invalide" : item.last_status === "error" ? "Erreur" : "À vérifier";
     const note = document.createElement("small"); note.textContent = "Cette configuration est partagée par toutes vos démonstrations NOVATECH.";
@@ -298,10 +298,10 @@
   $("connectionForm").addEventListener("submit", async (event) => {
     event.preventDefault(); hideMessage("connectionMessage");
     $("saveConnection").disabled = true;
+    $("saveConnection").textContent = "Vérification des identifiants…";
     try {
       const payload = {
         label: $("connectionLabel").value.trim(),
-        api_base_url: $("apiBase").value.trim(),
         project_id: $("projectId").value.trim(),
         api_key: $("apiKey").value.trim()
       };
@@ -309,14 +309,15 @@
       $("apiKey").value = "";
       $("connectionForm").reset();
       $("connectionLabel").value = "Configuration globale UDCShare";
-      $("apiBase").value = "https://www.udcshare.com/api/v1";
-      message("connectionMessage", result.message);
+      message("connectionMessage", result.message + (result.verification?.duration_ms != null ? " (" + result.verification.duration_ms + " ms)." : ""));
       await loadConnections();
       selectedConnection = result.connection.id;
       renderConnections();
-      await runTest("status");
     } catch (error) { message("connectionMessage", error.message, true); }
-    finally { $("saveConnection").disabled = false; }
+    finally {
+      $("saveConnection").disabled = false;
+      $("saveConnection").textContent = "Tester et enregistrer la configuration";
+    }
   });
   $("reloadConnections").addEventListener("click", loadConnections);
 
