@@ -8,12 +8,14 @@
     "demo-05":"Démo 5 — Recrutement digital et Dropzone"
   };
   const $=id=>document.getElementById(id);
+  const API=window.NOVATECH_API_BASE||"";
   if(!labels[demo]){
     $("title").textContent="Prompt inconnu";$("prompt").textContent="Cette démonstration ne possède pas de prompt.";return;
   }
   $("title").textContent=labels[demo]+" · Prompt IA";
-  $("downloadSource").href="/api/source-packs/"+demo+"/download";
-  fetch("/api/source-packs/"+demo+"/prompt",{cache:"no-store"})
+  $("downloadSource").href=API+"/api/source-packs/"+demo+"/download";
+  $("copyPrompt").disabled=true;
+  fetch(API+"/api/source-packs/"+demo+"/prompt",{cache:"no-store"})
     .then(async response=>{
       const text=await response.text();
       if(!response.ok)throw new Error("Impossible de charger le prompt.");
