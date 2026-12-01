@@ -2185,9 +2185,9 @@ app.get("/api/oauth-demo/config", requireUser, async (req, res) => {
     // à relire les métadonnées publiques (nom/logo) du client auprès d'UDCShare.
     const rows = await db(req, "userdemo_oauth_connections?select=demo_slug,label,client_id,redirect_uri,scopes,environment_mode,api_base_url,api_client_id,oauth_client_secret_ciphertext,oauth_client_secret_iv,oauth_client_secret_tag,is_active,created_at&order=demo_slug");
     const connections = await Promise.all((rows || []).map(async row => {
-      let applicationName = null;
-      let applicationLogoUrl = null;
-      if (row.is_active && row.client_id && row.oauth_client_secret_ciphertext) {
+      let applicationName = row.application_name || null;
+      let applicationLogoUrl = row.application_logo_url || null;
+      if (!applicationName && row.is_active && row.client_id && row.oauth_client_secret_ciphertext) {
         try {
           const clientSecret = decryptValue(
             row.oauth_client_secret_ciphertext,
@@ -2199,8 +2199,20 @@ app.get("/api/oauth-demo/config", requireUser, async (req, res) => {
           );
           applicationName = String(verified.application?.name || "").trim() || null;
           applicationLogoUrl = verified.application?.logo_url || null;
+          await db(req,
+            "userdemo_oauth_connections?userdemo_id=eq." + encodeURIComponent(req.user.id) +
+            "&demo_slug=eq." + encodeURIComponent(row.demo_slug),
+            {
+              method: "PATCH", headers: { Prefer: "return=minimal" },
+              body: JSON.stringify({
+                application_name: applicationName,
+                application_logo_url: applicationLogoUrl,
+                updated_at: new Date().toISOString()
+              })
+            }
+          );
         } catch {
-          // Une indisponibilité temporaire d'UDCShare ne doit pas masquer une configuration sauvegardée.
+          // Si UDCShare est momentanément indisponible, ne pas masquer la configuration sauvegardée.
         }
       }
       // Liste blanche : aucun ciphertext, IV, tag ou secret ne quitte le serveur.
@@ -2278,6 +2290,8 @@ app.post("/api/oauth-demo/connections/:slug", requireUser, limit(8, 60 * 60 * 10
     ...secretFields,
     redirect_uri: redirectUri,
     scopes: oauthScopes(slug),
+    application_name: String(oauthVerification.application?.name || "").trim() || null,
+    application_logo_url: oauthVerification.application?.logo_url || null,
     environment_mode: String(req.body?.environment_mode || existing?.environment_mode || "sandbox") === "production" ? "production" : "sandbox",
     updated_at: new Date().toISOString()
   };
