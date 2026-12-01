@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check worker.mjs && node --check oauth-oidc.js && node --check oauth-oidc.test.js",
+    "check": "node --check server.js && node --check worker.mjs && node --check oauth-oidc.js && node --check oauth-oidc.test.js && node --check ../site/dropzone.js && node --check ../site/candidate.js && node --check ../site/app.js",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "node --test oauth-oidc.test.js"
