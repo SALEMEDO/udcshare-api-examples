@@ -51,7 +51,7 @@ async function load(){
   ["connect","list","upload","delete"].forEach(id=>$(id).disabled=!configured);
   if(c){
    $("clientId").value=c.client_id;
-   $("apiClientId").value=c.api_client_id||"";
+
    $("clientSecret").value="";$("apiKey").value="";
    $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
    $("apiKey").placeholder="Déjà enregistrée — laissez vide pour la conserver";
@@ -77,7 +77,7 @@ $("save").onclick=async()=>{
  try{
   const d=await call("/api/oauth-demo/connections/oauth-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
    client_id:$("clientId").value,client_secret:$("clientSecret").value,
-   api_client_id:$("apiClientId").value,api_key:$("apiKey").value
+    api_key:$("apiKey").value
   })});
   configured=true;["connect","list","upload","delete"].forEach(id=>$(id).disabled=false);
   $("clientSecret").value="";$("apiKey").value="";
