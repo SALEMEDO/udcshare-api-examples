@@ -1096,10 +1096,20 @@ const dropzoneUpload = multer({
 function parseDropzoneFile(req, res, next) {
   dropzoneUpload.single("file")(req, res, error => {
     if (!error) return next();
-    if (error.code === "LIMIT_FILE_SIZE") {
-      return jsonError(res, 413, "DROPZONE_FILE_TOO_LARGE", "Le CV dépasse la limite de 15 Mo de cette démonstration.");
-    }
+    if (error.code === "LIMIT_FILE_SIZE") return jsonError(res, 413, "DROPZONE_FILE_TOO_LARGE", "Le fichier dépasse la limite de 15 Mo de cette démonstration.");
     return jsonError(res, 400, "DROPZONE_UPLOAD_INVALID", "Le fichier n’a pas pu être reçu. Vérifiez le formulaire et réessayez.");
+  });
+}
+const dropzoneMultiUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024, files: 8 }
+});
+function parseDropzoneDocuments(req, res, next) {
+  dropzoneMultiUpload.array("documents", 8)(req, res, error => {
+    if (!error) return next();
+    if (error.code === "LIMIT_FILE_SIZE") return jsonError(res, 413, "DOCUMENT_TOO_LARGE", "Chaque document doit faire 15 Mo maximum.");
+    if (error.code === "LIMIT_FILE_COUNT") return jsonError(res, 413, "TOO_MANY_DOCUMENTS", "Huit documents maximum sont acceptés.");
+    return jsonError(res, 400, "DOCUMENT_UPLOAD_INVALID", "Les documents n’ont pas pu être reçus.");
   });
 }
 
@@ -1371,7 +1381,7 @@ function cleanCandidateField(value, maximum) {
 async function findPublicDropzoneCampaign(token) {
   if (!/^[A-Za-z0-9_-]{40,100}$/.test(String(token || ""))) return null;
   const rows = await supabaseAdminDb(
-    "userdemo_dropzone_campaigns?select=id,owner_id,connection_id,title,description,status,public_token_hash" +
+    "userdemo_dropzone_campaigns?select=id,owner_id,connection_id,title,description,status,template_key,document_schema,question_schema,pipeline_schema,public_token_hash" +
     "&public_token_hash=eq." + sha256Hex(token) + "&limit=1"
   );
   return rows?.[0] || null;
@@ -1379,17 +1389,21 @@ async function findPublicDropzoneCampaign(token) {
 async function getOwnedDropzoneCampaign(req, campaignId) {
   if (!validCampaignId(campaignId)) return null;
   const rows = await db(req,
-    "userdemo_dropzone_campaigns?select=id,owner_id,connection_id,title,description,status,created_at,updated_at,closed_at" +
+    "userdemo_dropzone_campaigns?select=id,owner_id,connection_id,title,description,status,template_key,document_schema,question_schema,pipeline_schema,created_at,updated_at,closed_at" +
     "&id=eq." + encodeURIComponent(campaignId) +
     "&owner_id=eq." + encodeURIComponent(req.user.id) + "&limit=1"
   );
   return rows?.[0] || null;
 }
 
+app.get("/api/dropzone/templates", requireUser, (req, res) => {
+  return res.json({ templates: recruitmentTemplatePayload(), pipeline: RECRUITMENT_PIPELINE });
+});
+
 app.get("/api/dropzone/campaigns", requireUser, async (req, res) => {
   try {
     const campaigns = await db(req,
-      "userdemo_dropzone_campaigns?select=id,title,description,status,created_at,updated_at,closed_at" +
+      "userdemo_dropzone_campaigns?select=id,title,description,status,template_key,document_schema,question_schema,created_at,updated_at,closed_at" +
       "&owner_id=eq." + encodeURIComponent(req.user.id) + "&order=created_at.desc&limit=50"
     );
     return res.json({ campaigns: campaigns || [] });
@@ -1402,7 +1416,12 @@ app.post("/api/dropzone/campaigns", requireUser, limit(10, 60 * 60 * 1000), asyn
   try {
     const title = cleanCandidateField(req.body?.title, 140);
     const description = cleanCandidateField(req.body?.description, 3000);
+    const templateKey = String(req.body?.template_key || "employment");
     if (title.length < 3) return jsonError(res, 400, "CAMPAIGN_TITLE_REQUIRED", "Indiquez l’intitulé du recrutement.");
+    if (!RECRUITMENT_TEMPLATES[templateKey]) return jsonError(res, 400, "CAMPAIGN_TEMPLATE_INVALID", "Choisissez un modèle de recrutement valide.");
+    const baseTemplate = RECRUITMENT_TEMPLATES[templateKey];
+    const documentSchema = normalizeCampaignDocuments(templateKey, Array.isArray(req.body?.document_schema) ? req.body.document_schema : baseTemplate.documents.map(doc => ({key:doc.key,required:doc.required})));
+    const questionSchema = normalizeCampaignQuestions(templateKey, Array.isArray(req.body?.question_schema) ? req.body.question_schema : baseTemplate.questions);
     const connection = await requireClientDemoConnection(req, res);
     if (!connection) return;
     const token = crypto.randomBytes(36).toString("base64url");
@@ -1414,6 +1433,10 @@ app.post("/api/dropzone/campaigns", requireUser, limit(10, 60 * 60 * 1000), asyn
         connection_id: connection.id,
         title,
         description,
+        template_key: templateKey,
+        document_schema: documentSchema,
+        question_schema: questionSchema,
+        pipeline_schema: RECRUITMENT_PIPELINE,
         public_token_hash: sha256Hex(token),
         status: "active"
       })
@@ -1569,7 +1592,12 @@ app.get("/api/dropzone/public/:token", limit(60, 60 * 60 * 1000), async (req, re
     if (!campaign) return jsonError(res, 404, "CAMPAIGN_LINK_INVALID", "Ce lien de candidature est invalide ou n’existe plus.");
     if (campaign.status !== "active") return jsonError(res, 410, "CAMPAIGN_CLOSED", "Les candidatures pour cette offre sont clôturées.");
     return res.json({
-      campaign: { title: campaign.title, description: campaign.description, status: campaign.status }
+      campaign: {
+        title: campaign.title, description: campaign.description, status: campaign.status,
+        template_key: campaign.template_key,
+        documents: campaign.document_schema || [],
+        questions: campaign.question_schema || []
+      }
     });
   } catch (error) {
     return jsonError(res, error.status || 503, error.code || "PUBLIC_CAMPAIGN_UNAVAILABLE", "Le formulaire de candidature est momentanément indisponible.");
