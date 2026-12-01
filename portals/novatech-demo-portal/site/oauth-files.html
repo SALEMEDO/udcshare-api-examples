@@ -3,10 +3,10 @@
 <p class="muted"><a href="/">← Toutes les démonstrations</a> · <a href="/app.html">Mon compte NOVATECH</a></p>
 <h1>Connexion et gestion des fichiers</h1><p>OAuth 2.0 + API : associez l’identité de l’utilisateur UDCShare à une ressource API de projet pour consulter, envoyer et supprimer les fichiers autorisés.</p>
 <section class="panel"><h2>1. Configurer la connexion et l’accès API</h2><p>Créez un client OAuth distinct de celui de la démonstration 3. Le projet UDCShare associé doit être configuré en mode OAuth + API et autoriser les scopes fichiers.</p>
-<div class="field"><label>URI de retour détectée automatiquement</label><div class="copy-field"><code id="redirectValue" class="callback-value">Détection automatique…</code><button type="button" class="secondary" id="copyRedirect">Copier</button></div><p id="redirectStatus" class="muted" aria-live="polite">NOVATECH calcule cette adresse côté serveur et l’utilise automatiquement. Elle doit être autorisée une seule fois dans les URI de redirection de votre client UDCShare.</p></div>
+<p class="muted">L’URI de retour est calculée côté serveur et vérifiée automatiquement auprès d’UDCShare. Aucune adresse à saisir, copier ou recopier dans NOVATECH.</p>
 <div class="grid"><div class="field"><label>Client ID OAuth</label><input id="clientId" autocomplete="off" placeholder="Client ID OAuth"></div><div class="field"><label>Client Secret OAuth</label><input id="clientSecret" type="password" autocomplete="new-password" placeholder="Obligatoire la première fois"></div>
 <div class="field"><label>Point d’accès UDCShare</label><p class="muted">L’adresse API, la version, le nom du projet et son propriétaire sont reconnus automatiquement après vérification des identifiants.</p></div><div class="field"><label>Ressource API liée</label><p class="muted">UDCShare retrouve automatiquement le api_client_id à partir du client OAuth vérifié et confirme que les deux appartiennent au même projet.</p></div>
-<div class="field"><label>Clé API privée (secret)</label><input id="apiKey" type="password" autocomplete="new-password" placeholder="Clé API privée"><small class="muted">La clé doit correspondre à cet identifiant. NOVATECH vérifie aussi que la ressource API et le client OAuth appartiennent au même projet.</small></div></div>
+<div class="field"><label>Clé API privée (secret)</label><input id="apiKey" type="password" autocomplete="new-password" placeholder="Clé API privée"><small class="muted">La clé API doit appartenir à la ressource liée à ce client OAuth. NOVATECH vérifie automatiquement cette association avant l’enregistrement.</small></div></div>
 <button id="save">Tester et enregistrer</button><p id="credentialHint" class="muted">Après enregistrement, le Client Secret OAuth et la clé API sont conservés chiffrés. Vous n’aurez pas à les saisir à chaque visite.</p></section>
 <section class="panel"><h2>2. Connexion utilisateur</h2><div class="actions"><button id="connect">Continuer avec UDCShare</button><button class="secondary" id="me">Vérifier la session</button><button class="secondary" id="logout">Se déconnecter</button></div><div id="message" class="notice" role="status">Configurez votre client avant de vous connecter.</div><div id="identity" hidden style="margin-top:12px"></div></section>
 <section class="panel"><h2>3. Tester les opérations fichiers</h2><div class="actions"><button id="list" class="secondary">Lister mes fichiers</button></div><div class="field"><label>Envoyer un fichier (50 Mo maximum pour la démo)</label><input id="file" type="file"></div><button id="upload">Envoyer dans mon Google Drive UDCShare</button>
@@ -19,23 +19,6 @@ const api=window.NOVATECH_API_BASE,$=id=>document.getElementById(id);
 let configured=false;
 const msg=(t,bad=false)=>{$("message").textContent=t;$("message").className="notice"+(bad?" error":"")};
 const out=d=>{$("output").textContent=JSON.stringify(d,null,2)};
-async function copyRedirect(){
- const value=String($("redirectValue").textContent||"").trim(),status=$("redirectStatus");
- if(!value||value==="Détection automatique…"){status.textContent="URI de retour indisponible. Actualisez la page puis réessayez.";return}
- let copied=false;
- try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);copied=true}}catch(_){}
- if(!copied){
-  const field=document.createElement("textarea");field.value=value;field.readOnly=true;
-  field.style.position="fixed";field.style.opacity="0";field.style.pointerEvents="none";
-  document.body.append(field);field.select();
-  try{copied=document.execCommand("copy")}catch(_){}
-  field.remove();
- }
- status.textContent=copied
-  ?"URI copiée. Elle est utilisée automatiquement lors de la vérification OAuth."
-  :"Copie automatique indisponible. Sélectionnez l’adresse affichée puis choisissez Copier.";
-}
-$("copyRedirect").addEventListener("click",copyRedirect);
 function redirectToAccount(){const next=location.pathname+location.search+location.hash;location.replace("/app.html?next="+encodeURIComponent(next))}
 async function call(path,opt={}){
  const r=await fetch(api+path,{...opt,credentials:"include",headers:{...(opt.headers||{})}});
@@ -45,7 +28,7 @@ async function call(path,opt={}){
 }
 async function load(){
  try{
-  const d=await call("/api/oauth-demo/config");$("redirectValue").textContent=d.redirect_uri;
+  const d=await call("/api/oauth-demo/config");
   const c=(d.connections||[]).find(x=>x.demo_slug==="oauth-api"&&x.is_active);
   configured=Boolean(c);
   ["connect","list","upload","delete"].forEach(id=>$(id).disabled=!configured);
