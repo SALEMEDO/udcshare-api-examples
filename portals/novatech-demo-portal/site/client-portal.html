@@ -70,7 +70,6 @@
 </header>
 <main class="container">
   <section class="demo-hero">
-    <span class="eyebrow">DÉMO 1 · APPLICATION CLIENTE</span>
     <h1>Votre espace de fichiers, connecté à UDC Share.</h1>
     <p>Cette application de démonstration utilise les vrais endpoints de l'API UDC Share. Connectez votre propre clé API dans le Playground : elle reste chiffrée côté serveur et n'est jamais affichée dans cette page.</p>
     <div class="demo-engagement" data-demo-engagement data-demo-record-view="true" data-demo-slug="portail-client">
@@ -88,7 +87,7 @@
   <section id="clientArea" class="demo-layout hidden">
     <div class="demo-main">
       <section class="panel">
-        <div class="panel-title"><div><span class="eyebrow">VOTRE COMPTE UDCSHARE</span><h3 id="accountTitle">Vue d'ensemble</h3></div><button id="refreshBtn" class="btn small ghost" type="button">Actualiser</button></div>
+        <div class="panel-title"><div><h3 id="accountTitle">Vue d'ensemble</h3></div><button id="refreshBtn" class="btn small ghost" type="button">Actualiser</button></div>
         <div class="metric-grid">
           <div class="metric"><small>Environnement</small><strong id="planValue">—</strong></div>
           <div class="metric"><small>Fichiers enregistrés</small><strong id="filesValue">—</strong></div>
@@ -97,7 +96,7 @@
         <p id="accountMeta" class="subtle"></p>
       </section>
       <section class="panel">
-        <div class="panel-title"><div><span class="eyebrow">AJOUTER UN FICHIER</span><h3>Envoyer vers votre espace UDC Share</h3></div><span class="step-icon">01</span></div>
+        <div class="panel-title"><div><h3>Envoyer vers votre espace UDC Share</h3></div><span class="step-icon">01</span></div>
         <form id="uploadForm">
           <div class="upload-row"><input id="fileInput" type="file" required><button id="uploadBtn" class="btn primary" type="submit">Envoyer le fichier →</button></div>
           <p class="subtle">Limite locale de cette démonstration : 50 Mo par fichier. L'API applique aussi les limites de votre offre Developer Console.</p>
@@ -105,19 +104,17 @@
         <p id="uploadMessage" class="message hidden" role="status"></p>
       </section>
       <section class="panel">
-        <div class="panel-title"><div><span class="eyebrow">VOS FICHIERS</span><h3>Fichiers enregistrés</h3></div><span class="step-icon">02</span></div>
+        <div class="panel-title"><div><h3>Fichiers enregistrés</h3></div><span class="step-icon">02</span></div>
         <div id="fileList" class="file-list"><div class="empty-state">Chargement de vos fichiers…</div></div>
       </section>
     </div>
     <aside class="demo-side">
       <section class="panel">
-        <span class="eyebrow">DÉMONSTRATION RÉELLE</span>
         <h3>Votre propre espace</h3>
         <p class="subtle">Les fichiers restent dans le Drive associé à la ressource API de votre projet. NOVATECH ne copie aucun fichier dans Supabase Storage.</p>
         <div class="connection-help">Configuration API : <b id="connectionLabel">—</b><br><a href="/app.html#connectionForm">Gérer ma connexion API →</a></div>
       </section>
       <section class="panel">
-        <span class="eyebrow">ENDPOINTS UTILISÉS</span>
         <p class="subtle"><b>GET /apps/{clientId}/status</b> — diagnostic projet / Drive</p>
         <p class="subtle"><b>GET /apps/{clientId}/files</b> — liste des fichiers</p>
         <p class="subtle"><b>POST /apps/{clientId}/files</b> — envoi multipart (champ file)</p>

@@ -27,12 +27,11 @@
 </header>
 <main class="container">
   <section class="panel" style="margin:22px 0 0">
-    <div class="panel-title"><div><span class="eyebrow">DÉMO 2 · PLAYGROUND API</span><h3>Une démonstration publique</h3></div><a class="btn small ghost" href="/client-portal.html">Voir le portail client →</a></div>
+    <div class="panel-title"><div><h3>Une démonstration publique</h3></div><a class="btn small ghost" href="/client-portal.html">Voir le portail client →</a></div>
     <div class="demo-engagement" data-demo-engagement data-demo-record-view="true" data-demo-slug="playground-api"><span data-views>Chargement des vues…</span><span data-likes>Chargement des J'aime…</span><a data-like-login href="/app.html?next=%2Fapp.html">Se connecter pour aimer</a><button data-like-toggle hidden type="button">J'aime</button></div>
   </section>
   <section class="hero">
     <div class="hero-copy">
-      <span class="eyebrow">UDCSHARE API · ENVIRONNEMENT DE TEST</span>
       <h1>Votre API.<br><em>Votre Drive. Vos essais.</em></h1>
       <p>Connectez votre propre projet UDC Share, vérifiez sa disponibilité et explorez les fonctionnalités avec vos propres identifiants. Vos configurations et vos historiques vous attendent à votre prochaine connexion.</p>
       <div class="hero-points"><span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m3 8 3 3 7-7"/></svg>Espace personnel</span><span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m3 8 3 3 7-7"/></svg>Clés chiffrées</span><span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m3 8 3 3 7-7"/></svg>Données isolées</span></div>
@@ -41,7 +40,7 @@
   </section>
 
   <section id="authView" class="auth-layout">
-    <div class="auth-info"><span class="eyebrow">COMMENCEZ ICI</span><h2>Un espace développeur qui vous suit.</h2><p>Créez votre compte gratuit. Vos paramètres API et vos tests sont associés à votre compte, jamais à celui d'un autre visiteur.</p><ul><li>Retrouvez vos connexions après déconnexion.</li><li>Testez Sandbox ou vos projets autorisés.</li><li>Supprimez vos configurations quand vous le souhaitez.</li></ul></div>
+    <div class="auth-info"><h2>Un espace développeur qui vous suit.</h2><p>Créez votre compte gratuit. Vos paramètres API et vos tests sont associés à votre compte, jamais à celui d'un autre visiteur.</p><ul><li>Retrouvez vos connexions après déconnexion.</li><li>Testez Sandbox ou vos projets autorisés.</li><li>Supprimez vos configurations quand vous le souhaitez.</li></ul></div>
     <div class="panel auth-panel">
       <div class="tabs"><button id="loginTab" class="tab active" type="button">Connexion</button><button id="signupTab" class="tab" type="button">Créer un compte</button></div>
       <form id="authForm">
@@ -71,10 +70,10 @@
   </section>
 
   <section id="workspace" class="hidden">
-    <div class="workspace-head"><div><span class="eyebrow">MON ESPACE DÉVELOPPEUR</span><h2>Bonjour, <span id="userLabel">développeur</span></h2><p>Vos configurations personnelles et votre historique de tests.</p></div><div class="account-chip"><span class="online-dot"></span><span id="userEmail"></span></div></div>
+    <div class="workspace-head"><div><h2>Bonjour, <span id="userLabel">développeur</span></h2><p>Vos configurations personnelles et votre historique de tests.</p></div><div class="account-chip"><span class="online-dot"></span><span id="userEmail"></span></div></div>
     <div class="workspace-grid">
       <aside class="panel connection-panel">
-        <div class="panel-title"><div><span class="eyebrow">CONFIGURATION</span><h3>Connecter une API</h3></div><span class="step-icon">01</span></div>
+        <div class="panel-title"><div><h3>Connecter une API</h3></div><span class="step-icon">01</span></div>
         <form id="connectionForm">
           <div class="field"><label for="connectionLabel">Nom de la configuration</label><input id="connectionLabel" maxlength="80" value="Mon projet UDC Share" required></div>
           <div class="field"><label for="apiBase">Adresse de l'API</label><input id="apiBase" type="url" value="https://www.udcshare.com/api/v1" required placeholder="https://www.udcshare.com/api/v1"><small>Adresse HTTPS de votre API, sans paramètres.</small></div>
@@ -88,11 +87,11 @@
 
       <div class="main-column">
         <section class="panel">
-          <div class="panel-title"><div><span class="eyebrow">MES PROJETS</span><h3>Connexions enregistrées</h3></div><button id="reloadConnections" class="btn small ghost" type="button">Actualiser</button></div>
+          <div class="panel-title"><div><h3>Connexions enregistrées</h3></div><button id="reloadConnections" class="btn small ghost" type="button">Actualiser</button></div>
           <div id="connectionsList" class="connection-list"><div class="empty-state">Connectez votre première API pour commencer.</div></div>
         </section>
         <section class="panel">
-          <div class="panel-title"><div><span class="eyebrow">API PLAYGROUND</span><h3>Démonstrations disponibles</h3></div><span class="step-icon">02</span></div>
+          <div class="panel-title"><div><h3>Démonstrations disponibles</h3></div><span class="step-icon">02</span></div>
           <p class="subtle">Sélectionnez une connexion puis lancez un test. Les requêtes utilisent votre clé et votre projet, pas ceux de NOVATECH.</p>
           <div class="demo-grid">
             <button class="demo-card" data-endpoint="status" type="button"><span class="demo-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h4l2-6 4 12 2-6h4"/></svg></span><b>État du projet</b><small>Vérifier API, projet et Drive</small><span class="demo-run">Tester →</span></button>
@@ -103,7 +102,7 @@
           <div id="resultPanel" class="result-panel hidden"><div class="result-head"><b id="resultTitle">Résultat du test</b><span id="resultStatus" class="status-pill"></span></div><pre id="resultBody"></pre></div>
         </section>
         <section class="panel">
-          <div class="panel-title"><div><span class="eyebrow">MES ACTIVITÉS</span><h3>Historique des tests</h3></div><button id="reloadHistory" class="btn small ghost" type="button">Actualiser</button></div>
+          <div class="panel-title"><div><h3>Historique des tests</h3></div><button id="reloadHistory" class="btn small ghost" type="button">Actualiser</button></div>
           <div id="historyList" class="history-list"><div class="empty-state">Vos tests apparaîtront ici.</div></div>
         </section>
       </div>
