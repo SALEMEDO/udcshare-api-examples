@@ -200,7 +200,7 @@ class BackupDatabase:
                 'total_files': stats[3] or 0,
                 'total_bytes': stats[4] or 0,
                 'recent_backups': recent_backups,
-                'success_rate': (stats[1] / max(1, stats[0]) * 100)) if stats[0] > 0 else 0
+                'success_rate': (stats[1] / max(1, stats[0]) * 100) if stats[0] > 0 else 0
             }
 
 
