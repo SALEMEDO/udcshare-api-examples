@@ -1,6 +1,6 @@
-# 🐍 UDCShare Backup System - Python
+# 🐍 UDC Share Backup System - Python
 
-Un système professionnel de backup automatisé utilisant l'API UDCShare avec retry logic, monitoring et base de données personnalisée.
+Un système professionnel de backup automatisé utilisant l'API UDC Share avec retry logic, monitoring et base de données personnalisée.
 
 ## 🎯 Cas d'usage
 
@@ -85,7 +85,7 @@ print(f"Dernier backup: {stats['last_backup']}")
 
 ### ✅ Features principales
 
-1. **Upload automatique** de fichiers vers UDCShare
+1. **Upload automatique** de fichiers vers UDC Share
 2. **Retry intelligent** avec exponential backoff
 3. **Base de données locale** pour traçabilité
 4. **Monitoring** et rapports détaillés
@@ -203,7 +203,7 @@ Le système est conçu pour être facilement personnalisable :
 ## 🚨 Limitations
 
 - **Dépendance** à une connexion internet
-- **Respect des limites** de votre plan UDCShare
+- **Respect des limites** de votre plan UDC Share
 - **Base de données locale** (pas de synchronisation multi-sites)
 
 ## 🤝 Contribution
@@ -215,8 +215,8 @@ Ce projet est open source. N'hésitez pas à :
 
 ## 📄 Licence
 
-Ce projet exemple est fourni sous licence MIT pour vous aider à intégrer l'API UDCShare.
+Ce projet exemple est fourni sous licence MIT pour vous aider à intégrer l'API UDC Share.
 
 ---
 
-**Support:** Pour toute question sur l'API UDCShare, contactez support@udcshare.com
+**Support:** Pour toute question sur l'API UDC Share, contactez support@udcshare.com

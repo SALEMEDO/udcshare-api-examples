@@ -2,7 +2,7 @@
 
 Le script novatech-public-demo.sql crée uniquement les tables nécessaires aux comptes de démonstration développeur.
 
-Il ne s'agit pas d'une copie de la base de données UDCShare. Il ne contient aucune donnée client, aucun compte de production, aucune clé API ni aucun token Google.
+Il ne s'agit pas d'une copie de la base de données UDC Share. Il ne contient aucune donnée client, aucun compte de production, aucune clé API ni aucun token Google.
 
 ## Tables
 
@@ -14,7 +14,7 @@ Il ne s'agit pas d'une copie de la base de données UDCShare. Il ne contient auc
 
 Les trois tables ont RLS activé. Les politiques comparent auth.uid() à id ou userdemo_id. Un développeur ne peut donc lire, modifier ou supprimer les connexions d'un autre.
 
-Le backend utilise le JWT de la session Supabase de l'utilisateur pour accéder à PostgREST. Il ne met pas les clés API des visiteurs dans Render. Render contient uniquement une clé de chiffrement technique (distincte des clés UDCShare) et les paramètres publics de connexion Supabase.
+Le backend utilise le JWT de la session Supabase de l'utilisateur pour accéder à PostgREST. Il ne met pas les clés API des visiteurs dans Render. Render contient uniquement une clé de chiffrement technique (distincte des clés UDC Share) et les paramètres publics de connexion Supabase.
 
 ## Stockage
 

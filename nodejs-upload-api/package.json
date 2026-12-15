@@ -1,7 +1,7 @@
 {
   "name": "udcshare-upload-api",
   "version": "1.0.0",
-  "description": "API middleware professionnel pour UDCShare",
+  "description": "API middleware professionnel pour UDC Share",
   "main": "src/app.js",
   "scripts": {
     "start": "node src/app.js",
@@ -16,7 +16,7 @@
     "file-sharing",
     "middleware"
   ],
-  "author": "UDCShare",
+  "author": "UDC Share",
   "license": "MIT",
   "dependencies": {
     "express": "^4.18.2",

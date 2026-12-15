@@ -10,7 +10,7 @@ class UDCShareService {
   }
 
   /**
-   * Upload un fichier vers UDCShare
+   * Upload un fichier vers UDC Share
    */
   async uploadFile(fileBuffer, filename, mimetype) {
     try {
@@ -52,7 +52,7 @@ class UDCShareService {
           throw new Error('Clé API invalide ou expirée');
         }
         
-        throw new Error(`UDCShare API Error: ${errorMessage}`);
+        throw new Error(`UDC Share API Error: ${errorMessage}`);
       }
       
       throw new Error(`Erreur réseau: ${error.message}`);

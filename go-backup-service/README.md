@@ -1,6 +1,6 @@
-# 🐹 UDCShare Go Backup Service
+# 🐹 UDC Share Go Backup Service
 
-Service Go performant pour backup automatisé avec l'API UDCShare.
+Service Go performant pour backup automatisé avec l'API UDC Share.
 
 ## 🎯 Cas d'usage
 

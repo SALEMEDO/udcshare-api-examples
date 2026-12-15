@@ -7,7 +7,7 @@ use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Psr7\Utils;
 
 /**
- * Client PHP pour l'API UDCShare
+ * Client PHP pour l'API UDC Share
  */
 class Client
 {

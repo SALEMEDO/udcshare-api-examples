@@ -5,7 +5,7 @@ const File = require('../models/File');
 
 /**
  * POST /api/upload
- * Upload un fichier vers UDCShare
+ * Upload un fichier vers UDC Share
  */
 router.post('/upload', async (req, res) => {
   try {
@@ -15,7 +15,7 @@ router.post('/upload', async (req, res) => {
 
     const userId = req.user?.id; // À implémenter selon votre système d'auth
     
-    // Upload vers UDCShare
+    // Upload vers UDC Share
     const result = await udcshareService.uploadFile(
       req.file.buffer,
       req.file.originalname,
@@ -91,7 +91,7 @@ router.delete('/files/:id', async (req, res) => {
       return res.status(404).json({ error: 'Fichier non trouvé' });
     }
 
-    // Supprimer de UDCShare
+    // Supprimer de UDC Share
     await udcshareService.deleteFile(file.udcshareFileId);
 
     // Marquer comme supprimé dans MongoDB
@@ -115,7 +115,7 @@ router.delete('/files/:id', async (req, res) => {
  */
 router.get('/stats', async (req, res) => {
   try {
-    // Stats UDCShare API
+    // Stats UDC Share API
     const udcshareStats = await udcshareService.getStats();
     
     // Stats locale MongoDB

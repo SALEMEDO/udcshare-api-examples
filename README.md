@@ -1,12 +1,12 @@
-# UDCShare API — Exemples développeurs
+# UDC Share API — Exemples développeurs
 
 **Playground public NOVATECH :** https://novatech-test.udcshare.com.
 
 <p align="center">
-  <a href="https://udcshare.com"><img src="assets/banner.svg" alt="API UDCShare — exemples de code officiels" width="100%"></a>
+  <a href="https://udcshare.com"><img src="assets/banner.svg" alt="API UDC Share — exemples de code officiels" width="100%"></a>
 </p>
 
-<h1 align="center">Exemples de code officiels de l'API UDCShare</h1>
+<h1 align="center">Exemples de code officiels de l'API UDC Share</h1>
 
 <p align="center">
   Envoyez des fichiers volumineux depuis votre application, en quelques lignes de code.<br>
@@ -21,11 +21,11 @@
 
 ---
 
-## Qu'est-ce que UDCShare ?
+## Qu'est-ce que UDC Share ?
 
-**[UDCShare](https://udcshare.com)** est un service de partage de fichiers volumineux pour les
+**[UDC Share](https://udcshare.com)** est un service de partage de fichiers volumineux pour les
 particuliers, les étudiants et les professionnels. Vous connectez votre propre Google Drive :
-vos fichiers restent chez vous, UDCShare se charge du lien, de l'expiration, du mot de passe,
+vos fichiers restent chez vous, UDC Share se charge du lien, de l'expiration, du mot de passe,
 des notifications et du suivi des téléchargements. Le service est proposé sans publicité.
 
 L'**API REST** permet d'intégrer tout cela dans votre propre application : votre produit SaaS,
@@ -54,7 +54,7 @@ curl https://udcshare.com/api/v1/usage \
 curl https://udcshare.com/api/v1/stats \
   -H "X-API-Key: VOTRE_CLE_API"
 
-> **Gardez la clé côté serveur.** Ne la placez jamais dans du code livré au navigateur, dans une variable publique ou dans un dépôt Git. Les interfaces HTML, JavaScript, React, Vue et Angular appellent votre propre backend relais. Le SDK JavaScript UDCShare est réservé à Node.js côté serveur.
+> **Gardez la clé côté serveur.** Ne la placez jamais dans du code livré au navigateur, dans une variable publique ou dans un dépôt Git. Les interfaces HTML, JavaScript, React, Vue et Angular appellent votre propre backend relais. Le SDK JavaScript UDC Share est réservé à Node.js côté serveur.
 
 ---
 
@@ -64,7 +64,7 @@ curl https://udcshare.com/api/v1/stats \
 |---|---|---|
 | [NOVATECH Developer Playground](./portals/novatech-demo-portal/) | Site statique + API Node.js + Supabase Auth | Laboratoire public : chaque développeur crée son compte, saisit sa propre URL API, sa clé et son identifiant de projet, puis teste l’état, les fichiers et l’usage de son API. Clés chiffrées et espaces isolés. |
 
-Le guide [NOVATECH Developer Playground](./portals/novatech-demo-portal/README.md) explique le fonctionnement et la sécurité des comptes publics. Consultez aussi le [tutoriel technique en français](./docs/NOVATECH_PLAYGROUND_GUIDE_FR.md) et le [script SQL autonome](./database/novatech-public-demo.sql), limité aux trois tables du Playground et non à la base complète UDCShare. Utilisez un projet Sandbox ou un projet dont vous êtes propriétaire.
+Le guide [NOVATECH Developer Playground](./portals/novatech-demo-portal/README.md) explique le fonctionnement et la sécurité des comptes publics. Consultez aussi le [tutoriel technique en français](./docs/NOVATECH_PLAYGROUND_GUIDE_FR.md) et le [script SQL autonome](./database/novatech-public-demo.sql), limité aux trois tables du Playground et non à la base complète UDC Share. Utilisez un projet Sandbox ou un projet dont vous êtes propriétaire.
 
 ---
 
@@ -96,9 +96,9 @@ commande exacte et la façon de lancer l'exemple.
 
 ---
 
-## Tarifs UDCShare — offres Web
+## Tarifs UDC Share — offres Web
 
-Les prix ci-dessous correspondent au catalogue actuel de l’application UDCShare. Les forfaits Web sont facturés pour **30 jours**. Le prix de référence est en USD ; le montant en CDF est calculé au taux BCC au moment du paiement.
+Les prix ci-dessous correspondent au catalogue actuel de l’application UDC Share. Les forfaits Web sont facturés pour **30 jours**. Le prix de référence est en USD ; le montant en CDF est calculé au taux BCC au moment du paiement.
 
 | Formule Web | Prix / 30 jours | Taille max. par fichier | Volume mensuel | Envois / mois | Drives connectés |
 |---|---:|---:|---:|---:|---:|
@@ -109,7 +109,7 @@ Les prix ci-dessous correspondent au catalogue actuel de l’application UDCShar
 
 Les limites hebdomadaires et journalières supplémentaires sont appliquées dans l’application. Les fichiers sont stockés sur le Google Drive connecté au compte.
 
-## Tarifs Developer Console et API UDCShare
+## Tarifs Developer Console et API UDC Share
 
 **L’API développeur possède son propre abonnement.** Les formules Web Free, Essentials, Pro et Business ne donnent pas à elles seules accès à l’API. Un seul abonnement Developer Console comprend la console, les organisations, les projets, les clés API, les quotas API et les webhooks. Il n’existe pas de deuxième abonnement API à acheter.
 
@@ -120,7 +120,7 @@ Les limites hebdomadaires et journalières supplémentaires sont appliquées dan
 | Growth | 29 USD | 5 | 30 (10) | 10 000 | 50 Go | 300 | 10 | 10 |
 | Scale | 99 USD | 10 | 100 (25) | 60 000 | 100 Go | 900 | 25 | 25 |
 
-Les offres Starter, Growth et Scale durent 30 jours. Sandbox est gratuit et sans échéance. Le passage en Production nécessite également l’approbation technique du projet par UDCShare.
+Les offres Starter, Growth et Scale durent 30 jours. Sandbox est gratuit et sans échéance. Le passage en Production nécessite également l’approbation technique du projet par UDC Share.
 
 Tarifs et conditions à jour : **[udcshare.com/pricing](https://udcshare.com/pricing)** et [Developer Console](https://udcshare.com/developers/dashboard).
 
@@ -141,8 +141,8 @@ erreurs et des secrets avant une mise en production.
 ---
 
 <p align="center">
-  <a href="https://udcshare.com"><img src="assets/udcshare-logo.svg" alt="UDCShare" width="56"></a>
+  <a href="https://udcshare.com"><img src="assets/udcshare-logo.svg" alt="UDC Share" width="56"></a>
 </p>
 <p align="center">
-  <strong><a href="https://udcshare.com">UDCShare</a></strong> — partagez vos gros fichiers, gardez vos données chez vous.
+  <strong><a href="https://udcshare.com">UDC Share</a></strong> — partagez vos gros fichiers, gardez vos données chez vous.
 </p>

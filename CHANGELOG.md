@@ -1,4 +1,4 @@
-# Changelog — exemples API UDCShare
+# Changelog — exemples API UDC Share
 
 ## 2026-11-23 — Nettoyage et sécurisation
 
@@ -16,7 +16,7 @@
 - Documentation et résumés qui présentaient ces éléments comme disponibles.
 
 ### Sécurité
-Une clé API UDCShare est un secret serveur. Les interfaces web, mobiles et frameworks frontend doivent appeler le backend de l'intégrateur. Ne jamais placer la clé dans le navigateur, une variable publique, le stockage local ou un dépôt Git.
+Une clé API UDC Share est un secret serveur. Les interfaces web, mobiles et frameworks frontend doivent appeler le backend de l'intégrateur. Ne jamais placer la clé dans le navigateur, une variable publique, le stockage local ou un dépôt Git.
 
 ## Versioning
 

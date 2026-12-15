@@ -1,6 +1,6 @@
 # Guide de Déploiement - Node.js Upload API
 
-Ce guide couvre le déploiement de l'API middleware Node.js UDCShare dans différents environnements.
+Ce guide couvre le déploiement de l'API middleware Node.js UDC Share dans différents environnements.
 
 ## 📋 Table des matières
 

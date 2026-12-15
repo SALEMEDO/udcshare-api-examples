@@ -2,7 +2,7 @@
 
 ## Objectif
 
-NOVATECH est un environnement public d'apprentissage de l'API UDCShare. Chaque développeur crée un compte public distinct, enregistre sa propre configuration API et exécute les essais avec ses propres ressources.
+NOVATECH est un environnement public d'apprentissage de l'API UDC Share. Chaque développeur crée un compte public distinct, enregistre sa propre configuration API et exécute les essais avec ses propres ressources.
 
 Portail de test : https://novatech-demo-portal-test-61nh.onrender.com
 
@@ -18,7 +18,7 @@ Portail de test : https://novatech-demo-portal-test-61nh.onrender.com
 
 ## Isolation des données
 
-La table userdemo est dédiée aux profils publics NOVATECH. Elle ne crée pas de compte client UDCShare et ne modifie pas public.users ou public.profiles.
+La table userdemo est dédiée aux profils publics NOVATECH. Elle ne crée pas de compte client UDC Share et ne modifie pas public.users ou public.profiles.
 
 Les tables userdemo_api_connections et userdemo_api_test_runs ont une colonne propriétaire userdemo_id. Leurs politiques Row Level Security comparent cette valeur à auth.uid(). Les visiteurs ne peuvent donc pas consulter ou modifier les données des autres comptes.
 
@@ -30,7 +30,7 @@ La clé saisie par un visiteur n'est jamais une variable Render. Le navigateur l
 
 La clé en clair n'est jamais retournée au navigateur ni écrite dans les journaux. Lors d'un test, le backend déchiffre temporairement la clé du propriétaire, appelle son API et ne conserve que le résultat synthétique du test.
 
-Render contient une clé de chiffrement interne NOVATECH, distincte des clés UDCShare, ainsi que l'URL et la clé publishable Supabase. Ne publiez jamais la clé de chiffrement.
+Render contient une clé de chiffrement interne NOVATECH, distincte des clés UDC Share, ainsi que l'URL et la clé publishable Supabase. Ne publiez jamais la clé de chiffrement.
 
 ## Configuration technique
 
@@ -41,7 +41,7 @@ Variables du backend Render :
 - NOVATECH_CREDENTIALS_ENCRYPTION_KEY : 32 octets aléatoires en hexadécimal (64 caractères).
 - NOVATECH_ALLOWED_ORIGIN : origine exacte du site statique.
 
-Ne configurez pas de clé UDCShare de démonstration dans Render. Ne placez aucune clé API de visiteur dans les variables d'environnement.
+Ne configurez pas de clé UDC Share de démonstration dans Render. Ne placez aucune clé API de visiteur dans les variables d'environnement.
 
 Le projet Supabase doit autoriser les inscriptions e-mail dans Auth. Le mode de confirmation e-mail dépend des paramètres Auth du projet. Si la confirmation est activée, l'utilisateur doit confirmer son adresse avant de se connecter.
 
@@ -66,16 +66,16 @@ Les tests utilisent les ressources et quotas du projet personnel du développeur
 
 ## Script SQL
 
-Le schéma minimal à reproduire est dans database/novatech-public-demo.sql. Il crée seulement les tables NOVATECH, pas la base complète de la plateforme UDCShare. Le script peut être adapté à un autre projet Supabase ; conservez l'isolation par auth.uid() et ne supprimez pas les politiques RLS.
+Le schéma minimal à reproduire est dans database/novatech-public-demo.sql. Il crée seulement les tables NOVATECH, pas la base complète de la plateforme UDC Share. Le script peut être adapté à un autre projet Supabase ; conservez l'isolation par auth.uid() et ne supprimez pas les politiques RLS.
 
 ## Architecture de stockage
 
-Les binaires ne sont pas envoyés dans Supabase Storage par NOVATECH. Ils restent dans le Google Drive associé à la ressource API du projet UDCShare. Supabase NOVATECH conserve uniquement le profil développeur, la configuration chiffrée et l'historique des appels.
+Les binaires ne sont pas envoyés dans Supabase Storage par NOVATECH. Ils restent dans le Google Drive associé à la ressource API du projet UDC Share. Supabase NOVATECH conserve uniquement le profil développeur, la configuration chiffrée et l'historique des appels.
 
 ## Bonnes pratiques de test
 
 - Préférer un projet Sandbox.
-- Ne jamais utiliser la clé d'un autre client ou de la production UDCShare.
+- Ne jamais utiliser la clé d'un autre client ou de la production UDC Share.
 - Ne pas téléverser de vrais documents personnels.
 - Vérifier le projet et le Drive sélectionnés avant de lancer les tests.
 - Supprimer les configurations inutilisées depuis son espace personnel.
@@ -94,4 +94,4 @@ Variables du backend Render :
 
 Dans Supabase Dashboard → Project Settings → API → Exposed schemas, ajouter `developer_test`. Les accès REST en lecture utilisent `Accept-Profile: developer_test`; les écritures utilisent `Content-Profile: developer_test`. Les endpoints Auth restent sur le même projet. Les fonctions RPC de compteurs et J'aime restent dans leur schéma actuel.
 
-Ne jamais utiliser le projet UDCShare Production ni ses clés, utilisateurs, données ou credentials. Le fichier `.env.example` est un modèle sans secrets ; les valeurs réelles restent dans Render ou dans un gestionnaire de secrets.
+Ne jamais utiliser le projet UDC Share Production ni ses clés, utilisateurs, données ou credentials. Le fichier `.env.example` est un modèle sans secrets ; les valeurs réelles restent dans Render ou dans un gestionnaire de secrets.

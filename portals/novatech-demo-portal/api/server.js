@@ -310,7 +310,7 @@ app.get("/", (_req, res) => {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102a25">
-<meta name="description" content="NOVATECH Developer Playground — accédez à votre espace développeur UDCShare.">
+<meta name="description" content="NOVATECH Developer Playground — accédez à votre espace développeur UDC Share.">
 <title>NOVATECH — Developer Playground</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1715;--panel:#122521;--line:#29443c;--mint:#b7f3d5;--green:#55d69b;--muted:#a8bdb4}
@@ -330,14 +330,14 @@ footer{padding:22px 0;border-top:1px solid #ffffff16;color:#8da69b;font-size:12p
 <body>
 <header><a class="brand" href="/"><span class="mark">N</span><span>NOVATECH<small>DEVELOPER PLAYGROUND</small></span></a><span class="live">● API EN LIGNE</span></header>
 <main>
-<section class="hero"><span class="eyebrow">L'ESPACE DES DÉVELOPPEURS</span><h1>Construisez.<br><span>Testez. Explorez.</span></h1><p>Bienvenue sur NOVATECH Developer Playground, l'environnement public pour découvrir et tester les API UDCShare avec vos propres projets et identifiants.</p><div class="actions"><a class="btn primary" href="https://novatech-demo-portal-test-61nh.onrender.com">Accéder à la plateforme <span aria-hidden="true">→</span></a><a class="btn secondary" href="https://github.com/SALEMEDO/udcshare-api-examples/blob/main/docs/NOVATECH_PLAYGROUND_GUIDE_FR.md">Lire le guide</a></div></section>
+<section class="hero"><span class="eyebrow">L'ESPACE DES DÉVELOPPEURS</span><h1>Construisez.<br><span>Testez. Explorez.</span></h1><p>Bienvenue sur NOVATECH Developer Playground, l'environnement public pour découvrir et tester les API UDC Share avec vos propres projets et identifiants.</p><div class="actions"><a class="btn primary" href="https://novatech-demo-portal-test-61nh.onrender.com">Accéder à la plateforme <span aria-hidden="true">→</span></a><a class="btn secondary" href="https://github.com/SALEMEDO/udcshare-api-examples/blob/main/docs/NOVATECH_PLAYGROUND_GUIDE_FR.md">Lire le guide</a></div></section>
 <aside class="panel"><div class="panel-head"><h2>Ressources NOVATECH</h2><span class="pill">PUBLIC PLAYGROUND</span></div>
 <a class="row" href="https://novatech-demo-portal-test-61nh.onrender.com" style="color:inherit;text-decoration:none"><span class="symbol">↗</span><span><strong>Portail développeur</strong><small>Créer un compte et gérer vos connexions</small></span><span class="arrow">→</span></a>
 <a class="row" href="/health" style="color:inherit;text-decoration:none"><span class="symbol">✓</span><span><strong>État du service</strong><small>Vérifier la disponibilité de l'API</small></span><span class="arrow">→</span></a>
 <a class="row" href="https://github.com/SALEMEDO/udcshare-api-examples/blob/main/docs/NOVATECH_PLAYGROUND_GUIDE_FR.md" style="color:inherit;text-decoration:none"><span class="symbol">⌘</span><span><strong>Documentation</strong><small>Guide de démarrage et exemples</small></span><span class="arrow">→</span></a>
 <p class="note">Chaque visiteur dispose de son propre espace. Les clés API personnelles ne sont pas partagées entre les comptes.</p></aside>
 </main>
-<footer><span>© NOVATECH · Developer Playground</span><span>Propulsé par <a href="https://udcshare.com">UDCShare</a></span></footer>
+<footer><span>© NOVATECH · Developer Playground</span><span>Propulsé par <a href="https://udcshare.com">UDC Share</a></span></footer>
 </body></html>`);
 });
 // Public keep-alive endpoints for an external uptime monitor (no secrets, no database work).
@@ -436,7 +436,7 @@ app.post("/api/auth/signup", limit(5, 15 * 60 * 1000), async (req, res) => {
       await ensureDemoProfile(req);
       return res.status(201).json({ created: true, authenticated: true, message: "Votre espace développeur est créé." });
     }
-    return res.status(201).json({ created: true, authenticated: false, message: "Demande reçue. Si vous avez déjà un compte UDCShare avec cette adresse, utilisez directement l’onglet Connexion avec le même mot de passe. Sinon, vérifiez votre boîte de réception et les courriers indésirables, puis utilisez le bouton de renvoi si nécessaire." });
+    return res.status(201).json({ created: true, authenticated: false, message: "Demande reçue. Si vous avez déjà un compte UDC Share avec cette adresse, utilisez directement l’onglet Connexion avec le même mot de passe. Sinon, vérifiez votre boîte de réception et les courriers indésirables, puis utilisez le bouton de renvoi si nécessaire." });
   } catch (error) {
     return jsonError(res, error.status || 400, error.code || "SIGNUP_FAILED", error.message);
   }
@@ -625,7 +625,7 @@ async function clientDemoConnection(req) {
 async function requireClientDemoConnection(req, res) {
   const connection = await clientDemoConnection(req);
   if (!connection) {
-    jsonError(res, 409, "API_CONNECTION_REQUIRED", "Connectez d'abord votre clé API UDCShare dans le Playground. Elle sera conservée chiffrée côté serveur.");
+    jsonError(res, 409, "API_CONNECTION_REQUIRED", "Connectez d'abord votre clé API UDC Share dans le Playground. Elle sera conservée chiffrée côté serveur.");
     return null;
   }
   return connection;
@@ -682,7 +682,7 @@ app.post("/api/client-demo/upload", requireUser, demoUpload.single("file"), asyn
     let payload = null;
     try { payload = raw ? JSON.parse(raw) : null; } catch { payload = { message: raw.slice(0, 400) }; }
     if (!response.ok) {
-      const detail = payload?.error?.message || payload?.message || payload?.error || "L'API UDCShare a refusé l'envoi.";
+      const detail = payload?.error?.message || payload?.message || payload?.error || "L'API UDC Share a refusé l'envoi.";
       return jsonError(res, response.status, payload?.code || "UPLOAD_FAILED", String(detail).slice(0, 400));
     }
     return res.status(201).json({ ok: true, duration_ms: Date.now() - started, data: payload });
@@ -713,7 +713,7 @@ app.get("/api/client-demo/files/:id/preview", requireUser, async (req, res) => {
       const raw = await upstream.text();
       let payload = null;
       try { payload = raw ? JSON.parse(raw) : null; } catch {}
-      const detail = payload?.error?.message || payload?.message || "Impossible de récupérer le fichier depuis UDCShare.";
+      const detail = payload?.error?.message || payload?.message || "Impossible de récupérer le fichier depuis UDC Share.";
       return jsonError(res, upstream.status, payload?.error?.code || payload?.code || "FILE_PREVIEW_FAILED", String(detail).slice(0, 350));
     }
     const declaredSize = Number(upstream.headers.get("content-length") || 0);

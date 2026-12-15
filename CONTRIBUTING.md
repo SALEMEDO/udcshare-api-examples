@@ -1,6 +1,6 @@
-# Guide de contribution — UDCShare API Examples
+# Guide de contribution — UDC Share API Examples
 
-Merci de contribuer aux exemples backend et aux ressources de démonstration UDCShare.
+Merci de contribuer aux exemples backend et aux ressources de démonstration UDC Share.
 
 ## Périmètre maintenu
 
@@ -14,9 +14,9 @@ Le dépôt contient également le NOVATECH Developer Playground et ses ressource
 
 ## Règles de sécurité obligatoires
 
-- La clé API UDCShare doit rester exclusivement côté serveur.
+- La clé API UDC Share doit rester exclusivement côté serveur.
 - Aucun exemple HTML, JavaScript navigateur, React, Vue ou Angular ne doit recevoir une clé API secrète.
-- Une interface cliente appelle le backend de l'intégrateur, qui authentifie l'utilisateur et transmet la requête à UDCShare.
+- Une interface cliente appelle le backend de l'intégrateur, qui authentifie l'utilisateur et transmet la requête à UDC Share.
 - Ne jamais committer de clé, jeton, mot de passe ou fichier .env réel.
 - Les fichiers .env.example ne contiennent que des valeurs fictives.
 

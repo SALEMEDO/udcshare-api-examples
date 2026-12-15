@@ -1,6 +1,6 @@
-# 🐘 UDCShare PHP Upload Service
+# 🐘 UDC Share PHP Upload Service
 
-Service PHP professionnel pour intégrer l'API UDCShare dans vos applications.
+Service PHP professionnel pour intégrer l'API UDC Share dans vos applications.
 
 ## 🎯 Cas d'usage
 

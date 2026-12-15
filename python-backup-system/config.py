@@ -1,5 +1,5 @@
 """
-Configuration pour le système de backup UDCShare
+Configuration pour le système de backup UDC Share
 """
 import os
 from dotenv import load_dotenv
@@ -10,7 +10,7 @@ load_dotenv()
 class Config:
     """Configuration centralisée du système de backup"""
     
-    # Configuration API UDCShare
+    # Configuration API UDC Share
     API_KEY = os.getenv('UDCSHARE_API_KEY', '')
     BASE_URL = os.getenv('UDCSHARE_API_URL', 'https://udcshare.com/api/v1')
     

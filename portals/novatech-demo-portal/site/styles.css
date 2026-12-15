@@ -41,7 +41,7 @@
 .brand-mark{padding:0;overflow:hidden;display:grid;place-items:center}
 .brand-mark img,.brand-mark svg{width:38px;height:38px;border-radius:12px;display:block}
 
-/* Propulsé par UDCShare — footer */
+/* Propulsé par UDC Share — footer */
 .powered-by{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);flex-wrap:wrap}
 .powered-by-icon{width:16px;height:16px;flex:none;display:block}
 .powered-by strong{color:var(--green);font-weight:700}

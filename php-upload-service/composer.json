@@ -1,6 +1,6 @@
 {
   "name": "udcshare/php-client",
-  "description": "Client PHP professionnel pour l'API UDCShare",
+  "description": "Client PHP professionnel pour l'API UDC Share",
   "type": "library",
   "license": "MIT",
   "keywords": [
@@ -11,7 +11,7 @@
   ],
   "authors": [
     {
-      "name": "UDCShare Team",
+      "name": "UDC Share Team",
       "email": "support@udcshare.com"
     }
   ],

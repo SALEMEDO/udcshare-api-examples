@@ -1,6 +1,6 @@
 # Guide de Déploiement - Python Backup System
 
-Ce guide couvre le déploiement du système de backup Python UDCShare dans différents environnements.
+Ce guide couvre le déploiement du système de backup Python UDC Share dans différents environnements.
 
 ## 📋 Table des matières
 
@@ -79,7 +79,7 @@ python backup_system.py
 ```ini
 # /etc/systemd/system/udcshare-backup.service
 [Unit]
-Description=UDCShare Backup System
+Description=UDC Share Backup System
 After=network.target
 
 [Service]
@@ -107,7 +107,7 @@ sudo systemctl status udcshare-backup
 # Utiliser NSSM pour créer un service Windows
 nssm install UDCShareBackup "C:\Python39\python.exe" "C:\udcshare-backup\backup_system.py"
 nssm set UDCShareBackup AppDirectory "C:\udcshare-backup"
-nssm set UDCShareBackup DisplayName "UDCShare Backup System"
+nssm set UDCShareBackup DisplayName "UDC Share Backup System"
 nssm start UDCShareBackup
 ```
 
@@ -475,7 +475,7 @@ gzip backup_system_backup_$(date +%Y%m%d).db
 
 #### Erreur: "Trop de requêtes"
 
-**Solution:** Le rate limiting est activé. Attendez ou upgradez votre plan UDCShare.
+**Solution:** Le rate limiting est activé. Attendez ou upgradez votre plan UDC Share.
 
 ---
 

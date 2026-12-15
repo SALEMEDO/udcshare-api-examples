@@ -87,7 +87,7 @@
           pendingConfirmationEmail = payload.email;
           setMode("login");
           $("email").value = payload.email;
-          message("authMessage", result.message || "Vérifiez votre e-mail. Si vous avez déjà un compte NOVATECH ou UDCShare, essayez plutôt de vous connecter.");
+          message("authMessage", result.message || "Vérifiez votre e-mail. Si vous avez déjà un compte NOVATECH ou UDC Share, essayez plutôt de vous connecter.");
           $("resendConfirmation").classList.remove("hidden");
         }
       } else {
@@ -190,7 +190,7 @@
       const result = await request("/api/connections", { method: "POST", body: JSON.stringify(payload) });
       $("apiKey").value = "";
       $("connectionForm").reset();
-      $("connectionLabel").value = "Mon projet UDCShare";
+      $("connectionLabel").value = "Mon projet UDC Share";
       $("apiBase").value = "https://www.udcshare.com/api/v1";
       message("connectionMessage", result.message);
       await loadConnections();

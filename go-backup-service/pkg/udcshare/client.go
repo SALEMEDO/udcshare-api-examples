@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// Client représente le client API UDCShare
+// Client représente le client API UDC Share
 type Client struct {
 	apiKey     string
 	baseURL    string
@@ -70,7 +70,7 @@ type FilesResponse struct {
 	Total int        `json:"total"`
 }
 
-// NewClient crée un nouveau client UDCShare
+// NewClient crée un nouveau client UDC Share
 func NewClient(apiKey string, opts ...func(*ClientOptions)) *Client {
 	options := &ClientOptions{
 		Timeout:    30 * time.Second,
@@ -110,7 +110,7 @@ func WithMaxRetries(maxRetries int) func(*ClientOptions) {
 	}
 }
 
-// UploadFile upload un fichier vers UDCShare
+// UploadFile upload un fichier vers UDC Share
 func (c *Client) UploadFile(filePath string) (*UploadResult, error) {
 	return c.UploadFileWithContext(context.Background(), filePath)
 }

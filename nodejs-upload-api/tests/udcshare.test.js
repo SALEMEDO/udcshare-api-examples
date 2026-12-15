@@ -8,7 +8,7 @@ const mockAxios = require('axios');
 const udcshareService = require('../src/services/udcshareService');
 const File = require('../src/models/File');
 
-describe('UDCShare Service', () => {
+describe('UDC Share Service', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });

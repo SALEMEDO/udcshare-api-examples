@@ -1,6 +1,6 @@
 # NOVATECH — Developer Playground public
 
-NOVATECH est un laboratoire public destiné aux développeurs qui souhaitent comprendre et tester l'intégration de l'API UDCShare avec **leurs propres projets, leurs propres clés API et leur propre Google Drive**.
+NOVATECH est un laboratoire public destiné aux développeurs qui souhaitent comprendre et tester l'intégration de l'API UDC Share avec **leurs propres projets, leurs propres clés API et leur propre Google Drive**.
 
 ## Guide détaillé
 
@@ -17,13 +17,13 @@ Chaque visiteur crée son compte développeur avec son adresse e-mail et son mot
 
 ## Règle de séparation
 
-Chaque compte NOVATECH est un compte de démonstration public, distinct des comptes clients UDCShare. Les tables `developer_test.userdemo`, `developer_test.userdemo_api_connections` et `developer_test.userdemo_api_test_runs` identifient les développeurs et séparent leurs données. Les anciennes tables `public.userdemo*` sont conservées intactes et ne sont plus ciblées par le Playground.
+Chaque compte NOVATECH est un compte de démonstration public, distinct des comptes clients UDC Share. Les tables `developer_test.userdemo`, `developer_test.userdemo_api_connections` et `developer_test.userdemo_api_test_runs` identifient les développeurs et séparent leurs données. Les anciennes tables `public.userdemo*` sont conservées intactes et ne sont plus ciblées par le Playground.
 
 - Le développeur saisit sa propre adresse API, son identifiant de projet et sa clé API dans son espace privé.
 - Le backend utilise cette clé uniquement pour les requêtes du propriétaire de la configuration.
 - Les appels transmettent un identifiant externe stable dérivé du compte NOVATECH, afin de séparer les utilisateurs au niveau du projet API.
-- Chaque visiteur doit connecter le Google Drive qu'il contrôle dans son propre projet UDCShare. NOVATECH ne prête ni ne partage un Drive central.
-- Aucun appel API de visiteur n'utilise une clé API UDCShare de production appartenant à NOVATECH ou à un autre client.
+- Chaque visiteur doit connecter le Google Drive qu'il contrôle dans son propre projet UDC Share. NOVATECH ne prête ni ne partage un Drive central.
+- Aucun appel API de visiteur n'utilise une clé API UDC Share de production appartenant à NOVATECH ou à un autre client.
 
 ## Protection des clés
 
@@ -33,14 +33,14 @@ Render conserve uniquement les paramètres techniques du service :
 - SUPABASE_URL : URL du projet Supabase NOVATECH partagé.
 - SUPABASE_ANON_KEY : clé publishable Supabase (non secrète).
 - SUPABASE_DB_SCHEMA : `developer_test` (schéma PostgreSQL dédié au Playground).
-- NOVATECH_CREDENTIALS_ENCRYPTION_KEY : clé de chiffrement interne de 32 octets encodée en hexadécimal. Ce n'est **pas** une clé API UDCShare.
+- NOVATECH_CREDENTIALS_ENCRYPTION_KEY : clé de chiffrement interne de 32 octets encodée en hexadécimal. Ce n'est **pas** une clé API UDC Share.
 - NOVATECH_ALLOWED_ORIGIN : origine exacte du portail public.
 
 Ne jamais committer ces secrets internes dans GitHub. La clé de chiffrement ne doit jamais être partagée ni utilisée comme clé API. Ne configurez pas UDCSHARE_API_KEY, UDCSHARE_API_CLIENT_ID ou un Drive de démonstration partagé dans Render.
 
 ## Base de données
 
-Le script database/novatech-public-demo.sql contient uniquement les trois tables nécessaires au Playground et leurs règles RLS. Il ne contient aucune donnée, clé, token ou table de la plateforme UDCShare complète.
+Le script database/novatech-public-demo.sql contient uniquement les trois tables nécessaires au Playground et leurs règles RLS. Il ne contient aucune donnée, clé, token ou table de la plateforme UDC Share complète.
 
 - userdemo : profil public relié à auth.users.
 - userdemo_api_connections : configurations personnelles et clé API chiffrée.
@@ -82,7 +82,7 @@ Utilisez un projet Sandbox ou un projet dont vous êtes propriétaire, des fichi
 - Démo 1 — Portail client : https://novatech-demo-portal-public.onrender.com/client-portal.html
 - Démo 2 — Playground API : https://novatech-demo-portal-public.onrender.com/app.html
 
-Le portail client utilise les routes UDCShare documentées pour une ressource Developer Console liée à un projet : diagnostic `GET /apps/{clientId}/status`, liste `GET /apps/{clientId}/files`, statistiques `GET /stats`, quotas `GET /usage`, dépôt `POST /apps/{clientId}/files` et suppression `DELETE /apps/{clientId}/files/{fileId}`. Il réutilise une configuration API appartenant au compte NOVATECH connecté. La clé API est déchiffrée uniquement côté serveur au moment de l'appel et n'est jamais envoyée au navigateur. Cette démonstration limite les uploads à 50 Mo par fichier pour maîtriser la mémoire du service. Les anciennes routes `/account`, `/upload` et `/files` ne sont pas utilisées, car elles sont réservées aux clés historiques non liées à un projet.
+Le portail client utilise les routes UDC Share documentées pour une ressource Developer Console liée à un projet : diagnostic `GET /apps/{clientId}/status`, liste `GET /apps/{clientId}/files`, statistiques `GET /stats`, quotas `GET /usage`, dépôt `POST /apps/{clientId}/files` et suppression `DELETE /apps/{clientId}/files/{fileId}`. Il réutilise une configuration API appartenant au compte NOVATECH connecté. La clé API est déchiffrée uniquement côté serveur au moment de l'appel et n'est jamais envoyée au navigateur. Cette démonstration limite les uploads à 50 Mo par fichier pour maîtriser la mémoire du service. Les anciennes routes `/account`, `/upload` et `/files` ne sont pas utilisées, car elles sont réservées aux clés historiques non liées à un projet.
 
 ### Vues et J'aime publics
 

@@ -1,4 +1,4 @@
-/* NOVATECH / UDCShare examples — shared UI/UX Pro Max layer.
+/* NOVATECH / UDC Share examples — shared UI/UX Pro Max layer.
    Visual-only refinements: keeps existing routes, form IDs, API behavior and brand palettes. */
 :root { --uix-radius: 16px; --uix-control: 11px; --uix-ring: 0 0 0 3px color-mix(in srgb, var(--green, #16845a) 18%, transparent); }
 html { scroll-behavior: smooth; scroll-padding-top: 5rem; }

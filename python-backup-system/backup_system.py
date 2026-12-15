@@ -1,6 +1,6 @@
 """
-UDCShare Backup System - Système professionnel de backup automatisé
-Intégration avec l'API REST UDCShare pour backup d'entreprise
+UDC Share Backup System - Système professionnel de backup automatisé
+Intégration avec l'API REST UDC Share pour backup d'entreprise
 """
 import os
 import requests
@@ -205,7 +205,7 @@ class BackupDatabase:
 
 
 class UDCShareAPI:
-    """Client API UDCShare avec gestion des erreurs et rate limiting"""
+    """Client API UDC Share avec gestion des erreurs et rate limiting"""
     
     def __init__(self, api_key: str, base_url: str = None):
         self.api_key = api_key
@@ -244,7 +244,7 @@ class UDCShareAPI:
             raise APIError(f"Erreur account: {response.status_code}", response.status_code, response.text)
     
     def upload_file(self, file_path: str, file_name: str = None) -> Dict:
-        """Upload un fichier vers UDCShare"""
+        """Upload un fichier vers UDC Share"""
         if not file_name:
             file_name = os.path.basename(file_path)
         
@@ -307,7 +307,7 @@ class UDCShareAPI:
 
 
 class UDCShareBackup:
-    """Système principal de backup UDCShare"""
+    """Système principal de backup UDC Share"""
     
     def __init__(self, api_key: str = None):
         if not api_key:

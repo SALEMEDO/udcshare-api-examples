@@ -1,5 +1,5 @@
 """
-Utilitaires pour le système de backup UDCShare
+Utilitaires pour le système de backup UDC Share
 """
 import logging
 import time

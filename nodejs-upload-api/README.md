@@ -1,11 +1,11 @@
-# 🟢 UDCShare Upload API - Node.js
+# 🟢 UDC Share Upload API - Node.js
 
-API middleware professionnelle pour gérer les uploads via UDCShare dans votre application web.
+API middleware professionnelle pour gérer les uploads via UDC Share dans votre application web.
 
 ## 🎯 Cas d'usage
 
 API REST middleware pour applications web qui veulent :
-- Déléguer les uploads à UDCShare
+- Déléguer les uploads à UDC Share
 - Gérer les quotas utilisateurs
 - Traiter les fichiers de manière asynchrone
 - Intégrer facilement dans votre architecture existante
@@ -24,7 +24,7 @@ nodejs-upload-api/
 │   ├── models/
 │   │   └── File.js                 # Schéma MongoDB pour les fichiers
 │   ├── services/
-│   │   └── udcshareService.js     # Service UDCShare API
+│   │   └── udcshareService.js     # Service UDC Share API
 │   ├── routes/
 │   │   └── uploadRoutes.js        # Routes API
 │   ├── config/
@@ -51,7 +51,7 @@ cp .env.example .env
 ## ⚙️ Configuration
 
 ```env
-# UDCShare API
+# UDC Share API
 UDCSHARE_API_KEY=votre_clé_api_udcshare
 UDCSHARE_API_URL=https://udcshare.com/api/v1
 
@@ -78,13 +78,13 @@ npm start
 
 ### Endpoints API
 
-Ce service expose ses propres endpoints et appelle UDCShare pour vous. Votre clé API
-UDCShare reste côté serveur, dans `UDCSHARE_API_KEY` (voir `.env.example`) : elle n'est
+Ce service expose ses propres endpoints et appelle UDC Share pour vous. Votre clé API
+UDC Share reste côté serveur, dans `UDCSHARE_API_KEY` (voir `.env.example`) : elle n'est
 jamais transmise par le client.
 
 > ⚠️ Ces endpoints de démonstration n'ont **aucune authentification**. Ajoutez la vôtre
 > (session, JWT, clé interne) avant de déployer ce service ailleurs qu'en local, sinon
-> n'importe qui peut consommer votre quota UDCShare.
+> n'importe qui peut consommer votre quota UDC Share.
 
 ```bash
 # Envoyer un fichier
@@ -236,7 +236,7 @@ npm test:coverage
 
 Le système gère automatiquement :
 - Erreurs réseau (retry automatique)
-- Erreurs UDCShare API (codes HTTP)
+- Erreurs UDC Share API (codes HTTP)
 - Erreurs de validation
 - Erreurs de base de données
 - Erreurs de système de fichiers
@@ -245,11 +245,11 @@ Le système gère automatiquement :
 
 Le système utilise MongoDB pour stocker :
 - Métadonnées des fichiers uploadés
-- Mapping entre fichiers locaux et UDCShare
+- Mapping entre fichiers locaux et UDC Share
 - Statistiques d'utilisation
 - Logs d'erreurs
 
-**Note:** La base de données est **votre propre base de données**, pas celle de UDCShare.
+**Note:** La base de données est **votre propre base de données**, pas celle de UDC Share.
 
 ## 🔌 Intégration
 
@@ -272,7 +272,7 @@ Le service peut fonctionner comme :
 ## 🚨 Limitations
 
 - Dépendance à une connexion internet
-- Respect des limites de votre plan UDCShare
+- Respect des limites de votre plan UDC Share
 - MongoDB requis (ou adapter pour une autre BD)
 
 ## 🤝 Contribution

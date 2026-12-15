@@ -2,7 +2,7 @@
   "name": "novatech-demo-api",
   "version": "1.0.0",
   "private": true,
-  "description": "API de démonstration fictive NOVATECH pour illustrer une intégration cliente UDCShare.",
+  "description": "API de démonstration fictive NOVATECH pour illustrer une intégration cliente UDC Share.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

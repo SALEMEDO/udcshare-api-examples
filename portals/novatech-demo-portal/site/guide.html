@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#081714">
-<title>Tutoriel API UDCShare — NOVATECH</title>
+<title>Tutoriel API UDC Share — NOVATECH</title>
 <style>
 :root{color-scheme:dark;--bg:#081714;--panel:#10231e;--panel2:#0b1b17;--line:#244238;--mint:#b8f5d7;--green:#55d6a0;--muted:#a7bdb3;--text:#edf8f2}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#1b4939 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.75 Inter,system-ui,sans-serif}
@@ -21,24 +21,24 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#06110e;border:1px so
 <header class="wrap"><a class="brand" href="/">NOVATECH<small>DEVELOPER PLAYGROUND</small></a><a class="btn primary" href="/app.html">Ouvrir NOVATECH →</a></header>
 <main class="wrap">
 <span class="eyebrow">TUTORIEL PRATIQUE · INTÉGRATION API</span>
-<h1>Construire avec <span>l’API UDCShare.</span></h1>
-<p class="intro">Ce cours accompagne un développeur qui télécharge le code des exemples et veut intégrer UDCShare dans sa propre application : site web, application mobile, outil métier, service SaaS ou script d’automatisation. Tu choisis ton langage, ton hébergeur et ta base de données.</p>
-<div class="note">NOVATECH présente ce tutoriel et permet d'expérimenter. <b>Aucun hébergeur ni service de base de données particulier n'est requis</b> pour utiliser l’API UDCShare. Tu peux héberger ton application où tu veux, ou l’exécuter localement.</div>
+<h1>Construire avec <span>l’API UDC Share.</span></h1>
+<p class="intro">Ce cours accompagne un développeur qui télécharge le code des exemples et veut intégrer UDC Share dans sa propre application : site web, application mobile, outil métier, service SaaS ou script d’automatisation. Tu choisis ton langage, ton hébergeur et ta base de données.</p>
+<div class="note">NOVATECH présente ce tutoriel et permet d'expérimenter. <b>Aucun hébergeur ni service de base de données particulier n'est requis</b> pour utiliser l’API UDC Share. Tu peux héberger ton application où tu veux, ou l’exécuter localement.</div>
 <div class="layout">
 <nav class="toc"><b>Sommaire du cours</b>
 <a href="#objectif">1. Comprendre l'API</a><a href="#acces">2. Obtenir l'accès</a><a href="#premier-appel">3. Premier appel</a><a href="#requetes">4. Lire les requêtes</a><a href="#upload">5. Envoyer un fichier</a><a href="#application">6. Créer ton application</a><a href="#reponses">7. Réponses et erreurs</a><a href="#securite">8. Sécurité</a><a href="#exemples">9. Code à télécharger</a><a href="#parcours">10. Parcours pratique</a>
 </nav>
 <article>
 <section id="objectif"><h2>1. Comprendre ce que fournit l'API</h2>
-<p>Une API REST permet à ton application de demander à UDCShare d'effectuer des opérations sans reproduire toute la plateforme. Ton application envoie une requête HTTP ; l'API répond généralement avec des données JSON.</p>
-<div class="grid"><div class="tile"><b>Ton application</b><p class="small">Interface, comptes de tes utilisateurs, règles métier et expérience utilisateur.</p></div><div class="tile"><b>API UDCShare</b><p class="small">Opérations de fichiers et services UDCShare accessibles selon ta clé et ta formule.</p></div></div>
+<p>Une API REST permet à ton application de demander à UDC Share d'effectuer des opérations sans reproduire toute la plateforme. Ton application envoie une requête HTTP ; l'API répond généralement avec des données JSON.</p>
+<div class="grid"><div class="tile"><b>Ton application</b><p class="small">Interface, comptes de tes utilisateurs, règles métier et expérience utilisateur.</p></div><div class="tile"><b>API UDC Share</b><p class="small">Opérations de fichiers et services UDC Share accessibles selon ta clé et ta formule.</p></div></div>
 <p>Le point d'entrée API v1 est <code>https://www.udcshare.com/api/v1</code>. NOVATECH est conçu pour les clés Developer Console liées à une ressource API de projet.</p>
 <p>La documentation interactive et le schéma OpenAPI décrivent les routes, paramètres, champs requis et réponses à jour. Consulte-les avant d'intégrer une opération.</p>
 <p><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Ouvrir Swagger — documentation interactive</a> · <a href="https://udcshare.com/api/openapi.json" target="_blank" rel="noopener">Consulter OpenAPI JSON</a></p>
 </section>
 <section id="acces"><h2>2. Obtenir tes identifiants API</h2>
-<ol><li>Connecte-toi à ton compte UDCShare.</li><li>Ouvre le tableau de bord, rubrique Développeur.</li><li>Crée ou consulte une clé API selon les options proposées par ton compte.</li><li>Copie la clé et conserve-la dans un gestionnaire de secrets ou dans un fichier local <code>.env</code> non versionné.</li></ol>
-<p><a href="https://udcshare.com/dashboard?tab=developer" target="_blank" rel="noopener">Accéder à la rubrique Développeur UDCShare</a></p>
+<ol><li>Connecte-toi à ton compte UDC Share.</li><li>Ouvre le tableau de bord, rubrique Développeur.</li><li>Crée ou consulte une clé API selon les options proposées par ton compte.</li><li>Copie la clé et conserve-la dans un gestionnaire de secrets ou dans un fichier local <code>.env</code> non versionné.</li></ol>
+<p><a href="https://udcshare.com/dashboard?tab=developer" target="_blank" rel="noopener">Accéder à la rubrique Développeur UDC Share</a></p>
 <div class="note"><b>Pour NOVATECH :</b> enregistre la clé API et l'identifiant public <code>api_client_id</code> de la ressource API du projet. Cet identifiant n'est pas l'UUID interne du projet. Les routes de fichiers projet utilisent <code>/apps/{clientId}/...</code>. Les anciennes routes <code>/account</code>, <code>/upload</code> et <code>/files</code> restent réservées aux clés historiques non liées à un projet.</div>
 </section>
 <section id="premier-appel"><h2>3. Effectuer ton premier appel API</h2>
@@ -85,7 +85,7 @@ console.log(data);</pre>
 </section>
 <section id="application"><h2>6. Intégrer l'API dans ta propre application</h2>
 <h3>Architecture recommandée</h3>
-<ol><li>Ton interface (React, Vue, HTML, application mobile) envoie une demande à ton propre backend.</li><li>Ton backend authentifie l'utilisateur de ton application et vérifie ses droits.</li><li>Le backend appelle UDCShare avec la clé API conservée côté serveur.</li><li>Ton backend renvoie à l'interface uniquement les données nécessaires.</li><li>Tu peux enregistrer dans ta propre base les métadonnées utiles à ton produit.</li></ol>
+<ol><li>Ton interface (React, Vue, HTML, application mobile) envoie une demande à ton propre backend.</li><li>Ton backend authentifie l'utilisateur de ton application et vérifie ses droits.</li><li>Le backend appelle UDC Share avec la clé API conservée côté serveur.</li><li>Ton backend renvoie à l'interface uniquement les données nécessaires.</li><li>Tu peux enregistrer dans ta propre base les métadonnées utiles à ton produit.</li></ol>
 <h3>Exemple de route backend Express</h3>
 <pre>import express from "express";
 
@@ -106,14 +106,14 @@ app.get("/api/udcshare/status", async (req, res) => {
     const body = await upstream.json();
     res.status(upstream.status).json(body);
   } catch {
-    res.status(502).json({ error: "UDCShare temporairement inaccessible" });
+    res.status(502).json({ error: "UDC Share temporairement inaccessible" });
   }
 });
 
 app.listen(3000);</pre>
 <p>Le code est un squelette pédagogique : ajoute l'authentification de tes utilisateurs, la validation des entrées, la limitation de débit et une gestion d'erreurs adaptée avant la mise en production.</p>
 <h3>Langages disponibles dans le dépôt</h3>
-<p>Les exemples téléchargeables présentent des intégrations côté serveur en Node.js, Python, PHP et Go. Si ton interface utilise JavaScript, React ou Vue, elle doit appeler ton propre backend relais : la clé secrète UDCShare reste exclusivement côté serveur. Tu peux adapter cette architecture à Laravel, Symfony, Django, FastAPI, .NET ou à un autre environnement HTTP.</p>
+<p>Les exemples téléchargeables présentent des intégrations côté serveur en Node.js, Python, PHP et Go. Si ton interface utilise JavaScript, React ou Vue, elle doit appeler ton propre backend relais : la clé secrète UDC Share reste exclusivement côté serveur. Tu peux adapter cette architecture à Laravel, Symfony, Django, FastAPI, .NET ou à un autre environnement HTTP.</p>
 </section>
 <section id="reponses"><h2>7. Lire les réponses et traiter les erreurs</h2>
 <p>Une réponse HTTP contient un code de statut et, souvent, un corps JSON. Vérifie toujours <code>response.ok</code> ou le code HTTP avant d'utiliser le résultat.</p>
@@ -144,5 +144,5 @@ cd udcshare-api-examples
 </article>
 </div>
 </main>
-<footer><div class="wrap"><span>© NOVATECH · Tutoriel d'intégration API UDCShare</span><span><a href="/">Accueil</a> · <a href="/app.html">Espace développeur</a> · <a href="https://udcshare.com/api/docs">Swagger UDCShare</a></span></div></footer>
+<footer><div class="wrap"><span>© NOVATECH · Tutoriel d'intégration API UDC Share</span><span><a href="/">Accueil</a> · <a href="/app.html">Espace développeur</a> · <a href="https://udcshare.com/api/docs">Swagger UDC Share</a></span></div></footer>
 </body></html>

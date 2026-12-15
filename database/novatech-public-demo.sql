@@ -1,5 +1,5 @@
 -- NOVATECH public developer playground
--- Supabase PostgreSQL reference schema only. Not a dump of UDCShare production data.
+-- Supabase PostgreSQL reference schema only. Not a dump of UDC Share production data.
 -- Apply in the Supabase SQL editor or as a migration. Every row is owned by auth.uid().
 -- Visitor API keys are encrypted by the NOVATECH backend; this SQL stores ciphertext only.
 -- The three existing public.* tables are preserved; the Playground now uses developer_test.*.

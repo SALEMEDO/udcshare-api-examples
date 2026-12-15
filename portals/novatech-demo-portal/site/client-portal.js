@@ -120,7 +120,7 @@
         thumb.className = "file-preview-thumb";
         thumb.textContent = "↗";
         thumb.setAttribute("aria-label", "Prévisualiser " + fileName);
-        thumb.title = "Afficher l'aperçu UDCShare";
+        thumb.title = "Afficher l'aperçu UDC Share";
         thumb.addEventListener("click", () => openFilePreview(file));
         row.append(thumb);
       }
@@ -138,7 +138,7 @@
       if (file.id) {
         const remove = document.createElement("button"); remove.className = "btn small ghost"; remove.type = "button"; remove.textContent = "Supprimer";
         remove.addEventListener("click", async () => {
-          if (!confirm("Supprimer définitivement ce fichier de votre espace UDCShare ?")) return;
+          if (!confirm("Supprimer définitivement ce fichier de votre espace UDC Share ?")) return;
           remove.disabled = true;
           try { await request("/api/client-demo/files/" + encodeURIComponent(file.id), { method: "DELETE" }); await loadOverview(); }
           catch (error) { showMessage("pageMessage", error.message, true); remove.disabled = false; }
@@ -160,7 +160,7 @@
     $("accountTitle").textContent = account.full_name || account.email || "Vue d'ensemble";
     const drive = data.status?.google_drive || {};
     const usage = data.usage || {};
-    $("accountMeta").textContent = drive.message || (usage.quota ? "Quota API : " + usage.quota.used + " / " + usage.quota.limit : "Données privées lues depuis votre ressource API UDCShare.");
+    $("accountMeta").textContent = drive.message || (usage.quota ? "Quota API : " + usage.quota.used + " / " + usage.quota.limit : "Données privées lues depuis votre ressource API UDC Share.");
     $("connectionLabel").textContent = data.connection?.label || "API connectée";
     renderFiles(fileData);
   }
@@ -173,7 +173,7 @@
       $("pageMessage").classList.add("hidden");
     } catch (error) {
       if (error.status === 409 || error.code === "API_CONNECTION_REQUIRED") {
-        showMessage("pageMessage", "Aucune clé API UDCShare n'est encore connectée à votre compte NOVATECH. Ouvrez le Playground, enregistrez votre clé API, puis revenez ici.");
+        showMessage("pageMessage", "Aucune clé API UDC Share n'est encore connectée à votre compte NOVATECH. Ouvrez le Playground, enregistrez votre clé API, puis revenez ici.");
       } else {
         showMessage("pageMessage", error.message, true);
       }
