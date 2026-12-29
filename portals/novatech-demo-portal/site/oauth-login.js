@@ -23,10 +23,10 @@ function startOAuthPopup(demoSlug){
   if(event.origin!==location.origin||event.source!==popup||event.data?.source!=="novatech-oauth"||event.data?.demoSlug!==demoSlug)return;
   cleanup();
   if(event.data.success){
-   msg("Autorisation UDCShare réussie. Vérification de la session…");
+   msg("Autorisation UDC Share réussie. Vérification de la session…");
    me();
   }else{
-   msg("Autorisation UDCShare annulée ou refusée"+(event.data.error?": "+event.data.error:"")+" .",true);
+   msg("Autorisation UDC Share annulée ou refusée"+(event.data.error?": "+event.data.error:"")+" .",true);
   }
  };
  window.addEventListener("message",onMessage);
@@ -45,7 +45,7 @@ function renderOAuthApplicationBrand(connection){
  const brand=$("oauthApplicationBrand"),logo=$("oauthApplicationLogo");
  if(!brand||!logo)return;
  const logoUrl=String(connection?.application_logo_url||connection?.application?.logo_url||"").trim();
- logo.alt="Logo du projet UDCShare";
+ logo.alt="Logo du projet UDC Share";
  logo.onerror=()=>{
   logo.removeAttribute("src");
   logo.hidden=true;
@@ -103,7 +103,7 @@ async function load(){
 async function me(){
  try{
   const d=await call("/api/oauth-demo/oauth-only/me");
-  $("identity").hidden=false;$("name").textContent=d.identity.name||"Compte UDCShare";
+  $("identity").hidden=false;$("name").textContent=d.identity.name||"Compte UDC Share";
   $("email").textContent=d.identity.email||"Adresse e-mail non communiquée";
   $("subject").textContent="Identifiant pairwise : "+d.identity.sub;$("avatar").src=d.identity.picture||"";
   msg("Connexion OAuth active. Portées : "+d.scopes.join(", "));
@@ -113,9 +113,9 @@ async function me(){
 const saveMsg=(t,bad=false)=>{msg(t,bad);const el=$("saveStatus");el.textContent=t;el.className="notice"+(bad?" error":"");el.hidden=false;el.scrollIntoView({behavior:"smooth",block:"nearest"})};
 function oauthClientIdError(){
  const value=String($("clientId").value||"").trim();
- if(!value)return "Saisissez le Client ID OAuth UDCShare.";
- if(/^udcs_/i.test(value))return "Le champ Client ID contient un Client Secret (préfixe udcs_). Le vrai Client ID UDCShare commence par udc_. Copiez le Client ID depuis l’onglet OAuth d’UDCShare, pas le secret.";
- if(!/^udc_/i.test(value))return "Format du Client ID incorrect : UDCShare utilise le préfixe udc_. Le préfixe udcs_ est réservé au Client Secret.";
+ if(!value)return "Saisissez le Client ID OAuth UDC Share.";
+ if(/^udcs_/i.test(value))return "Le champ Client ID contient un Client Secret (préfixe udcs_). Le vrai Client ID UDC Share commence par udc_. Copiez le Client ID depuis l’onglet OAuth d’UDC Share, pas le secret.";
+ if(!/^udc_/i.test(value))return "Format du Client ID incorrect : UDC Share utilise le préfixe udc_. Le préfixe udcs_ est réservé au Client Secret.";
  return "";
 }
 function updateClientIdHint(){
@@ -138,19 +138,19 @@ $("save").onclick=async()=>{
   })});
   configured=true;$("connect").disabled=false;renderOAuthApplicationBrand({application:d.application});$("clientSecret").value="";
   $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
-  $("credentialHint").textContent="Client ID, Client Secret, autorisations et URI de retour gérés et vérifiés automatiquement auprès d’UDCShare. Configuration enregistrée chiffrée côté serveur NOVATECH.";
+  $("credentialHint").textContent="Client ID, Client Secret, autorisations et URI de retour gérés et vérifiés automatiquement auprès d’UDC Share. Configuration enregistrée chiffrée côté serveur NOVATECH.";
   saveMsg(d.client_secret_preserved
    ?"Vérification réussie. Configuration mise à jour ; le Client Secret existant a été conservé."
-   :"Vérification UDCShare réussie. Configuration enregistrée de façon sécurisée.");
+   :"Vérification UDC Share réussie. Configuration enregistrée de façon sécurisée.");
  }catch(e){if(e.status===401){saveMsg("Votre session NOVATECH a expiré. Reconnectez-vous depuis Mon compte, puis revenez à cette démonstration.",true);return}saveMsg(e.message,true)}
  finally{button.disabled=false;button.textContent="Tester et enregistrer"}
 };
 $("connect").onclick=()=>startOAuthPopup("oauth-only");
 $("refresh").onclick=me;
-$("logout").onclick=async()=>{try{await call("/api/oauth-demo/oauth-only/logout",{method:"POST"});$("identity").hidden=true;msg("Session UDCShare terminée. Votre compte et votre configuration NOVATECH sont conservés.")}catch(e){if(e.status===401){redirectToAccount();return}msg(e.message,true)}};
+$("logout").onclick=async()=>{try{await call("/api/oauth-demo/oauth-only/logout",{method:"POST"});$("identity").hidden=true;msg("Session UDC Share terminée. Votre compte et votre configuration NOVATECH sont conservés.")}catch(e){if(e.status===401){redirectToAccount();return}msg(e.message,true)}};
 const oauthParams=new URLSearchParams(location.search);
 if(oauthParams.has("connected")){
- msg("Autorisation UDCShare réussie.");
+ msg("Autorisation UDC Share réussie.");
  notifyOAuthPopup("oauth-only",true);
 }
 if(oauthParams.has("oauth_error")){

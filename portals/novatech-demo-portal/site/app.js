@@ -281,7 +281,7 @@
     host.replaceChildren();
     const item = connections[0];
     if (!item) {
-      host.innerHTML = '<div class="empty-state">Aucune configuration commune. Enregistrez vos identifiants une seule fois pour les démos 1 et 2.</div>';
+      host.innerHTML = '<div class="empty-state">Aucune configuration commune. Enregistrez vos identifiants une seule fois pour tous les essais de fichiers.</div>';
       document.querySelectorAll(".demo-card").forEach(button => button.disabled = true);
       return;
     }
@@ -290,11 +290,11 @@
     const row = document.createElement("div");
     row.className = "connection-item selected";
     const info = document.createElement("div");
-    const name = document.createElement("div"); name.className = "connection-name"; name.textContent = "Projet UDCShare · " + item.label;
+    const name = document.createElement("div"); name.className = "connection-name"; name.textContent = "Projet UDC Share · " + item.label;
     const meta = document.createElement("div"); meta.className = "connection-meta"; meta.textContent = "Ressource API · " + (item.api_client_id || item.project_id) + " · API v1 gérée automatiquement";
     const state = document.createElement("span"); state.className = "status-pill " + (item.last_status === "connected" ? "ok" : item.last_status === "invalid_key" || item.last_status === "error" ? "bad" : "");
     state.textContent = item.last_status === "connected" ? "Connectée" : item.last_status === "invalid_key" ? "Clé invalide" : item.last_status === "error" ? "Erreur" : "À vérifier";
-    const note = document.createElement("small"); note.textContent = "Cette configuration API est partagée uniquement par les démos 1 et 2.";
+    const note = document.createElement("small"); note.textContent = "Ces identifiants servent à tous les essais de fichiers.";
     info.append(name, meta, state, note);
     row.append(info); host.append(row);
   }

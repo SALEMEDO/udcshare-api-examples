@@ -1,28 +1,23 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#050b0a" id="theme-color-meta">
-  <meta name="description" content="Données enregistrées par la démonstration NOVATECH et mesures de protection.">
-  <title>Confidentialité et sécurité — NOVATECH</title>
-  <link rel="icon" href="/novatech-logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/home.css?v=20261128c">
-  <script src="/theme.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff" id="theme-color-meta">
+<title>Confidentialité | NOVATECH</title>
+<meta name="description" content="Confidentialité de NOVATECH.">
+<link rel="icon" href="/novatech-logo.svg" type="image/svg+xml">
+<script src="/theme.js?v=20261229a"></script>
+<link rel="stylesheet" href="/nova.css?v=20261229a">
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
-<header class="top"><div class="wrap top__in">
-  <a class="brand" href="/" aria-label="NOVATECH, accueil"><svg class="mark-svg" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="40" height="40">
-  <defs><linearGradient id="ng-h" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f3d98e"/><stop offset="100%" stop-color="#b78b39"/></linearGradient></defs>
-  <rect width="40" height="40" rx="10" fill="url(#ng-h)"/>
-  <path d="M9 30V10h4.5l9.5 13.5V10H27v20h-4.5L13 16.5V30z" fill="#0a1f18"/>
-</svg><span class="brand__name">NOVATECH<small>DEVELOPER PLAYGROUND</small></span></a>
-  <nav class="nav" aria-label="Navigation principale"><button class="theme-toggle" type="button" data-theme-toggle aria-label="Changer le thème">Auto</button><a class="btn btn--primary btn--sm" href="/app.html">Connexion</a></nav>
-</div></header>
-<main id="contenu" class="wrap doc">
+<header class="barre"><details class="menu-tel"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><nav class="menu" aria-label="Menu"><a href="/">Accueil</a><a href="/app.html">Mon espace</a><b>Essais</b><a href="/client-portal.html">Gérer des fichiers</a><a href="/app.html#playground">Tester les appels</a><a href="/oauth-login.html">Se connecter avec UDC Share</a><a href="/oauth-files.html">Connexion et fichiers</a><a href="/dropzone.html">Recevoir des candidatures</a><b>Aide</b><a href="/guide.html">Guide</a><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Documentation de l’API</a></nav></details><a class="brand" href="/"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="var(--vert)"/><path d="M9 30V10h4.5l9.5 13.5V10H27v20h-4.5L13 16.5V30z" fill="var(--sur)"/></svg>NOVATECH</a><button class="theme-toggle" type="button" data-theme-toggle>Auto</button></header>
+<div class="arret" role="status" data-arret hidden>Le serveur de NOVATECH ne répond pas pour le moment. Les essais et la connexion sont arrêtés. Le guide et le code source restent accessibles.</div>
+<div class="cadre"><nav class="menu" aria-label="Menu"><a href="/">Accueil</a><a href="/app.html">Mon espace</a><b>Essais</b><a href="/client-portal.html">Gérer des fichiers</a><a href="/app.html#playground">Tester les appels</a><a href="/oauth-login.html">Se connecter avec UDC Share</a><a href="/oauth-files.html">Connexion et fichiers</a><a href="/dropzone.html">Recevoir des candidatures</a><b>Aide</b><a href="/guide.html">Guide</a><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Documentation de l’API</a></nav><div>
+<main id="contenu" class="page">
 <h1>Confidentialité et sécurité</h1>
-<p>NOVATECH est une démonstration publique de l'API UDCShare. Cette page décrit ce que fait son code. Mise à jour : 28 novembre 2026.</p>
+<p>NOVATECH est une démonstration publique de l'API UDC Share. Cette page décrit ce que fait son code. Mise à jour : 28 novembre 2026.</p>
 <h2>Données enregistrées</h2>
 <ul>
 <li>Compte : adresse e-mail, nom affiché s'il est saisi, date de dernière connexion. Le mot de passe est géré par le service d'authentification Supabase.</li>
@@ -31,7 +26,7 @@
 <li>Vues et mentions J'aime : pour les vues, un identifiant aléatoire de votre navigateur, haché côté serveur.</li>
 </ul>
 <h2>Fichiers</h2>
-<p>Les fichiers restent dans le Google Drive connecté à votre projet UDCShare. Le serveur de démonstration les relaie sans les enregistrer.</p>
+<p>Les fichiers restent dans le Google Drive connecté à votre projet UDC Share. Le serveur de démonstration les relaie sans les enregistrer.</p>
 <h2>Cookies et stockage du navigateur</h2>
 <p>Deux cookies de session, inaccessibles aux scripts de la page : accès (environ 1 heure) et renouvellement (30 jours). Le navigateur garde aussi votre choix de thème et l'identifiant utilisé pour compter les vues.</p>
 <h2>Protections</h2>
@@ -42,12 +37,10 @@
 <li>Politique de sécurité du contenu qui bloque les scripts extérieurs au site.</li>
 </ul>
 <h2>Supprimer des données ou signaler une faille</h2>
-<p>Écrivez via la <a href="https://udcshare.com/contact">page de contact UDCShare</a>. Pour une faille, décrivez les étapes pour la reproduire et n'accédez pas aux données d'autres personnes.</p>
+<p>Écrivez via la <a href="https://udcshare.com/contact">page de contact UDC Share</a>. Pour une faille, décrivez les étapes pour la reproduire et n'accédez pas aux données d'autres personnes.</p>
 </main>
-<footer><div class="wrap"><span>© NOVATECH · Developer Playground</span><span class="powered-by" aria-label="Propulsé par UDCShare"><svg class="powered-by-icon" viewBox="0 0 26 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <path d="M13 2L3 7L13 12L23 7L13 2Z" fill="#FF3366"/>
-  <path d="M3 12L13 17L23 12" stroke="#FF3366" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <path d="M3 17L13 22L23 17" stroke="#FF3366" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-</svg><span>Propulsé par <strong>UDCShare</strong></span></span><nav class="flinks" aria-label="Aide et informations"><a href="/guide.html">Guide</a><a href="/confidentialite.html">Confidentialité et sécurité</a><a href="/conditions.html">Conditions</a><a href="https://udcshare.com/contact" target="_blank" rel="noopener">Contact</a></nav></div></footer>
+<footer class="pied">NOVATECH est un espace d’essai de l’API <a href="https://udcshare.com">UDC Share</a><br><a href="/guide.html">Guide</a><a href="/confidentialite.html">Confidentialité</a><a href="/conditions.html">Conditions</a><a href="https://github.com/SALEMEDO/udcshare-api-examples" target="_blank" rel="noopener">Code source</a><a href="https://udcshare.com/contact" target="_blank" rel="noopener">Contact</a></footer>
+</div></div>
+
 </body>
 </html>

@@ -25,6 +25,7 @@
     return data;
   }
   function paint(root, stats) {
+    root.classList.add("pret");
     const views = $(root, "[data-views]");
     const likes = $(root, "[data-likes]");
     const button = $(root, "[data-like-toggle]");
@@ -50,10 +51,7 @@
         : { method: "GET" });
       paint(root, stats);
     } catch {
-      const views = $(root, "[data-views]");
-      const likes = $(root, "[data-likes]");
-      if (views) views.textContent = "Vues indisponibles";
-      if (likes) likes.textContent = "J'aime indisponibles";
+      // Compteurs absents : la ligne reste cachée (nova.css), rien d'inventé.
     }
     const button = $(root, "[data-like-toggle]");
     if (button) button.addEventListener("click", async () => {

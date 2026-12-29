@@ -1,36 +1,34 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#071510">
-<title>Prompt IA — NOVATECH Developer Laboratory</title>
-<style>
-:root{font-family:Inter,system-ui,Arial,sans-serif;color:#183529;background:#f3f8f4}
-*{box-sizing:border-box}body{margin:0}.top{padding:16px max(16px,calc((100% - 980px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border-bottom:1px solid #dce7df}
-a{color:#18794a}.wrap{max-width:980px;margin:0 auto;padding:25px 18px 60px}.eyebrow{color:#218450;font-size:10px;letter-spacing:.14em;font-weight:850}
-h1{font-size:clamp(28px,5vw,42px);letter-spacing:-.04em;margin:8px 0}.muted{color:#6d7c72;line-height:1.6}
-.panel{background:white;border:1px solid #dce7df;border-radius:15px;padding:18px;margin:18px 0}
-.actions{display:flex;gap:9px;flex-wrap:wrap}button,.btn{border:0;border-radius:9px;padding:11px 15px;background:#18794a;color:white;text-decoration:none;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
-.secondary{background:#edf4ef;color:#25583e;border:1px solid #d9e6dd}
-.prompt{white-space:pre-wrap;overflow-wrap:anywhere;background:#f7faf7;border:1px solid #e0e9e3;border-radius:11px;padding:18px;font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;max-height:none}
-.status{font-size:12px;color:#60766a;min-height:18px}
-@media(max-width:600px){.wrap{padding:20px 12px}.panel{padding:13px}.prompt{font-size:11px;padding:12px}}
-</style>
-<script src="/prompt-view.js?v=20261217-static-prompts" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff" id="theme-color-meta">
+<title>Prompt pour une IA | NOVATECH</title>
+<meta name="description" content="Prompt à donner à une IA pour reconstruire un essai.">
+<link rel="icon" href="/novatech-logo.svg" type="image/svg+xml">
+<script src="/theme.js?v=20261229a"></script>
+<link rel="stylesheet" href="/nova.css?v=20261229a">
 </head>
 <body>
-<header class="top"><strong>NOVATECH · LABORATOIRE DÉVELOPPEUR</strong><a href="/">Retour aux démonstrations</a></header>
-<main class="wrap">
-<p class="eyebrow">PROMPT DE RECONSTRUCTION IA</p>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="barre"><details class="menu-tel"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><nav class="menu" aria-label="Menu"><a href="/">Accueil</a><a href="/app.html">Mon espace</a><b>Essais</b><a href="/client-portal.html">Gérer des fichiers</a><a href="/app.html#playground">Tester les appels</a><a href="/oauth-login.html">Se connecter avec UDC Share</a><a href="/oauth-files.html">Connexion et fichiers</a><a href="/dropzone.html">Recevoir des candidatures</a><b>Aide</b><a href="/guide.html">Guide</a><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Documentation de l’API</a></nav></details><a class="brand" href="/"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="var(--vert)"/><path d="M9 30V10h4.5l9.5 13.5V10H27v20h-4.5L13 16.5V30z" fill="var(--sur)"/></svg>NOVATECH</a><button class="theme-toggle" type="button" data-theme-toggle>Auto</button></header>
+<div class="arret" role="status" data-arret hidden>Le serveur de NOVATECH ne répond pas pour le moment. Les essais et la connexion sont arrêtés. Le guide et le code source restent accessibles.</div>
+<div class="cadre"><nav class="menu" aria-label="Menu"><a href="/">Accueil</a><a href="/app.html">Mon espace</a><b>Essais</b><a href="/client-portal.html">Gérer des fichiers</a><a href="/app.html#playground">Tester les appels</a><a href="/oauth-login.html">Se connecter avec UDC Share</a><a href="/oauth-files.html">Connexion et fichiers</a><a href="/dropzone.html">Recevoir des candidatures</a><b>Aide</b><a href="/guide.html">Guide</a><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Documentation de l’API</a></nav><div>
+<main id="contenu" class="page">
 <h1 id="title">Chargement du prompt…</h1>
-<p class="muted">Ce prompt décrit le besoin, les règles d'intégration et les livrables. Il demande à l'IA de consulter la documentation officielle et la Developer Console UDCShare avant de coder, plutôt que d'inventer des endpoints ou de copier le code NOVATECH.</p>
+<p class="muted">Ce prompt décrit le besoin, les règles d'intégration et les livrables. Il demande à l'IA de consulter la documentation officielle et la Developer Console UDC Share avant de coder, plutôt que d'inventer des endpoints ou de copier le code NOVATECH.</p>
 <section class="panel">
-<div class="actions"><button id="copyPrompt">Copier le prompt</button><a id="downloadSource" class="btn secondary" href="#">Consulter le code source de cette démo sur GitHub</a><a href="/guide.html" class="btn secondary">Lire le guide d'intégration</a></div>
+<div class="actions"><button id="copyPrompt">Copier le prompt</button><a id="downloadSource" class="btn" href="#">Voir le code source</a><a href="/guide.html" class="btn">Lire le guide d'intégration</a></div>
 <p id="status" class="status" role="status"></p>
 </section>
 <section class="panel">
-<h2>Prompt complet</h2>
+
 <pre id="prompt" class="prompt">Chargement du texte…</pre>
 </section>
 </main>
-</body></html>
+<footer class="pied">NOVATECH est un espace d’essai de l’API <a href="https://udcshare.com">UDC Share</a><br><a href="/guide.html">Guide</a><a href="/confidentialite.html">Confidentialité</a><a href="/conditions.html">Conditions</a><a href="https://github.com/SALEMEDO/udcshare-api-examples" target="_blank" rel="noopener">Code source</a><a href="https://udcshare.com/contact" target="_blank" rel="noopener">Contact</a></footer>
+</div></div>
+<script src="/prompt-view.js?v=20261217-static-prompts" defer></script>
+</body>
+</html>

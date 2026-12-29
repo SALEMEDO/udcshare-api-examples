@@ -23,10 +23,10 @@ function startOAuthPopup(demoSlug){
   if(event.origin!==location.origin||event.source!==popup||event.data?.source!=="novatech-oauth"||event.data?.demoSlug!==demoSlug)return;
   cleanup();
   if(event.data.success){
-   msg("Autorisation UDCShare réussie. Vérification de la session…");
+   msg("Autorisation UDC Share réussie. Vérification de la session…");
    me();
   }else{
-   msg("Autorisation UDCShare annulée ou refusée"+(event.data.error?": "+event.data.error:"")+" .",true);
+   msg("Autorisation UDC Share annulée ou refusée"+(event.data.error?": "+event.data.error:"")+" .",true);
   }
  };
  window.addEventListener("message",onMessage);
@@ -46,7 +46,7 @@ function renderOAuthApplicationBrand(connection){
  const brand=$("oauthApplicationBrand"),logo=$("oauthApplicationLogo");
  if(!brand||!logo)return;
  const logoUrl=String(connection?.application_logo_url||connection?.application?.logo_url||"").trim();
- logo.alt="Logo du projet UDCShare";
+ logo.alt="Logo du projet UDC Share";
  logo.onerror=()=>{
   logo.removeAttribute("src");
   logo.hidden=true;
@@ -97,7 +97,7 @@ async function load(){
    $("credentialHint").textContent="Configuration retrouvée dans votre compte NOVATECH. Le Client Secret OAuth et la clé API sont conservés chiffrés côté serveur. Laissez ces champs vides pour les garder ; saisissez une nouvelle valeur uniquement pour la remplacer.";
    msg("Votre configuration OAuth + API est retrouvée. La ressource API est reconnue automatiquement ; les secrets peuvent être conservés sans ressaisie.");
   }else{
-   $("credentialHint").textContent="Première configuration : renseignez le Client ID OAuth, le Client Secret OAuth et la clé API privée. UDCShare retrouve automatiquement la ressource API liée au client OAuth et vérifie leur association.";
+   $("credentialHint").textContent="Première configuration : renseignez le Client ID OAuth, le Client Secret OAuth et la clé API privée. UDC Share retrouve automatiquement la ressource API liée au client OAuth et vérifie leur association.";
    msg("Configurez votre client OAuth + API une seule fois pour ce compte.");
   }
   updateClientIdHint();
@@ -115,9 +115,9 @@ async function me(){
 const saveMsg=(t,bad=false)=>{msg(t,bad);const el=$("saveStatus");el.textContent=t;el.className="notice"+(bad?" error":"");el.hidden=false;el.scrollIntoView({behavior:"smooth",block:"nearest"})};
 function oauthClientIdError(){
  const value=String($("clientId").value||"").trim();
- if(!value)return "Saisissez le Client ID OAuth UDCShare.";
- if(/^udcs_/i.test(value))return "Le champ Client ID contient un Client Secret (préfixe udcs_). Le vrai Client ID UDCShare commence par udc_. Copiez le Client ID depuis l’onglet OAuth d’UDCShare, pas le secret.";
- if(!/^udc_/i.test(value))return "Format du Client ID incorrect : UDCShare utilise le préfixe udc_. Le préfixe udcs_ est réservé au Client Secret.";
+ if(!value)return "Saisissez le Client ID OAuth UDC Share.";
+ if(/^udcs_/i.test(value))return "Le champ Client ID contient un Client Secret (préfixe udcs_). Le vrai Client ID UDC Share commence par udc_. Copiez le Client ID depuis l’onglet OAuth d’UDC Share, pas le secret.";
+ if(!/^udc_/i.test(value))return "Format du Client ID incorrect : UDC Share utilise le préfixe udc_. Le préfixe udcs_ est réservé au Client Secret.";
  return "";
 }
 function updateClientIdHint(){
@@ -133,7 +133,7 @@ $("save").onclick=async()=>{
  const button=$("save");
  const idError=oauthClientIdError();
  if(idError){saveMsg(idError,true);return;}
- button.disabled=true;button.textContent="Vérification OAuth et API…";saveMsg("Vérification en cours auprès d’UDCShare…");
+ button.disabled=true;button.textContent="Vérification OAuth et API…";saveMsg("Vérification en cours auprès d’UDC Share…");
  try{
   const d=await call("/api/oauth-demo/connections/oauth-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
    client_id:$("clientId").value,client_secret:$("clientSecret").value,
@@ -143,14 +143,14 @@ $("save").onclick=async()=>{
   $("clientSecret").value="";$("apiKey").value="";
   $("clientSecret").placeholder="Déjà enregistré — laissez vide pour le conserver";
   $("apiKey").placeholder="Déjà enregistrée — laissez vide pour la conserver";
-  $("credentialHint").textContent="Client OAuth, ressource API associée et clé privée vérifiés sur le même projet UDCShare. Les deux secrets sont conservés chiffrés côté serveur NOVATECH.";
+  $("credentialHint").textContent="Client OAuth, ressource API associée et clé privée vérifiés sur le même projet UDC Share. Les deux secrets sont conservés chiffrés côté serveur NOVATECH.";
   saveMsg((d.client_secret_preserved?"Client Secret conservé. ":"Client Secret enregistré. ")+(d.api_key_preserved?"Clé API conservée. ":"Clé API enregistrée. ")+"Vérification OAuth + API réussie ; configuration sauvegardée.");
  }catch(e){if(e.status===401){saveMsg("Votre session NOVATECH a expiré. Reconnectez-vous depuis Mon compte, puis revenez à cette démonstration.",true);return}saveMsg(e.message,true)}
  finally{button.disabled=false;button.textContent="Tester et enregistrer"}
 };
 $("connect").onclick=()=>startOAuthPopup("oauth-api");
 $("me").onclick=me;
-$("logout").onclick=async()=>{try{await call("/api/oauth-demo/oauth-api/logout",{method:"POST"});$("identity").hidden=true;msg("Session UDCShare terminée. Votre compte et votre configuration NOVATECH sont conservés.")}catch(e){if(e.status===401){redirectToAccount();return}msg(e.message,true)}};
+$("logout").onclick=async()=>{try{await call("/api/oauth-demo/oauth-api/logout",{method:"POST"});$("identity").hidden=true;msg("Session UDC Share terminée. Votre compte et votre configuration NOVATECH sont conservés.")}catch(e){if(e.status===401){redirectToAccount();return}msg(e.message,true)}};
 $("list").onclick=async()=>{try{out(await call("/api/oauth-demo/files"))}catch(e){if(e.status===401){redirectToAccount();return}out({error:e.message})}};
 $("upload").onclick=async()=>{
  const file=$("file").files[0];if(!file)return msg("Choisissez un fichier.",true);if(file.size>50*1024*1024)return msg("Fichier supérieur à 50 Mo.",true);
@@ -161,7 +161,7 @@ $("upload").onclick=async()=>{
 $("delete").onclick=async()=>{const id=$("fileId").value.trim();if(!id)return msg("Saisissez l'ID du fichier à supprimer.",true);try{out(await call("/api/oauth-demo/files/"+encodeURIComponent(id),{method:"DELETE"}))}catch(e){if(e.status===401){redirectToAccount();return}out({error:e.message})}};
 const oauthParams=new URLSearchParams(location.search);
 if(oauthParams.has("connected")){
- msg("Autorisation UDCShare réussie.");
+ msg("Autorisation UDC Share réussie.");
  notifyOAuthPopup("oauth-api",true);
 }
 if(oauthParams.has("oauth_error")){
