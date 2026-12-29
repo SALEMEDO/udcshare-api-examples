@@ -1,27 +1,16 @@
 const $=id=>document.getElementById(id);
-async function call(path,options={}){
-  const response=await fetch(path,{credentials:"same-origin",cache:"no-store",...options});
-  const body=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(body?.error?.message||body?.message||"La requête a échoué.");
-  return body;
-}
-function status(text,error=false){$("message").textContent=text;$("message").className=error?"error":"";}
+const RETURN_MESSAGES={denied:"Vous avez refusé la connexion. Rien n’a été partagé.",state:"La demande a expiré. Recommencez.",authorization:"La connexion n’a pas abouti. Réessayez."};
+function say(text){$("message").textContent=text||"";$("message").hidden=!text;}
 async function loadIdentity(){
-  try{
-    const data=await call("/api/me");
-    $("identity").hidden=false;$("logout").hidden=false;
-    $("name").textContent=data.identity?.name||"Nom non communiqué";
-    $("email").textContent=data.identity?.email||"Adresse non communiquée";
-    $("sub").textContent=data.identity?.sub||"—";
-    status("Session UDCShare active. Scopes : "+(data.scopes||[]).join(" "));
-  }catch(error){
-    $("identity").hidden=true;$("logout").hidden=true;status(error.message);
-  }
+  const response=await fetch("/api/me",{credentials:"same-origin",cache:"no-store"});
+  const identity=response.ok?(await response.json()).identity:null;
+  $("identity").hidden=!identity;$("guest").hidden=Boolean(identity);
+  if(!identity)return;
+  $("name").textContent=identity.name||"Non communiqué";
+  $("email").textContent=identity.email||"Non communiquée";
+  $("sub").textContent=identity.sub;
 }
-$("login").addEventListener("click",()=>{location.href="/auth/udcshare";});
-$("refresh").addEventListener("click",loadIdentity);
-$("logout").addEventListener("click",async()=>{
-  try{await call("/auth/logout",{method:"POST"});await loadIdentity();}
-  catch(error){status(error.message,true);}
-});
-loadIdentity();
+$("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST",credentials:"same-origin"});await loadIdentity();});
+say(RETURN_MESSAGES[new URLSearchParams(location.search).get("oauth_error")]);
+history.replaceState(null,"",location.pathname);
+loadIdentity().catch(()=>say("Le serveur de ce site ne répond pas. Réessayez."));

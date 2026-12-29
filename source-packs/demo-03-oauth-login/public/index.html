@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connexion UDCShare — Démo 03</title><link rel="stylesheet" href="/app.css"><script src="/app.js" defer></script></head>
-<body><main class="shell">
-<header><strong>Démo 03 · OAuth 2.0 / OpenID Connect</strong><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Documentation UDCShare</a></header>
-<section class="hero"><p class="eyebrow">AUTHENTIFICATION FÉDÉRÉE</p><h1>Se connecter avec UDCShare</h1><p>Exemple OAuth 2.0 / OpenID Connect pour laisser une personne se connecter avec son compte UDCShare et partager uniquement les informations de profil autorisées.</p></section>
-<section class="panel"><h2>Connexion utilisateur</h2><p>Le navigateur est redirigé vers UDCShare. Le Client Secret reste uniquement sur le serveur.</p><button id="login">Continuer avec UDCShare</button><button id="refresh" class="secondary">Vérifier ma session</button><button id="logout" class="secondary" hidden>Se déconnecter</button><p id="message" role="status"></p></section>
-<section id="identity" class="panel" hidden><h2>Identité autorisée</h2><dl><dt>Nom</dt><dd id="name">—</dd><dt>E-mail</dt><dd id="email">—</dd><dt>Sujet OIDC (sub)</dt><dd id="sub">—</dd></dl></section>
-<section class="panel"><h2>Scopes demandés</h2><code>openid profile email</code><p class="muted">Cette démo ne demande aucun accès aux fichiers. Pour lire ou écrire des fichiers, utilisez une intégration distincte OAuth + API.</p></section>
-<footer>Le compte et les fichiers UDCShare ne sont pas copiés dans votre application.</footer>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Exemple : continuer avec UDC Share</title><link rel="stylesheet" href="/app.css"><script src="/app.js" defer></script></head>
+<body><main>
+<h1>Votre site</h1>
+<p>Exemple de connexion avec un compte UDC Share. Remplacez cette page par la vôtre.</p>
+<p id="message" role="status" hidden></p>
+<p id="guest"><a id="login" class="udc" href="/auth/udcshare"><svg width="22" height="20" viewBox="0 0 26 24" fill="none" aria-hidden="true"><path d="M13 2L3 7L13 12L23 7L13 2Z" fill="#FF3366"/><path d="M3 17L13 22L23 17M3 12L13 17L23 12" stroke="#FF3366" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Continuer avec UDC Share</a></p>
+<section id="identity" hidden><h2>Vous êtes connecté</h2><dl><dt>Nom</dt><dd id="name"></dd><dt>Adresse e-mail</dt><dd id="email"></dd><dt>Identifiant (sub)</dt><dd id="sub"></dd></dl><button id="logout" type="button">Se déconnecter</button></section>
+<p class="aide">Le Client Secret reste sur votre serveur. Droits demandés : <code>openid profile email</code>. <a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Documentation</a></p>
 </main></body></html>
