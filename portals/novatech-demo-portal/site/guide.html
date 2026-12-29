@@ -1,49 +1,43 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#081714">
-<title>Tutoriel API UDCShare — NOVATECH</title>
-<style>
-:root{color-scheme:dark;--bg:#081714;--panel:#10231e;--panel2:#0b1b17;--line:#244238;--mint:#b8f5d7;--green:#55d6a0;--muted:#a7bdb3;--text:#edf8f2}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#1b4939 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.75 Inter,system-ui,sans-serif}
-.wrap{width:min(1000px,calc(100% - 32px));margin:auto}header{height:72px;border-bottom:1px solid #ffffff18;display:flex;align-items:center;justify-content:space-between}
-.brand{font-weight:900;letter-spacing:.13em;color:var(--text);text-decoration:none}.brand small{display:block;font-size:9px;color:var(--muted);letter-spacing:.2em}
-.btn{display:inline-flex;padding:9px 14px;border-radius:10px;text-decoration:none;font-weight:750;font-size:13px}.primary{background:var(--green);color:#082219}.secondary{border:1px solid #ffffff2b;color:#eaf7f0}
-main{padding:48px 0 80px}.eyebrow{color:var(--green);font-size:11px;font-weight:850;letter-spacing:.18em}h1{font-size:clamp(34px,6vw,56px);line-height:1.08;letter-spacing:-.045em;margin:13px 0}h1 span{color:var(--mint)}.intro{color:#b6c9c0;font-size:17px;max-width:780px}
-.layout{display:grid;grid-template-columns:225px minmax(0,1fr);gap:22px;align-items:start;margin-top:30px}.toc{position:sticky;top:16px;background:#10231edb;border:1px solid var(--line);border-radius:15px;padding:18px}.toc b{display:block;margin-bottom:10px}.toc a{display:block;color:#b8d9ca;text-decoration:none;font-size:13px;padding:5px 0}.toc a:hover{color:var(--green)}
-article section{background:linear-gradient(145deg,#122820,#0c1c17);border:1px solid #ffffff19;border-radius:16px;padding:23px;margin:0 0 18px;scroll-margin-top:20px}h2{font-size:23px;letter-spacing:-.025em;margin:0 0 10px}h3{font-size:16px;margin:20px 0 7px;color:var(--mint)}p,li{color:#b6c9c0}li{margin:7px 0}ol,ul{padding-left:22px}a{color:var(--mint)}.note{border-left:3px solid var(--green);padding:12px 15px;background:#55d69b12;border-radius:0 10px 10px 0;color:#d8eee2;margin:15px 0}.warn{border-left-color:#e6b85c;background:#e6b85c12}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#06110e;border:1px solid #28443a;border-radius:11px;padding:15px;color:#c6f5dc;font:12.5px/1.65 ui-monospace,SFMono-Regular,monospace;overflow-x:auto}code{font-family:ui-monospace,monospace;color:#a8f0c8;background:#07120f;padding:2px 5px;border-radius:5px}.method{display:inline-block;border:1px solid #3d7b61;border-radius:6px;padding:2px 7px;color:#a8f0c8;font:11px ui-monospace,monospace;margin-right:7px}.endpoint{display:block;margin:8px 0;padding:9px 11px;background:#07130f;border:1px solid #29443c;border-radius:8px;font:13px ui-monospace,monospace;color:#b7f3d5;overflow-wrap:anywhere}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile{background:#0a1915;border:1px solid #29443c;border-radius:10px;padding:13px}.tile b{color:#e9f7ef}.small{font-size:12px;color:#91aaa0}footer{border-top:1px solid #ffffff18;padding:22px 0;color:#8da69b;font-size:12px}footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-@media(max-width:720px){.layout{grid-template-columns:1fr}.toc{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px}.toc b{grid-column:1/-1}.grid{grid-template-columns:1fr}main{padding-top:35px}article section{padding:18px}}
-</style>
-  <link rel="stylesheet" href="/uix-pro-max.css?v=20261128c">
-  <link rel="icon" href="/novatech-logo.svg" type="image/svg+xml">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff" id="theme-color-meta">
+<title>Guide de l’API | NOVATECH</title>
+<meta name="description" content="Du premier appel à la mise en production : le guide de l’API UDC Share.">
+<link rel="icon" href="/novatech-logo.svg" type="image/svg+xml">
+<script src="/theme.js?v=20261229a"></script>
+<link rel="stylesheet" href="/nova.css?v=20261229a">
 </head>
 <body>
-<header class="wrap"><a class="brand" href="/">NOVATECH<small>DEVELOPER PLAYGROUND</small></a><a class="btn primary" href="/app.html">Ouvrir NOVATECH</a></header>
-<main class="wrap">
-<span class="eyebrow">TUTORIEL PRATIQUE · INTÉGRATION API</span>
-<h1>Construire avec <span>l’API UDCShare.</span></h1>
-<p class="intro">Ce cours accompagne un développeur qui télécharge le code des exemples et veut intégrer UDCShare dans sa propre application : site web, application mobile, outil métier, service SaaS ou script d’automatisation. Tu choisis ton langage, ton hébergeur et ta base de données.</p>
-<div class="note">NOVATECH présente ce tutoriel et permet d'expérimenter. <b>Aucun hébergeur ni service de base de données particulier n'est requis</b> pour utiliser l’API UDCShare. Tu peux héberger ton application où tu veux, ou l’exécuter localement.</div>
-<div class="layout">
-<nav class="toc"><b>Sommaire du cours</b>
-<a href="#objectif">1. Comprendre l'API</a><a href="#acces">2. Obtenir l'accès</a><a href="#premier-appel">3. Premier appel</a><a href="#requetes">4. Lire les requêtes</a><a href="#upload">5. Envoyer un fichier</a><a href="#dropzone">6. Créer une Dropzone</a><a href="#application">7. Créer ton application</a><a href="#reponses">8. Réponses et erreurs</a><a href="#securite">9. Sécurité</a><a href="#exemples">10. Code à télécharger</a><a href="#parcours">11. Parcours pratique</a>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="barre"><details class="menu-tel"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><nav class="menu" aria-label="Menu"><a href="/">Accueil</a><a href="/app.html">Mon espace</a><b>Essais</b><a href="/client-portal.html">Gérer des fichiers</a><a href="/app.html#playground">Tester les appels</a><a href="/oauth-login.html">Se connecter avec UDC Share</a><a href="/oauth-files.html">Connexion et fichiers</a><a href="/dropzone.html">Recevoir des candidatures</a><b>Aide</b><a href="/guide.html" aria-current="page">Guide</a><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Documentation de l’API</a></nav></details><a class="brand" href="/"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="var(--vert)"/><path d="M9 30V10h4.5l9.5 13.5V10H27v20h-4.5L13 16.5V30z" fill="var(--sur)"/></svg>NOVATECH</a><button class="theme-toggle" type="button" data-theme-toggle>Auto</button></header>
+<div class="arret" role="status" data-arret hidden>Le serveur de NOVATECH ne répond pas pour le moment. Les essais et la connexion sont arrêtés. Le guide et le code source restent accessibles.</div>
+<div class="cadre"><nav class="menu" aria-label="Menu"><a href="/">Accueil</a><a href="/app.html">Mon espace</a><b>Essais</b><a href="/client-portal.html">Gérer des fichiers</a><a href="/app.html#playground">Tester les appels</a><a href="/oauth-login.html">Se connecter avec UDC Share</a><a href="/oauth-files.html">Connexion et fichiers</a><a href="/dropzone.html">Recevoir des candidatures</a><b>Aide</b><a href="/guide.html" aria-current="page">Guide</a><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Documentation de l’API</a></nav><div>
+<main id="contenu" class="page">
+<h1>Guide de l’API</h1>
+<p class="intro">Ce cours accompagne un développeur qui télécharge le code des exemples et veut intégrer UDC Share dans sa propre application : site web, application mobile, outil métier, service SaaS ou script d’automatisation. Vous choisissez le langage, l’hébergeur et la base de données.</p>
+<div class="note">NOVATECH présente ce tutoriel et permet d'expérimenter. <b>Aucun hébergeur ni service de base de données particulier n'est requis</b> pour utiliser l’API UDC Share. Vous pouvez héberger votre application où vous voulez, ou l’exécuter localement.</div>
+
+<nav class="sommaire" aria-label="Sommaire">
+<a href="#objectif">1. Comprendre l'API</a><a href="#acces">2. Obtenir l'accès</a><a href="#premier-appel">3. Premier appel</a><a href="#requetes">4. Lire les requêtes</a><a href="#upload">5. Envoyer un fichier</a><a href="#dropzone">6. Créer une Dropzone</a><a href="#application">7. Créer votre application</a><a href="#reponses">8. Réponses et erreurs</a><a href="#securite">9. Sécurité</a><a href="#exemples">10. Code à télécharger</a><a href="#parcours">11. Parcours pratique</a>
 </nav>
 <article>
 <section id="objectif"><h2>1. Comprendre ce que fournit l'API</h2>
-<p>Une API REST permet à ton application de demander à UDCShare d'effectuer des opérations sans reproduire toute la plateforme. Ton application envoie une requête HTTP ; l'API répond généralement avec des données JSON.</p>
-<div class="grid"><div class="tile"><b>Ton application</b><p class="small">Interface, comptes de tes utilisateurs, règles métier et expérience utilisateur.</p></div><div class="tile"><b>API UDCShare</b><p class="small">Opérations de fichiers et services UDCShare accessibles selon ta clé et ta formule.</p></div></div>
+<p>Une API REST permet à votre application de demander à UDC Share d'effectuer des opérations sans reproduire toute la plateforme. Votre application envoie une requête HTTP ; l'API répond généralement avec des données JSON.</p>
+<div class="grid"><div class="tile"><b>Votre application</b><p class="small">Interface, comptes de vos utilisateurs, règles métier et expérience utilisateur.</p></div><div class="tile"><b>API UDC Share</b><p class="small">Opérations de fichiers et services UDC Share accessibles selon votre clé et votre formule.</p></div></div>
 <p>Le point d'entrée API v1 est <code>https://www.udcshare.com/api/v1</code>. NOVATECH est conçu pour les clés Developer Console liées à une ressource API de projet.</p>
-<p>La documentation interactive et le schéma OpenAPI décrivent les routes, paramètres, champs requis et réponses à jour. Consulte-les avant d'intégrer une opération.</p>
+<p>La documentation interactive et le schéma OpenAPI décrivent les routes, paramètres, champs requis et réponses à jour. Consultez-les avant d'intégrer une opération.</p>
 <p><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Ouvrir Swagger — documentation interactive</a> · <a href="https://udcshare.com/api/openapi.json" target="_blank" rel="noopener">Consulter OpenAPI JSON</a></p>
 </section>
-<section id="acces"><h2>2. Obtenir tes identifiants API</h2>
-<ol><li>Connecte-toi à ton compte UDCShare.</li><li>Ouvre le tableau de bord, rubrique Développeur.</li><li>Crée ou consulte une clé API selon les options proposées par ton compte.</li><li>Copie la clé et conserve-la dans un gestionnaire de secrets ou dans un fichier local <code>.env</code> non versionné.</li></ol>
-<p><a href="https://udcshare.com/dashboard?tab=developer" target="_blank" rel="noopener">Accéder à la rubrique Développeur UDCShare</a></p>
-<div class="note"><b>Pour NOVATECH :</b> enregistre la clé API et l'identifiant public <code>api_client_id</code> de la ressource API du projet. Cet identifiant n'est pas l'UUID interne du projet. Les routes de fichiers projet utilisent <code>/apps/{clientId}/...</code>. Les anciennes routes <code>/account</code>, <code>/upload</code> et <code>/files</code> restent réservées aux clés historiques non liées à un projet.</div>
+<section id="acces"><h2>2. Obtenir vos identifiants API</h2>
+<ol><li>Connectez-vous à votre compte UDC Share.</li><li>Ouvrez le tableau de bord, rubrique Développeur.</li><li>Créez ou consultez une clé API selon les options proposées par votre compte.</li><li>Copiez la clé et conservez-la dans un gestionnaire de secrets ou dans un fichier local <code>.env</code> non versionné.</li></ol>
+<p><a href="https://udcshare.com/dashboard?tab=developer" target="_blank" rel="noopener">Accéder à la rubrique Développeur UDC Share</a></p>
+<div class="note"><b>Pour NOVATECH :</b> enregistrez la clé API et l'identifiant public <code>api_client_id</code> de la ressource API du projet. Cet identifiant n'est pas l'UUID interne du projet. Les routes de fichiers projet utilisent <code>/apps/{clientId}/...</code>. Les anciennes routes <code>/account</code>, <code>/upload</code> et <code>/files</code> restent réservées aux clés historiques non liées à un projet.</div>
 </section>
-<section id="premier-appel"><h2>3. Effectuer ton premier appel API</h2>
-<p>Pour une clé Developer Console liée à un projet, commence par lire les quotas puis vérifie la ressource API :</p>
+<section id="premier-appel"><h2>3. Effectuer votre premier appel API</h2>
+<p>Pour une clé Developer Console liée à un projet, commencez par lire les quotas puis vérifiez la ressource API :</p>
 <pre>curl https://www.udcshare.com/api/v1/usage \
   -H "X-API-Key: VOTRE_CLE_API"
 
@@ -62,17 +56,17 @@ const response = await fetch(`${API_BASE}/apps/${encodeURIComponent(API_CLIENT_I
 const data = await response.json();
 if (!response.ok) throw new Error(`Erreur API : HTTP ${response.status}`);
 console.log(data);</pre>
-<p>Dans ton fichier local <code>.env</code>, définis <code>UDCSHARE_API_KEY=ta_cle</code>, puis charge les variables avec l'outil adapté à ton environnement. Ne publie jamais ce fichier.</p>
+<p>Dans votre fichier local <code>.env</code>, définissez <code>UDCSHARE_API_KEY=votre_cle</code>, puis chargez les variables avec l'outil adapté à votre environnement. Ne publiez jamais ce fichier.</p>
 </section>
 <section id="requetes"><h2>4. Comprendre les méthodes HTTP</h2>
-<p>Les méthodes indiquent le type d'action demandé. Les routes et leurs paramètres exacts sont définis dans Swagger.</p>
+<p>Les méthodes indiquent le type d'action demandé. Les routes et leurs paramètres exacts sont définissez dans Swagger.</p>
 <div class="tile"><span class="method">GET</span><b>Lire</b><p class="small">Consulter le compte, une liste de fichiers ou des statistiques.</p></div>
 <div class="tile"><span class="method">POST</span><b>Créer ou envoyer</b><p class="small">Envoyer un fichier ou déclencher une opération de création, selon la route.</p></div>
 <div class="tile"><span class="method">PUT / PATCH</span><b>Modifier</b><p class="small">Mettre à jour une ressource uniquement si la route correspondante est documentée.</p></div>
 <div class="tile"><span class="method">DELETE</span><b>Supprimer</b><p class="small">Supprimer une ressource en utilisant son identifiant et les droits associés.</p></div>
 <p>Routes utilisées par NOVATECH pour une clé de projet :</p>
 <span class="endpoint">GET /api/v1/apps/{clientId}/status</span><span class="endpoint">GET /api/v1/apps/{clientId}/files</span><span class="endpoint">POST /api/v1/apps/{clientId}/files</span><span class="endpoint">DELETE /api/v1/apps/{clientId}/files/{fileId}</span><span class="endpoint">GET /api/v1/stats</span><span class="endpoint">GET /api/v1/usage</span>
-<div class="note warn">Ne devine jamais une route PUT, PATCH ou une route de création de transfert à partir de son nom. Si elle n'apparaît pas dans Swagger/OpenAPI, ne la considère pas comme une opération prise en charge.</div>
+<div class="note warn">Ne devinez jamais une route PUT, PATCH ou une route de création de transfert à partir de son nom. Si elle n'apparaît pas dans Swagger/OpenAPI, ne la considérez pas comme une opération prise en charge.</div>
 </section>
 <section id="upload"><h2>5. Envoyer un fichier</h2>
 <p>Pour une ressource de projet, l'envoi utilise <code>POST /apps/{clientId}/files</code> avec un corps <code>multipart/form-data</code> et un champ nommé <code>file</code>. En mode API-only / Drive individuel, le backend doit également fournir un <code>X-External-User-ID</code> stable, opaque et calculé côté serveur.</p>
@@ -80,16 +74,16 @@ console.log(data);</pre>
   -H "X-API-Key: VOTRE_CLE_API" \
   -H "X-External-User-ID: identifiant-utilisateur-stable" \
   -F "file=@./document.pdf"</pre>
-<p>Les anciennes clés historiques non liées à un projet utilisent encore <code>POST /upload</code> ; ne mélange pas les deux contrats.</p>
-<p>Pour l'envoi, ne définis pas toi-même l'en-tête <code>Content-Type</code> avec une boundary fixe : laisse cURL ou ton client HTTP générer le bon multipart. Pour les fichiers volumineux, respecte les tailles maximales, quotas, délais et mécanismes de transfert indiqués par la documentation de l'API.</p>
-<p>Le résultat peut contenir un identifiant ou un lien selon le contrat de réponse réel de la route. Lis le JSON reçu et utilise les noms de champs documentés ; ne suppose pas leur forme.</p>
+<p>Les anciennes clés historiques non liées à un projet utilisent encore <code>POST /upload</code> ; ne mélangez pas les deux contrats.</p>
+<p>Pour l'envoi, ne définissez pas vous-même l'en-tête <code>Content-Type</code> avec une boundary fixe : laissez cURL ou votre client HTTP générer le bon multipart. Pour les fichiers volumineux, respectez les tailles maximales, quotas, délais et mécanismes de transfert indiqués par la documentation de l'API.</p>
+<p>Le résultat peut contenir un identifiant ou un lien selon le contrat de réponse réel de la route. Lisez le JSON reçu et utilisez les noms de champs documentés ; ne supposez pas leur forme.</p>
 </section>
 
 <section id="dropzone"><h2>6. Construire une Dropzone de réception (exemple : CV)</h2>
-<p>Une Dropzone est une interface de ton application qui permet au visiteur de choisir un fichier ou de le glisser dans une zone. UDCShare fournit l'endpoint de dépôt ; ton application fournit la page publique, les règles de candidature et le backend relais. Il n'existe pas d'URL publique UDCShare à mettre directement dans le formulaire.</p>
-<div class="note"><b>Architecture :</b> le navigateur envoie le fichier à ton backend (par exemple <code>POST /api/candidatures</code>). Ton backend valide le formulaire, puis transmet le fichier à <code>POST /api/v1/apps/{clientId}/files</code> avec <code>X-API-Key</code>. La clé API ne quitte jamais ton serveur.</div>
+<p>Une Dropzone est une interface de votre application qui permet au visiteur de choisir un fichier ou de le glisser dans une zone. UDC Share fournit l'endpoint de dépôt ; votre application fournit la page publique, les règles de candidature et le backend relais. Il n'existe pas d'URL publique UDC Share à mettre directement dans le formulaire.</p>
+<div class="note"><b>Architecture :</b> le navigateur envoie le fichier à votre backend (par exemple <code>POST /api/candidatures</code>). Votre backend valide le formulaire, puis transmet le fichier à <code>POST /api/v1/apps/{clientId}/files</code> avec <code>X-API-Key</code>. La clé API ne quitte jamais votre serveur.</div>
 <h3>Choisir la destination des CV</h3>
-<p>Pour une entreprise qui collecte les CV dans un seul espace, configure la ressource API en <b>Drive entreprise</b> et connecte le Google Drive de l'entreprise dans la Developer Console. La clé API du projet doit autoriser au minimum les scopes <code>files:write</code> et <code>files:read</code> : écriture pour recevoir les CV, lecture pour les télécharger depuis le tableau de bord. Le backend utilise une identité externe opaque et stable pour l'application de recrutement (par exemple <code>recrutement-portail-entreprise</code>), générée et conservée côté serveur. N'utilise pas l'identifiant du candidat comme identité externe si l'entreprise doit ensuite retrouver tous les CV sous la même identité.</p>
+<p>Pour une entreprise qui collecte les CV dans un seul espace, configurez la ressource API en <b>Drive entreprise</b> et connectez le Google Drive de l'entreprise dans la Developer Console. La clé API du projet doit autoriser au minimum les scopes <code>files:write</code> et <code>files:read</code> : écriture pour recevoir les CV, lecture pour les télécharger depuis le tableau de bord. Le backend utilise une identité externe opaque et stable pour l'application de recrutement (par exemple <code>recrutement-portail-entreprise</code>), générée et conservée côté serveur. N'utilise pas l'identifiant du candidat comme identité externe si l'entreprise doit ensuite retrouver tous les CV sous la même identité.</p>
 <p>En Drive individuel, chaque identité externe correspond au périmètre de son utilisateur final et son Drive doit être autorisé selon le parcours individuel prévu. Ce modèle n'est généralement pas le choix d'un formulaire public de recrutement qui doit centraliser les candidatures.</p>
 <h3>Étape A — Construire le formulaire HTML</h3>
 <pre>&lt;form id="cv-form" enctype="multipart/form-data"&gt;
@@ -130,7 +124,7 @@ form.addEventListener("submit", async event =&gt; {
     : (result.message || "Échec de l'envoi.");
 });
 &lt;/script&gt;</pre>
-<p>Le formulaire transmet le fichier uniquement à ton backend. Le navigateur ne connaît ni la clé API, ni les autres secrets d'authentification.</p>
+<p>Le formulaire transmet le fichier uniquement à votre backend. Le navigateur ne connaît ni la clé API, ni les autres secrets d'authentification.</p>
 <h3>Étape B — Recevoir puis transférer le fichier depuis Node.js / Express</h3>
 <pre>import express from "express";
 import multer from "multer";
@@ -169,7 +163,7 @@ app.post("/api/candidatures", receiveCv.single("file"), async (req, res) =&gt; {
   const result = await response.json();
   if (!response.ok) {
     return res.status(response.status).json({
-      message: result?.error?.message || "UDCShare a refusé le fichier."
+      message: result?.error?.message || "UDC Share a refusé le fichier."
     });
   }
 
@@ -181,34 +175,34 @@ app.post("/api/candidatures", receiveCv.single("file"), async (req, res) =&gt; {
     filename: result.file.name
   });
 });</pre>
-<p>Dans cet exemple, <code>UDCSHARE_API_KEY</code>, <code>UDCSHARE_API_CLIENT_ID</code> et <code>UDCSHARE_EXTERNAL_USER_ID</code> sont des variables d'environnement du backend. L'identité externe est stable et définie par l'entreprise ; les coordonnées du candidat et le poste visé doivent être enregistrés dans la base métier de l'entreprise, avec l'identifiant du fichier UDCShare pour créer le lien entre candidature et CV.</p>
+<p>Dans cet exemple, <code>UDCSHARE_API_KEY</code>, <code>UDCSHARE_API_CLIENT_ID</code> et <code>UDCSHARE_EXTERNAL_USER_ID</code> sont des variables d'environnement du backend. L'identité externe est stable et définie par l'entreprise ; les coordonnées du candidat et le poste visé doivent être enregistrés dans la base métier de l'entreprise, avec l'identifiant du fichier UDC Share pour créer le lien entre candidature et CV.</p>
 <h3>Étape C — Règles à ajouter avant Production</h3>
 <ul>
-<li>Ajoute une limite de taille, une liste de formats autorisés et un contrôle côté serveur. Le scan UDCShare ajoute son propre contrôle de sécurité ; une extension autorisée ne garantit pas l'acceptation du fichier.</li>
-<li>Ajoute un rate limit, une protection anti-robot (captcha ou mécanisme équivalent), une protection CSRF adaptée et une limite du nombre de fichiers par candidature.</li>
-<li>Ne relance pas automatiquement un upload après un timeout : vérifie d'abord la liste des fichiers pour éviter les doublons.</li>
-<li>Respecte les quotas de ton forfait et traite les statuts 409 (Drive), 413 (taille), 422 (fichier refusé) et 429 (quota/débit).</li>
-<li>Informe les candidats de la finalité de collecte, de la durée de conservation et de leurs droits. Définis une procédure de suppression et limite l'accès aux CV aux recruteurs autorisés.</li>
+<li>Ajoutez une limite de taille, une liste de formats autorisés et un contrôle côté serveur. Le scan UDC Share ajoute son propre contrôle de sécurité ; une extension autorisée ne garantit pas l'acceptation du fichier.</li>
+<li>Ajoutez un rate limit, une protection anti-robot (captcha ou mécanisme équivalent), une protection CSRF adaptée et une limite du nombre de fichiers par candidature.</li>
+<li>Ne relancez pas automatiquement un upload après un timeout : vérifiez d'abord la liste des fichiers pour éviter les doublons.</li>
+<li>Respectez les quotas de votre forfait et traitez les statuts 409 (Drive), 413 (taille), 422 (fichier refusé) et 429 (quota/débit).</li>
+<li>Informez les candidats de la finalité de collecte, de la durée de conservation et de leurs droits. Définissez une procédure de suppression et limitez l'accès aux CV aux recruteurs autorisés.</li>
 </ul>
-<p><a class="btn primary" href="/dropzone.html">Essayer la démo 5 — Recrutement digital</a> <a class="btn secondary" href="https://udcshare.com/api/docs#project-api" target="_blank" rel="noopener">Documentation API fichiers</a></p>
+<p><a class="btn primary" href="/dropzone.html">Essayer « Recevoir des candidatures »</a> <a class="btn" href="https://udcshare.com/api/docs#project-api" target="_blank" rel="noopener">Documentation API fichiers</a></p>
 
-<h3>Parcours complet de la démo 5 : campagnes multi-modèles</h3>
-<p>La démo NOVATECH propose plusieurs modèles métier modifiables : offre d'emploi, stage professionnel, recrutement marketing, candidature spontanée, concours/sélection et formulaire personnalisé. Le responsable peut activer/désactiver les pièces proposées, les rendre obligatoires ou facultatives, ajuster les questions et ajouter ses propres questions avant publication.</p>
+<h3>Le parcours complet du recrutement</h3>
+<p>L’essai NOVATECH propose plusieurs modèles métier modifiables : offre d'emploi, stage professionnel, recrutement marketing, candidature spontanée, concours/sélection et formulaire personnalisé. Le responsable peut activer/désactiver les pièces proposées, les rendre obligatoires ou facultatives, ajuster les questions et ajouter ses propres questions avant publication.</p>
 <ol>
-<li><strong>Responsable :</strong> il se connecte, choisit un modèle, renseigne l'intitulé et la description, configure les pièces et les questions, puis publie l'offre et partage son lien candidat.</li>
+<li><strong>Responsable :</strong> il se connecte, choisit un modèle, renseignez l'intitulé et la description, configurez les pièces et les questions, puis publiez l'offre et partagez son lien candidat.</li>
 <li><strong>Candidat :</strong> il ouvre le lien sans créer de compte NOVATECH ou Google, saisit son identité et ses coordonnées, répond aux questions propres à l'offre, puis joint chaque pièce demandée : CV, lettre de motivation, diplômes, attestation, portfolio ou pièce d'identité selon le modèle.</li>
-<li><strong>Transmission :</strong> le backend valide les réponses et chaque pièce, transmet les fichiers à UDCShare avec la clé conservée côté serveur et n'affiche un dossier comme confirmé qu'après réception des identifiants de fichiers attendus. Les tentatives incomplètes restent identifiables pour rapprochement.</li>
-<li><strong>Responsable :</strong> il consulte les candidats, les réponses et les documents, télécharge chaque pièce via une route protégée, ajoute des notes internes, attribue une étape et une note, puis exporte la liste en CSV.</li>
+<li><strong>Transmission :</strong> le backend valide les réponses et chaque pièce, transmet les fichiers à UDC Share avec la clé conservée côté serveur et n'affiche un dossier comme confirmé qu'après réception des identifiants de fichiers attendus. Les tentatives incomplètes restent identifiables pour rapprochement.</li>
+<li><strong>Responsable :</strong> il consulte les candidats, les réponses et les documents, télécharge chaque pièce via une route protégée, ajoute des notes internes, attribuez une étape et une note, puis exportez la liste en CSV.</li>
 </ol>
 <p>Le pipeline proposé est : reçu, en examen, présélectionné, épreuve, entretien, offre, recruté ou non retenu. Le modèle marketing contient des questions d'analyse de campagne ; les exercices plus longs peuvent être confiés séparément après présélection.</p>
 <h3>Où vont les informations et les documents ?</h3>
-<p>Les informations de candidature, les réponses et les références des fichiers restent dans les tables NOVATECH <code>userdemo_dropzone_campaigns</code> et <code>userdemo_dropzone_applications</code>, avec RLS par responsable. Les octets du CV, de la lettre et des pièces restent dans le Google Drive autorisé par la ressource UDCShare. Aucun candidat fictif n'est préchargé : chaque dossier provient d'une soumission réelle.</p>
-<div class="note warn">Pour la production, ajoutez une protection anti-robot (captcha ou équivalent), une politique de conservation et de suppression, une information de confidentialité conforme, une analyse antivirus adaptée, des limites de dépôt et un processus de traitement des envois partiels. La démo NOVATECH limite chaque document à 15 Mo et huit documents par candidature.</div>
+<p>Les informations de candidature, les réponses et les références des fichiers restent dans les tables NOVATECH <code>userdemo_dropzone_campaigns</code> et <code>userdemo_dropzone_applications</code>, avec RLS par responsable. Les octets du CV, de la lettre et des pièces restent dans le Google Drive autorisé par la ressource UDC Share. Aucun candidat fictif n'est préchargé : chaque dossier provient d'une soumission réelle.</p>
+<div class="note warn">Pour la production, ajoutez une protection anti-robot (captcha ou équivalent), une politique de conservation et de suppression, une information de confidentialité conforme, une analyse antivirus adaptée, des limites de dépôt et un processus de traitement des envois partiels. L’essai NOVATECH limite chaque document à 15 Mo et huit documents par candidature.</div>
 </section>
 
-<section id="application"><h2>7. Intégrer l'API dans ta propre application</h2>
+<section id="application"><h2>7. Intégrer l'API dans votre propre application</h2>
 <h3>Architecture recommandée</h3>
-<ol><li>Ton interface (React, Vue, HTML, application mobile) envoie une demande à ton propre backend.</li><li>Ton backend authentifie l'utilisateur de ton application et vérifie ses droits.</li><li>Le backend appelle UDCShare avec la clé API conservée côté serveur.</li><li>Ton backend renvoie à l'interface uniquement les données nécessaires.</li><li>Tu peux enregistrer dans ta propre base les métadonnées utiles à ton produit.</li></ol>
+<ol><li>Votre interface (React, Vue, HTML, application mobile) envoie une demande à votre propre backend.</li><li>Votre backend authentifie l'utilisateur de votre application et vérifie ses droits.</li><li>Le backend appelle UDC Share avec la clé API conservée côté serveur.</li><li>Votre backend renvoie à l'interface uniquement les données nécessaires.</li><li>Vous pouvez enregistrer dans votre propre base les métadonnées utiles à votre produit.</li></ol>
 <h3>Exemple de route backend Express</h3>
 <pre>import express from "express";
 
@@ -229,46 +223,48 @@ app.get("/api/udcshare/status", async (req, res) => {
     const body = await upstream.json();
     res.status(upstream.status).json(body);
   } catch {
-    res.status(502).json({ error: "UDCShare temporairement inaccessible" });
+    res.status(502).json({ error: "UDC Share temporairement inaccessible" });
   }
 });
 
 app.listen(3000);</pre>
-<p>Le code est un squelette pédagogique : ajoute l'authentification de tes utilisateurs, la validation des entrées, la limitation de débit et une gestion d'erreurs adaptée avant la mise en production.</p>
+<p>Le code est un squelette pédagogique : ajoutez l'authentification de vos utilisateurs, la validation des entrées, la limitation de débit et une gestion d'erreurs adaptée avant la mise en production.</p>
 <h3>Langages disponibles dans le dépôt</h3>
-<p>Les exemples téléchargeables présentent des intégrations côté serveur en Node.js, Python, PHP et Go. Si ton interface utilise JavaScript, React ou Vue, elle doit appeler ton propre backend relais : la clé secrète UDCShare reste exclusivement côté serveur. Tu peux adapter cette architecture à Laravel, Symfony, Django, FastAPI, .NET ou à un autre environnement HTTP.</p>
+<p>Les exemples téléchargeables présentent des intégrations côté serveur en Node.js, Python, PHP et Go. Si votre interface utilise JavaScript, React ou Vue, elle doit appeler votre propre backend relais : la clé secrète UDC Share reste exclusivement côté serveur. Vous pouvez adapter cette architecture à Laravel, Symfony, Django, FastAPI, .NET ou à un autre environnement HTTP.</p>
 </section>
 <section id="reponses"><h2>8. Lire les réponses et traiter les erreurs</h2>
-<p>Une réponse HTTP contient un code de statut et, souvent, un corps JSON. Vérifie toujours <code>response.ok</code> ou le code HTTP avant d'utiliser le résultat.</p>
+<p>Une réponse HTTP contient un code de statut et, souvent, un corps JSON. Vérifiez toujours <code>response.ok</code> ou le code HTTP avant d'utiliser le résultat.</p>
 <div class="grid">
-<div class="tile"><b>200 / 201</b><p class="small">Requête réussie ou ressource créée. Lis le corps de réponse.</p></div>
-<div class="tile"><b>400 / 422</b><p class="small">Entrée invalide ou paramètres manquants. Corrige la requête.</p></div>
-<div class="tile"><b>401 / 403</b><p class="small">Clé non valide, accès ou formule insuffisante. Vérifie les droits.</p></div>
+<div class="tile"><b>200 / 201</b><p class="small">Requête réussie ou ressource créée. Lisez le corps de réponse.</p></div>
+<div class="tile"><b>400 / 422</b><p class="small">Entrée invalide ou paramètres manquants. Corrigez la requête.</p></div>
+<div class="tile"><b>401 / 403</b><p class="small">Clé non valide, accès ou formule insuffisante. Vérifiez les droits.</p></div>
 <div class="tile"><b>413 / 429</b><p class="small">Fichier trop volumineux ou limite de requêtes/quota atteinte.</p></div>
 <div class="tile"><b>5xx</b><p class="small">Erreur serveur ou service temporairement indisponible. Réessaie prudemment.</p></div>
 </div>
-<p>Le format précis des erreurs dépend de la route. Affiche un message compréhensible à l'utilisateur, conserve le code HTTP pour le diagnostic et évite d'exposer les secrets ou les détails internes du serveur.</p>
+<p>Le format précis des erreurs dépend de la route. Affichez un message compréhensible à l'utilisateur, conservez le code HTTP pour le diagnostic et évitez d'exposer les secrets ou les détails internes du serveur.</p>
 </section>
-<section id="securite"><h2>9. Sécuriser ton intégration</h2>
-<ul><li><b>Clé API :</b> conserve-la côté serveur dans une variable d'environnement ou un gestionnaire de secrets.</li><li><b>Navigateur :</b> ne mets jamais une clé secrète dans React, Vue, JavaScript public, HTML ou une application mobile distribuée.</li><li><b>Git :</b> ajoute <code>.env</code> à <code>.gitignore</code> ; ne commite jamais une clé.</li><li><b>Comptes :</b> authentifie les utilisateurs de ton application et vérifie qu'ils ne peuvent accéder qu'à leurs propres ressources.</li><li><b>Quotas :</b> contrôle les appels et évite les boucles de retry agressives.</li><li><b>Transport :</b> utilise HTTPS et masque les clés dans les logs.</li></ul>
+<section id="securite"><h2>9. Sécuriser votre intégration</h2>
+<ul><li><b>Clé API :</b> conservez-la côté serveur dans une variable d'environnement ou un gestionnaire de secrets.</li><li><b>Navigateur :</b> ne mets jamais une clé secrète dans React, Vue, JavaScript public, HTML ou une application mobile distribuée.</li><li><b>Git :</b> ajoute <code>.env</code> à <code>.gitignore</code> ; ne commite jamais une clé.</li><li><b>Comptes :</b> authentifiez les utilisateurs de votre application et vérifiez qu'ils ne peuvent accéder qu'à leurs propres ressources.</li><li><b>Quotas :</b> contrôle les appels et évitez les boucles de retry agressives.</li><li><b>Transport :</b> utilise HTTPS et masquez les clés dans les logs.</li></ul>
 </section>
 <section id="exemples"><h2>10. Télécharger le code source de chaque démonstration</h2>
 <p>Chaque archive ne contient que le dossier autonome de la démonstration choisie : sources HTML, CSS, JavaScript, backend, fichier SQL de référence, <code>.env.example</code>, README et prompt IA. Elle ne contient ni le code de la plateforme NOVATECH, ni les comptes, ni les clés ou secrets du laboratoire.</p>
 <ul>
-<li><b>Démo 1 — Portail client :</b> <a href="https://api-novatech-test.udcshare.com/api/source-packs/demo-01/download">Télécharger le ZIP</a> · <a href="/prompt.html?demo=demo-01">Voir le prompt IA</a></li>
-<li><b>Démo 3 — OAuth / OpenID Connect :</b> <a href="https://api-novatech-test.udcshare.com/api/source-packs/demo-03/download">Télécharger le ZIP</a> · <a href="/prompt.html?demo=demo-03">Voir le prompt IA</a></li>
-<li><b>Démo 4 — OAuth + API fichiers :</b> <a href="https://api-novatech-test.udcshare.com/api/source-packs/demo-04/download">Télécharger le ZIP</a> · <a href="/prompt.html?demo=demo-04">Voir le prompt IA</a></li>
-<li><b>Démo 5 — Recrutement digital et Dropzone :</b> <a href="https://api-novatech-test.udcshare.com/api/source-packs/demo-05/download">Télécharger le ZIP</a> · <a href="/prompt.html?demo=demo-05">Voir le prompt IA</a></li>
+<li><b>Gérer des fichiers :</b> <a href="https://github.com/SALEMEDO/udcshare-api-examples/tree/staging/source-packs/demo-01-portail-client">Voir le code source</a> · <a href="/prompt.html?demo=demo-01">Voir le prompt IA</a></li>
+<li><b>Se connecter avec UDC Share :</b> <a href="https://github.com/SALEMEDO/udcshare-api-examples/tree/staging/source-packs/demo-03-oauth-login">Voir le code source</a> · <a href="/prompt.html?demo=demo-03">Voir le prompt IA</a></li>
+<li><b>Connexion et fichiers :</b> <a href="https://github.com/SALEMEDO/udcshare-api-examples/tree/staging/source-packs/demo-04-oauth-api">Voir le code source</a> · <a href="/prompt.html?demo=demo-04">Voir le prompt IA</a></li>
+<li><b>Recevoir des candidatures :</b> <a href="https://github.com/SALEMEDO/udcshare-api-examples/tree/staging/source-packs/demo-05-recrutement">Voir le code source</a> · <a href="/prompt.html?demo=demo-05">Voir le prompt IA</a></li>
 </ul>
-<p>Le prompt de chaque démonstration peut être lu ou copié indépendamment du ZIP. Il demande à l'IA de consulter la documentation Swagger/OpenAPI et la Developer Console UDCShare, de confirmer les endpoints, les permissions et les champs, puis de reconstruire le projet sans accéder au code NOVATECH.</p>
+<p>Le prompt de chaque démonstration peut être lu ou copié indépendamment du ZIP. Il demande à l'IA de consulter la documentation Swagger/OpenAPI et la Developer Console UDC Share, de confirmer les endpoints, les permissions et les champs, puis de reconstruire le projet sans accéder au code NOVATECH.</p>
 </section>
-<section id="parcours"><h2>11. Ton parcours de réalisation</h2>
-<ol><li>Crée un projet et sa ressource API dans Developer Console, puis récupère la clé et le <code>api_client_id</code>.</li><li>Lis <code>GET /usage</code> et vérifie <code>GET /apps/{clientId}/status</code>.</li><li>Liste les fichiers avec <code>GET /apps/{clientId}/files</code>.</li><li>Ajoute un fichier avec <code>POST /apps/{clientId}/files</code>.</li><li>Teste la suppression avec <code>DELETE /apps/{clientId}/files/{fileId}</code> sur un fichier de test.</li><li>Consulte <code>GET /stats</code>, puis teste les erreurs, quotas et droits.</li><li>Garde la clé et l'identifiant externe côté backend, jamais dans le navigateur.</li></ol>
-<div class="note">Besoin d'une réponse précise ? Ouvre Swagger, sélectionne une route, regarde ses paramètres et son exemple de réponse, puis reproduis-la dans ton langage. C'est la référence à suivre pour la version actuelle de l'API.</div>
-<p><a class="btn primary" href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Explorer l'API dans Swagger</a> <a class="btn secondary" href="/app.html">Essayer NOVATECH</a></p>
+<section id="parcours"><h2>11. Votre parcours de réalisation</h2>
+<ol><li>Créez un projet et sa ressource API dans Developer Console, puis récupérez la clé et le <code>api_client_id</code>.</li><li>Lisez <code>GET /usage</code> et vérifie <code>GET /apps/{clientId}/status</code>.</li><li>Listez les fichiers avec <code>GET /apps/{clientId}/files</code>.</li><li>Ajoutez un fichier avec <code>POST /apps/{clientId}/files</code>.</li><li>Testez la suppression avec <code>DELETE /apps/{clientId}/files/{fileId}</code> sur un fichier de test.</li><li>Consultez <code>GET /stats</code>, puis testez les erreurs, quotas et droits.</li><li>Gardez la clé et l'identifiant externe côté backend, jamais dans le navigateur.</li></ol>
+<div class="note">Besoin d'une réponse précise ? Ouvrez Swagger, sélectionnez une route, regardez ses paramètres et son exemple de réponse, puis reproduisez-la dans votre langage. C'est la référence à suivre pour la version actuelle de l'API.</div>
+<p><a class="btn primary" href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Explorer l'API dans Swagger</a> <a class="btn" href="/app.html">Essayer NOVATECH</a></p>
 </section>
 </article>
-</div>
 </main>
-<footer><div class="wrap"><span>© NOVATECH · Tutoriel d'intégration API UDCShare</span><span><a href="/">Accueil</a> · <a href="/app.html">Espace développeur</a> · <a href="https://udcshare.com/api/docs">Swagger UDCShare</a> · <a href="/confidentialite.html">Confidentialité et sécurité</a> · <a href="/conditions.html">Conditions</a> · <a href="https://udcshare.com/contact">Contact</a></span></div></footer>
-</body></html>
+<footer class="pied">NOVATECH est un espace d’essai de l’API <a href="https://udcshare.com">UDC Share</a><br><a href="/guide.html">Guide</a><a href="/confidentialite.html">Confidentialité</a><a href="/conditions.html">Conditions</a><a href="https://github.com/SALEMEDO/udcshare-api-examples" target="_blank" rel="noopener">Code source</a><a href="https://udcshare.com/contact" target="_blank" rel="noopener">Contact</a></footer>
+</div></div>
+
+</body>
+</html>

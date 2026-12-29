@@ -32,7 +32,7 @@ function decodeSegment(value){return JSON.parse(Buffer.from(value,"base64url").t
 async function getJwks(){
   if(jwksCache&&Date.now()<jwksExpires)return jwksCache;
   const response=await fetch(JWKS_ENDPOINT,{cache:"no-store",redirect:"manual",signal:AbortSignal.timeout(10000)});
-  if(!response.ok)throw new Error("Impossible de récupérer les clés publiques OIDC UDCShare.");
+  if(!response.ok)throw new Error("Impossible de récupérer les clés publiques OIDC UDC Share.");
   jwksCache=await response.json();jwksExpires=Date.now()+5*60*1000;return jwksCache;
 }
 async function verifyIdToken(token,nonce){
@@ -58,7 +58,7 @@ async function verifyIdToken(token,nonce){
   return claims;
 }
 app.get("/auth/udcshare",(req,res)=>{
-  if(!CLIENT_ID||!CLIENT_SECRET)return res.status(503).send("Configurez le client OAuth UDCShare sur le serveur.");
+  if(!CLIENT_ID||!CLIENT_SECRET)return res.status(503).send("Configurez le client OAuth UDC Share sur le serveur.");
   const state=random(),nonce=random(),verifier=random();
   req.session.oidcTransaction={state,nonce,verifier,createdAt:Date.now()};
   const url=new URL(AUTHORIZATION_ENDPOINT);
@@ -70,6 +70,8 @@ app.get("/auth/udcshare",(req,res)=>{
 });
 app.get("/auth/udcshare/callback",async(req,res)=>{
   const tx=req.session.oidcTransaction;delete req.session.oidcTransaction;
+  // La personne a touché « Refuser » : ce n'est pas une panne.
+  if(tx&&req.query.state===tx.state&&req.query.error==="access_denied")return res.redirect("/?oauth_error=denied");
   if(!tx||Date.now()-tx.createdAt>10*60*1000||!req.query.code||req.query.state!==tx.state){
     return res.redirect("/?oauth_error=state");
   }
@@ -96,11 +98,11 @@ app.get("/auth/udcshare/callback",async(req,res)=>{
     };
     req.session.scopes=SCOPES.split(/\s+/).filter(Boolean);
     res.redirect("/?connected=1");
-  }catch(error){console.error("UDCShare OIDC callback:",error.message);res.redirect("/?oauth_error=authorization");}
+  }catch(error){console.error("UDC Share OIDC callback:",error.message);res.redirect("/?oauth_error=authorization");}
 });
 app.get("/api/me",(req,res)=>{
-  if(!req.session.identity)return res.status(401).json({error:{message:"Aucune session UDCShare active."}});
+  if(!req.session.identity)return res.status(401).json({error:{message:"Aucune session UDC Share active."}});
   res.json({identity:req.session.identity,scopes:req.session.scopes||[]});
 });
 app.post("/auth/logout",(req,res)=>req.session.destroy(()=>{res.clearCookie("app_oidc_session");res.json({ok:true});}));
-app.listen(Number(process.env.PORT||3000),()=>console.log("Démo OAuth UDCShare sur "+APP_BASE_URL+" · callback "+REDIRECT_URI));
+app.listen(Number(process.env.PORT||3000),()=>console.log("Démo OAuth UDC Share sur "+APP_BASE_URL+" · callback "+REDIRECT_URI));

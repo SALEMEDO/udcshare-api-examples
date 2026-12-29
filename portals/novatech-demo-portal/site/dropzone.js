@@ -134,11 +134,11 @@
     hasApiConnection=Boolean(connection);
     if(!connection){
       $("dropzoneConnectionStatus").textContent="Configuration requise";$("dropzoneConnectionStatus").classList.add("bad");
-      $("dropzoneConnectionText").textContent="Connectez d’abord votre api_client_id et votre clé API dans le Laboratoire. La démo 5 réutilise cette connexion.";
+      $("dropzoneConnectionText").textContent="Connectez d’abord votre api_client_id et votre clé API dans Mon espace.";
       $("createCampaignBtn").disabled=true;
     }else{
       $("dropzoneConnectionStatus").textContent="API connectée";$("dropzoneConnectionStatus").classList.add("ok");
-      $("dropzoneConnectionText").textContent="Ressource connectée : "+(connection.label||"Projet UDCShare")+". Les pièces jointes des campagnes utilisent cette configuration API.";
+      $("dropzoneConnectionText").textContent="Ressource connectée : "+(connection.label||"Projet UDC Share")+". Les pièces jointes des campagnes utilisent cette configuration API.";
       $("createCampaignBtn").disabled=false;
     }
     $("dropzoneLogout").classList.remove("hidden");return true;

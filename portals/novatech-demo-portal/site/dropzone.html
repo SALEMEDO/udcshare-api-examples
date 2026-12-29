@@ -1,112 +1,28 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#102a25">
-  <meta name="description" content="Démo NOVATECH : espace responsable pour créer un recrutement, recevoir des CV et suivre les candidatures envoyées via UDCShare.">
-  <title>NOVATECH — Démo 5 · Gestion des candidatures</title>
-  <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/uix-pro-max.css">
-  <link rel="icon" href="/novatech-logo.svg" type="image/svg+xml">
-  <style>
-    .recruitment-wrap{max-width:1120px;margin:0 auto 54px}
-    .recruitment-hero{padding:34px 0 22px}
-    .recruitment-hero h1{font-size:clamp(30px,5vw,44px);line-height:1.08;letter-spacing:-.045em;margin:10px 0}
-    .recruitment-hero p{max-width:760px;color:var(--muted);margin:0}
-    .recruitment-stack{display:grid;gap:18px}
-    .recruitment-grid{display:grid;grid-template-columns:minmax(280px,.8fr) minmax(0,1.2fr);gap:18px;align-items:start}
-    .recruitment-fields{display:grid;gap:13px}
-    .recruitment-field{display:grid;gap:6px}
-    .recruitment-field label{font-size:12px;font-weight:800}
-    .recruitment-field input,.recruitment-field textarea,.recruitment-field select{width:100%;min-width:0;border:1px solid #dce6df;border-radius:10px;padding:11px 12px;color:var(--ink);background:#fff;font:inherit}
-    .recruitment-field textarea{min-height:100px;resize:vertical}
-    .recruitment-field small{font-size:11px;color:var(--muted);line-height:1.5}
-    .recruitment-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-    .recruitment-stat{border:1px solid var(--line);border-radius:14px;background:#fff;padding:16px;min-width:0}
-    .recruitment-stat span{display:block;color:var(--muted);font-size:11px;font-weight:700}
-    .recruitment-stat strong{display:block;margin-top:7px;font-size:clamp(24px,3vw,32px);line-height:1.05;letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
-    .recruitment-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-    .recruitment-toolbar h3{margin:0}
-    .recruitment-select{min-width:220px;max-width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px 12px;font:inherit}
-    .recruitment-link{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
-    .recruitment-link input{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font:12px ui-monospace,monospace;color:var(--ink);background:#f7faf8}
-    .recruitment-table-wrap{width:100%;overflow:auto;border:1px solid var(--line);border-radius:12px}
-    .recruitment-table{width:100%;border-collapse:collapse;min-width:850px;background:#fff}
-    .recruitment-table th{padding:12px 13px;text-align:left;background:#f2f7f3;color:#60736a;font-size:10px;letter-spacing:.05em;text-transform:uppercase}
-    .recruitment-table td{padding:12px 13px;border-top:1px solid #edf1ee;vertical-align:middle;font-size:12px}
-    .recruitment-table tr:hover td{background:#fbfdfb}
-    .recruitment-table .candidate-name{font-weight:850;color:var(--ink)}
-    .recruitment-table .candidate-meta{display:block;color:var(--muted);font-size:10px;margin-top:3px}
-    .recruitment-code{font:11px ui-monospace,monospace;color:#49665a;white-space:nowrap}
-    .recruitment-file{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-    .recruitment-empty{padding:34px 20px;text-align:center;color:var(--muted);font-size:13px}
-    .recruitment-note{padding:12px 14px;border-left:3px solid #c2933d;background:#fff8e9;border-radius:0 10px 10px 0;color:#715727;font-size:12px;line-height:1.6}
-    .recruitment-badge{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:5px 9px;font-size:10px;font-weight:800;background:#edf6ef;color:#286844}
-    .recruitment-badge.closed{background:#f2f3f2;color:#69756e}
-    .recruitment-actions{display:flex;gap:8px;flex-wrap:wrap}
-    .recruitment-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
-    .schema-editor{display:grid;gap:8px}
-    .schema-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fbfdfb}
-    .schema-item strong{font-size:12px}
-    .schema-item small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
-    .schema-toggle{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);white-space:nowrap}
-    .schema-toggle input{accent-color:var(--green)}
-    .custom-question-row{display:grid;grid-template-columns:minmax(0,1fr) 140px auto;gap:8px}
-    .custom-question-row input,.custom-question-row select{min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px;font:inherit}
-    .application-control{display:grid;gap:6px;min-width:125px}
-    .application-control select,.application-control input,.application-control textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:7px;font:inherit;font-size:11px;background:#fff}
-    .application-docs{display:grid;gap:6px;min-width:150px}
-    .application-doc{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-    .application-doc button{border:0;background:transparent;color:#246d49;text-decoration:underline;font-size:10px;font-weight:700;padding:0}
-    .application-review{display:grid;gap:6px}
-    .application-review textarea{min-width:145px;min-height:48px}
-    .application-expanded{margin-top:6px;font-size:11px;white-space:pre-wrap;color:var(--muted)}
-    .application-review-btn{font-size:10px;padding:6px 8px}
-    .stage-stats{display:flex;gap:8px;flex-wrap:wrap}
-    .stage-stat{padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:#fbfdfb;font-size:10px;color:var(--muted)}
-    .stage-stat b{color:var(--ink);margin-left:4px}
-    .recruitment-login{max-width:600px;margin:30px auto}
-    .recruitment-status{font-size:11px;color:var(--muted)}
-    @media(max-width:900px){.recruitment-grid{grid-template-columns:1fr}.recruitment-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:600px){
-      .recruitment-wrap{width:calc(100% - 26px)}
-      .recruitment-hero{padding-top:26px}
-      .recruitment-stats{gap:8px}
-      .recruitment-stat{padding:12px}
-      .recruitment-stat span{font-size:10px}
-      .recruitment-link{grid-template-columns:1fr 1fr}
-      .recruitment-link input{grid-column:1/-1}
-      .recruitment-toolbar{align-items:stretch}
-      .recruitment-select{width:100%;min-width:0}
-      .recruitment-pagination{align-items:stretch}
-    }
-    .demo-engagement{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 18px;font-size:12px;color:var(--muted)}
-    .demo-engagement>*{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:#fff;color:var(--ink);font:inherit;text-decoration:none}
-    .demo-engagement a,.demo-engagement button{cursor:pointer}
-    .demo-engagement [hidden]{display:none}
-    .demo-engagement button:disabled{opacity:.6;cursor:wait}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff" id="theme-color-meta">
+<title>Recevoir des candidatures | NOVATECH</title>
+<meta name="description" content="Formulaire public, dépôt du CV et suivi des dossiers avec l’API UDC Share.">
+<link rel="icon" href="/novatech-logo.svg" type="image/svg+xml">
+<script src="/theme.js?v=20261229a"></script>
+<link rel="stylesheet" href="/nova.css?v=20261229a">
 </head>
 <body>
-<header class="topbar">
-  <a class="brand" href="/"><span class="brand-mark">N</span><span>NOVATECH<small>DEVELOPER PLAYGROUND</small></span></a>
-  <div class="top-actions">
-    <a class="btn ghost" href="/app.html">Espace développeur</a>
-    <a class="btn ghost" href="/guide.html#dropzone">Tutoriel Dropzone</a>
-    <button id="dropzoneLogout" class="btn ghost hidden" type="button">Se déconnecter</button>
-  </div>
-</header>
-<main class="container recruitment-wrap">
-  <section class="recruitment-hero">
-    <span class="eyebrow">DÉMO 5 · RECRUTEMENT DIGITAL</span>
-    <h1>Gestion des candidatures</h1>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="barre"><details class="menu-tel"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><nav class="menu" aria-label="Menu"><a href="/">Accueil</a><a href="/app.html">Mon espace</a><b>Essais</b><a href="/client-portal.html">Gérer des fichiers</a><a href="/app.html#playground">Tester les appels</a><a href="/oauth-login.html">Se connecter avec UDC Share</a><a href="/oauth-files.html">Connexion et fichiers</a><a href="/dropzone.html" aria-current="page">Recevoir des candidatures</a><b>Aide</b><a href="/guide.html">Guide</a><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Documentation de l’API</a></nav></details><a class="brand" href="/"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="var(--vert)"/><path d="M9 30V10h4.5l9.5 13.5V10H27v20h-4.5L13 16.5V30z" fill="var(--sur)"/></svg>NOVATECH</a><button class="theme-toggle" type="button" data-theme-toggle>Auto</button><button id="dropzoneLogout" class="btn small hidden" type="button">Se déconnecter</button></header>
+<div class="arret" role="status" data-arret hidden>Le serveur de NOVATECH ne répond pas pour le moment. Les essais et la connexion sont arrêtés. Le guide et le code source restent accessibles.</div>
+<div class="cadre"><nav class="menu" aria-label="Menu"><a href="/">Accueil</a><a href="/app.html">Mon espace</a><b>Essais</b><a href="/client-portal.html">Gérer des fichiers</a><a href="/app.html#playground">Tester les appels</a><a href="/oauth-login.html">Se connecter avec UDC Share</a><a href="/oauth-files.html">Connexion et fichiers</a><a href="/dropzone.html" aria-current="page">Recevoir des candidatures</a><b>Aide</b><a href="/guide.html">Guide</a><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Documentation de l’API</a></nav><div>
+<main id="contenu" class="page">
+<section class="recruitment-hero">
+    <h1>Recevoir des candidatures</h1>
     <p>Créez une offre, partagez un lien public aux candidats, puis suivez les dossiers réellement envoyés. Le candidat remplit ses informations avant de déposer son CV en seconde étape.</p>
     <div class="demo-engagement" data-demo-engagement data-demo-record-view="true" data-demo-slug="recrutement"><span data-views>Chargement des vues…</span><span data-likes>Chargement des J'aime…</span><a data-like-login href="/app.html?next=%2Fdropzone.html">Se connecter pour aimer</a><button data-like-toggle hidden type="button">J'aime</button></div>
   </section>
 
   <section id="dropzoneLogin" class="panel recruitment-login hidden">
-    <span class="eyebrow">ESPACE RESPONSABLE</span>
     <h3>Connectez-vous pour gérer le recrutement</h3>
     <p class="subtle">Le responsable utilise son espace NOVATECH et sa configuration API existante. Les candidats, eux, n'ont pas besoin de compte NOVATECH.</p>
     <a class="btn primary" href="/app.html?next=%2Fdropzone.html">Connexion / Inscription</a>
@@ -115,17 +31,16 @@
   <section id="dropzoneWorkspace" class="recruitment-stack hidden">
     <section class="panel">
       <div class="panel-title">
-        <div><span class="eyebrow">RESSOURCE UDCSHARE</span><h3>Connexion de stockage</h3></div>
+        <div><h3>Connexion de stockage</h3></div>
         <span id="dropzoneConnectionStatus" class="status-pill">Vérification…</span>
       </div>
-      <p id="dropzoneConnectionText" class="subtle">La démo réutilise la configuration API partagée des démos 1 et 2. Les CV restent dans le Google Drive de la ressource UDCShare.</p>
-      <p class="recruitment-note">Pour recevoir puis télécharger les CV, configurez votre ressource UDCShare en <b>Drive entreprise</b>, connectez le Drive du responsable et activez les permissions API <code>files:write</code> et <code>files:read</code>. Utilisez des données de test pendant l'essai.</p>
+      <p id="dropzoneConnectionText" class="subtle">Cet essai reprend les identifiants de Mon espace. Les CV restent dans le Google Drive de la ressource UDC Share.</p>
+      <p class="recruitment-note">Pour recevoir puis télécharger les CV, configurez votre ressource UDC Share en <b>Drive entreprise</b>, connectez le Drive du responsable et activez les permissions API <code>files:write</code> et <code>files:read</code>. Utilisez des données de test pendant l'essai.</p>
       <a class="btn small ghost" href="/app.html#connectionForm">Gérer la configuration API</a>
     </section>
 
     <div class="recruitment-grid">
       <section class="panel">
-        <span class="eyebrow">ÉTAPE RESPONSABLE · 01</span>
         <h3>Créer une campagne</h3>
         <p class="subtle">Définissez le poste à pourvoir et les informations utiles aux candidats.</p>
         <form id="campaignForm" class="recruitment-fields">
@@ -179,8 +94,8 @@
 
       <section class="panel">
         <div class="panel-title">
-          <div><span class="eyebrow">LIEN CANDIDAT</span><h3>Partager le formulaire public</h3></div>
-          <span class="step-icon">01 → 02</span>
+          <div><h3>Partager le formulaire public</h3></div>
+          
         </div>
         <p class="subtle">Le lien mène à un formulaire en deux étapes. Il peut être partagé par e-mail, WhatsApp ou sur le site de l'entreprise.</p>
         <div id="publicLinkPanel" class="hidden">
@@ -203,7 +118,7 @@
 
     <section class="panel">
       <div class="recruitment-toolbar">
-        <div><span class="eyebrow">TABLEAU DE BORD · RESPONSABLE</span><h3>Suivi des candidatures</h3></div>
+        <div><h3>Suivi des candidatures</h3></div>
         <select id="campaignSelect" class="recruitment-select" aria-label="Sélectionner une campagne">
           <option value="">Aucune campagne créée</option>
         </select>
@@ -220,14 +135,14 @@
 
     <section class="panel">
       <div class="recruitment-toolbar">
-        <div><span class="eyebrow">DOSSIERS ENVOYÉS</span><h3>Liste des candidats</h3></div>
+        <div><h3>Liste des candidats</h3></div>
         <div class="recruitment-actions">
           <input id="candidateSearch" class="recruitment-select" style="min-width:210px" type="search" placeholder="Rechercher un candidat…" aria-label="Rechercher un candidat">
           <button id="exportApplications" class="btn small ghost" type="button">Exporter CSV</button>
           <button id="refreshApplications" class="btn small ghost" type="button">Actualiser</button>
         </div>
       </div>
-      <p class="subtle">Seules les candidatures dont le CV a été envoyé et confirmé par UDCShare figurent dans cette liste. Les coordonnées et les fichiers ne sont visibles que par le responsable connecté.</p>
+      <p class="subtle">Seules les candidatures dont le CV a été envoyé et confirmé par UDC Share figurent dans cette liste. Les coordonnées et les fichiers ne sont visibles que par le responsable connecté.</p>
       <div class="recruitment-table-wrap">
         <table class="recruitment-table">
           <thead><tr><th>Référence</th><th>Candidat</th><th>Contact</th><th>Documents reçus</th><th>Étape</th><th>Note /100</th><th>Date de dépôt</th><th>Gestion</th></tr></thead>
@@ -245,13 +160,15 @@
       </div>
       <p id="applicationsMessage" class="message hidden" role="status"></p>
     </section>
-    <div class="recruitment-note">Les dossiers affichés proviennent uniquement de vrais envois effectués via le formulaire candidat. NOVATECH ne précharge aucun nom fictif. Les fichiers binaires restent dans le Google Drive UDCShare du projet ; les informations de candidature sont conservées dans la base NOVATECH pour permettre le suivi.</div>
+    <div class="recruitment-note">Les dossiers affichés proviennent uniquement de vrais envois effectués via le formulaire candidat. NOVATECH ne précharge aucun nom fictif. Les fichiers binaires restent dans le Google Drive UDC Share du projet ; les informations de candidature sont conservées dans la base NOVATECH pour permettre le suivi.</div>
   </section>
   <p id="dropzonePageMessage" class="message hidden" role="status"></p>
 </main>
-<footer><div class="container footer-inner"><span><b>NOVATECH</b> · Démo 5 — Recrutement digital</span><nav class="flinks" aria-label="Navigation"><a href="/">Accueil</a><a href="/guide.html">Guide</a><a href="/app.html">Espace développeur</a><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Documentation API</a></nav></div></footer>
+<footer class="pied">NOVATECH est un espace d’essai de l’API <a href="https://udcshare.com">UDC Share</a><br><a href="/guide.html">Guide</a><a href="/confidentialite.html">Confidentialité</a><a href="/conditions.html">Conditions</a><a href="https://github.com/SALEMEDO/udcshare-api-examples" target="_blank" rel="noopener">Code source</a><a href="https://udcshare.com/contact" target="_blank" rel="noopener">Contact</a></footer>
+</div></div>
 <script src="/config.js"></script>
 <script src="/engagement.js?v=20261201a" defer></script>
 <script src="/dropzone.js" defer></script>
+<script src="/nova.js?v=20261229a" defer></script>
 </body>
 </html>

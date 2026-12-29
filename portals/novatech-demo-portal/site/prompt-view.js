@@ -2,10 +2,10 @@
   "use strict";
   const demo = new URLSearchParams(window.location.search).get("demo") || "";
   const demos = {
-    "demo-01": { label: "Démo 1 — Portail de gestion des fichiers", prompt: "/prompts/demo-01.md", source: "source-packs/demo-01-portail-client" },
-    "demo-03": { label: "Démo 3 — Connexion OAuth / OpenID Connect", prompt: "/prompts/demo-03.md", source: "source-packs/demo-03-oauth-login" },
-    "demo-04": { label: "Démo 4 — Connexion OAuth + API fichiers", prompt: "/prompts/demo-04.md", source: "source-packs/demo-04-oauth-api" },
-    "demo-05": { label: "Démo 5 — Recrutement digital et Dropzone", prompt: "/prompts/demo-05.md", source: "source-packs/demo-05-recrutement" }
+    "demo-01": { label: "Gérer des fichiers", prompt: "/prompts/demo-01.md", source: "source-packs/demo-01-portail-client" },
+    "demo-03": { label: "Se connecter avec UDC Share", prompt: "/prompts/demo-03.md", source: "source-packs/demo-03-oauth-login" },
+    "demo-04": { label: "Connexion et fichiers", prompt: "/prompts/demo-04.md", source: "source-packs/demo-04-oauth-api" },
+    "demo-05": { label: "Recevoir des candidatures", prompt: "/prompts/demo-05.md", source: "source-packs/demo-05-recrutement" }
   };
   const $ = id => document.getElementById(id);
   const selected = demos[demo];
@@ -25,7 +25,7 @@
   sourceLink.href = "https://github.com/SALEMEDO/udcshare-api-examples/tree/staging/" + selected.source;
   sourceLink.target = "_blank";
   sourceLink.rel = "noopener noreferrer";
-  sourceLink.textContent = "Consulter le code source de cette démo sur GitHub";
+  sourceLink.textContent = "Voir le code source";
   copyButton.disabled = true;
 
   async function loadPrompt() {

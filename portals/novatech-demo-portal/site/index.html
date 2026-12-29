@@ -1,205 +1,42 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#050b0a" id="theme-color-meta">
-  <script src="/theme.js"></script>
-  <meta name="description" content="NOVATECH Developer Playground : découvrez, connectez et testez vos propres API UDCShare dans un espace développeur personnel et sécurisé.">
-  <title>NOVATECH — Espace développeur</title>
-  <link rel="stylesheet" href="/home.css?v=20261201a">
-  <style>
-    .source-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-    .source-tools .btn{font-size:11px;white-space:normal}
-
-    .mark{background:none!important;box-shadow:none!important;padding:0!important;overflow:hidden}
-    .mark-svg{display:block;border-radius:12px;box-shadow:0 8px 24px rgba(183,139,57,.35)}
-    .powered-by{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
-    .powered-by-icon{width:18px;height:18px;flex:none}
-    .powered-by strong{color:var(--accent-2);font-weight:700}
-  </style>
-  <link rel="icon" href="/novatech-logo.svg" type="image/svg+xml">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff" id="theme-color-meta">
+<title>NOVATECH : essayer l’API UDC Share</title>
+<meta name="description" content="Cinq essais pour découvrir l’API UDC Share avec votre propre projet, le code source et un guide.">
+<link rel="icon" href="/novatech-logo.svg" type="image/svg+xml">
+<script src="/theme.js?v=20261229a"></script>
+<link rel="stylesheet" href="/nova.css?v=20261229a">
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
-
-<header class="top">
-  <div class="wrap top__in">
-    <a class="brand" href="/" aria-label="NOVATECH, accueil"><svg class="mark-svg" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="40" height="40">
-  <defs><linearGradient id="ng-h" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f3d98e"/><stop offset="100%" stop-color="#b78b39"/></linearGradient></defs>
-  <rect width="40" height="40" rx="10" fill="url(#ng-h)"/>
-  <path d="M9 30V10h4.5l9.5 13.5V10H27v20h-4.5L13 16.5V30z" fill="#0a1f18"/>
-</svg><span class="brand__name">NOVATECH<small>DEVELOPER PLAYGROUND</small></span></a>
-    <nav class="nav" aria-label="Navigation principale">
-      <a href="#demonstrations">Démonstrations</a>
-      <a href="#fonctionnement">Comment ça marche</a>
-      <a href="/guide.html">Guide</a>
-      <a href="#demonstrations">Sources et prompts IA</a>
-      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Changer le thème" title="Thème automatique, clair ou sombre">Auto</button>
-      <a class="btn btn--primary btn--sm" href="/app.html" data-novatech-auth-link data-auth-state="unknown">Connexion</a>
-    </nav>
-  </div>
-</header>
-
-<main id="contenu">
-  <section class="wrap hero" aria-labelledby="titre">
-    <div>
-      <span class="eyebrow">L'environnement des développeurs</span>
-      <h1 id="titre">Vos API.<br><em>Vos projets. Vos tests.</em></h1>
-      <p class="lead">NOVATECH est le laboratoire public pour découvrir et tester les API UDCShare. Créez votre compte ou connectez-vous une seule fois avant d'utiliser les démonstrations. Vos configurations API et OAuth restent enregistrées dans votre espace personnel.</p>
-      <div class="actions">
-        <a class="btn btn--primary" href="/app.html?next=%2Fclient-portal.html">Ouvrir le portail de gestion des fichiers <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        <a class="btn btn--ghost" href="/app.html">Ouvrir le Laboratoire de test API</a>
-      </div>
-      <ul class="ticks">
-        <li><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m3 8 3 3 7-7"/></svg>Inscription gratuite</li>
-        <li><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m3 8 3 3 7-7"/></svg>Espaces indépendants</li>
-        <li><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m3 8 3 3 7-7"/></svg>Clés chiffrées</li>
-      </ul>
-    </div>
-
-    <div class="term" role="img" aria-label="Exemple de commande : connexion d'un projet à l'API de test et état prêt">
-      <div class="term__bar" aria-hidden="true"><i></i><i></i><i></i><span>novatech / developer-console</span></div>
-      <pre aria-hidden="true"><span class="c-dim">$</span> novatech connect <span class="c-key">--project</span> <span class="c-str">mon-projet</span>
-<span class="c-ok">ok</span> espace personnel prêt
-<span class="c-ok">ok</span> identifiants protégés
-<span class="c-ok">ok</span> environnement de test actif
-
-<span class="c-dim">GET</span> /v1/apps/<span class="c-str">{clientId}</span>/status
- <span class="c-ok">200 OK</span>  { <span class="c-key">"drive"</span>: <span class="c-str">"connected"</span> }</pre>
-      <div class="term__status" aria-hidden="true"><span class="pulse">API prête à explorer</span><span>sandbox</span></div>
-    </div>
-  </section>
-
-  <section class="wrap sec sec--tight" id="demonstrations" aria-labelledby="t-demos">
-    <div class="head">
-      <span class="eyebrow">Les démonstrations NOVATECH</span>
-      <h2 id="t-demos">Découvrez ce que l'API permet de construire.</h2>
-      <p>Explorez le portail de fichiers, le Playground API, deux intégrations OAuth et un portail de recrutement digital multi-modèles.</p>
-    </div>
-    <div class="demos">
-      <article class="demo">
-        <div class="demo__shot" aria-hidden="true">
-          <div class="frame"><iframe src="/client-portal.html" loading="lazy" tabindex="-1" sandbox="allow-scripts allow-same-origin" title="Aperçu : Portail de gestion des fichiers"></iframe></div>
-        </div>
-        <div class="demo__body">
-          <span class="tag">DÉMO 1 · PORTAIL CLIENT</span>
-          <h3>Portail de gestion des fichiers</h3>
-          <p>Envoyez, consultez, téléchargez et gérez les fichiers de votre propre espace UDCShare depuis une interface client.</p>
-          <div class="stats" data-demo-engagement data-demo-record-view="true" data-demo-slug="portail-client"><span data-views>Chargement des vues…</span><span data-likes>Chargement des J'aime…</span><a data-like-login href="/app.html?next=%2F">Se connecter pour aimer</a><button data-like-toggle hidden type="button">J'aime</button></div>
-          <div class="demo__cta"><a class="btn btn--primary" href="/app.html?next=%2Fclient-portal.html">Ouvrir le portail de gestion des fichiers <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
-          <div class="source-tools"><a class="btn btn--ghost btn--sm" href="https://api-novatech-test.udcshare.com/api/source-packs/demo-01/download">Télécharger le code source ZIP</a><a class="btn btn--ghost btn--sm" href="/prompt.html?demo=demo-01">Voir le prompt IA</a></div>
-        </div>
-      </article>
-
-      <article class="demo">
-        <div class="demo__shot" aria-hidden="true">
-          <div class="frame"><iframe src="/app.html" loading="lazy" tabindex="-1" sandbox="allow-scripts allow-same-origin" title="Aperçu : Laboratoire de test API"></iframe></div>
-        </div>
-        <div class="demo__body">
-          <span class="tag">DÉMO 2 · API PLAYGROUND</span>
-          <h3>Laboratoire de test API</h3>
-          <p>Connectez votre projet, vérifiez son état, testez les opérations API et consultez les fichiers ainsi que les quotas depuis votre espace personnel.</p>
-          <div class="stats" data-demo-engagement data-demo-record-view="true" data-demo-slug="playground-api"><span data-views>Chargement des vues…</span><span data-likes>Chargement des J'aime…</span><a data-like-login href="/app.html?next=%2F">Se connecter pour aimer</a><button data-like-toggle hidden type="button">J'aime</button></div>
-          <div class="demo__cta"><a class="btn btn--ghost" href="/app.html">Ouvrir le Laboratoire de test API <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
-        </div>
-      </article>
-
-      <article class="demo">
-        <div class="demo__shot" aria-hidden="true">
-          <div class="frame"><iframe src="/oauth-login.html" loading="lazy" tabindex="-1" sandbox="allow-scripts allow-same-origin" title="Aperçu : Connexion et identité UDCShare"></iframe></div>
-        </div>
-        <div class="demo__body">
-          <span class="tag">OAUTH 2.0 · OPENID CONNECT</span>
-          <h3>Connexion et identité UDCShare</h3>
-          <p>Permettez à vos utilisateurs de se connecter avec leur compte UDCShare, puis récupérez uniquement leur identité et les informations qu’ils autorisent.</p>
-          <div class="stats" data-demo-engagement data-demo-record-view="true" data-demo-slug="oauth-login"><span data-views>Chargement des vues…</span><span data-likes>Chargement des J'aime…</span><a data-like-login href="/app.html?next=%2Foauth-login.html">Se connecter pour aimer</a><button data-like-toggle hidden type="button">J'aime</button></div>
-          <div class="demo__cta"><a class="btn btn--ghost" href="/app.html?next=%2Foauth-login.html">Tester la connexion et l’identité UDCShare <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
-          <div class="source-tools"><a class="btn btn--ghost btn--sm" href="https://api-novatech-test.udcshare.com/api/source-packs/demo-03/download">Télécharger le code source ZIP</a><a class="btn btn--ghost btn--sm" href="/prompt.html?demo=demo-03">Voir le prompt IA</a></div>
-        </div>
-      </article>
-
-      <article class="demo">
-        <div class="demo__shot" aria-hidden="true">
-          <div class="frame"><iframe src="/oauth-files.html" loading="lazy" tabindex="-1" sandbox="allow-scripts allow-same-origin" title="Aperçu : Connexion et gestion des fichiers"></iframe></div>
-        </div>
-        <div class="demo__body">
-          <span class="tag">OAUTH 2.0 + API</span>
-          <h3>Connexion et gestion des fichiers</h3>
-          <p>Associez la connexion UDCShare à votre ressource API pour que vos utilisateurs puissent consulter, envoyer et supprimer les fichiers autorisés de leur projet.</p>
-          <div class="stats" data-demo-engagement data-demo-record-view="true" data-demo-slug="oauth-files"><span data-views>Chargement des vues…</span><span data-likes>Chargement des J'aime…</span><a data-like-login href="/app.html?next=%2Foauth-files.html">Se connecter pour aimer</a><button data-like-toggle hidden type="button">J'aime</button></div>
-          <div class="demo__cta"><a class="btn btn--ghost" href="/app.html?next=%2Foauth-files.html">Tester la connexion et la gestion des fichiers <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
-          <div class="source-tools"><a class="btn btn--ghost btn--sm" href="https://api-novatech-test.udcshare.com/api/source-packs/demo-04/download">Télécharger le code source ZIP</a><a class="btn btn--ghost btn--sm" href="/prompt.html?demo=demo-04">Voir le prompt IA</a></div>
-        </div>
-      </article>
-      <article class="demo">
-        <div class="demo__shot" aria-hidden="true">
-          <div class="frame"><iframe src="/dropzone.html" loading="lazy" tabindex="-1" sandbox="allow-scripts allow-same-origin" title="Aperçu : Formulaire candidat et suivi des dossiers"></iframe></div>
-        </div>
-        <div class="demo__body">
-          <span class="tag">DÉMO 5 · RECRUTEMENT DIGITAL</span>
-          <h3>Formulaire candidat et suivi des dossiers</h3>
-          <p>Emploi, stage, marketing, candidature spontanée ou concours : le responsable configure les pièces et questions. Les candidats transmettent leur dossier ; le recruteur consulte les documents, évalue les candidatures et suit les étapes.</p>
-          <div class="stats" data-demo-engagement data-demo-record-view="true" data-demo-slug="recrutement"><span data-views>Chargement des vues…</span><span data-likes>Chargement des J'aime…</span><a data-like-login href="/app.html?next=%2Fdropzone.html">Se connecter pour aimer</a><button data-like-toggle hidden type="button">J'aime</button></div>
-          <div class="demo__cta"><a class="btn btn--ghost" href="/app.html?next=%2Fdropzone.html">Essayer la Dropzone de réception <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
-          <div class="source-tools"><a class="btn btn--ghost btn--sm" href="https://api-novatech-test.udcshare.com/api/source-packs/demo-05/download">Télécharger le code source ZIP</a><a class="btn btn--ghost btn--sm" href="/prompt.html?demo=demo-05">Voir le prompt IA</a></div>
-        </div>
-      </article>
-    </div>
-  </section>
-
-  <section class="wrap sec" id="fonctionnement" aria-labelledby="t-steps">
-    <div class="head">
-      <span class="eyebrow">En trois étapes</span>
-      <h2 id="t-steps">De l'inscription au premier appel.</h2>
-      <p>Un parcours court, pensé pour tester sans rien casser.</p>
-    </div>
-    <ol class="steps">
-      <li><h3>Créez votre espace</h3><p>Inscrivez-vous gratuitement : votre espace NOVATECH est personnel et indépendant des autres développeurs.</p></li>
-      <li><h3>Configurez une seule fois votre API</h3><p>Renseignez l'identifiant <code>api_client_id</code> et votre clé API privée. NOVATECH découvre automatiquement l'adresse et la version de l'API. Cette configuration est partagée entre la démo 1 (portail de fichiers) et la démo 2 (laboratoire API).</p></li>
-      <li><h3>Testez et gardez la trace</h3><p>Vérifiez l'état du projet, consultez les fichiers et retrouvez vos résultats à la prochaine connexion.</p></li>
-    </ol>
-  </section>
-
-  <section class="wrap sec sec--tight" id="fonctionnalites" aria-labelledby="t-feat">
-    <div class="head">
-      <span class="eyebrow">Un espace fait pour expérimenter</span>
-      <h2 id="t-feat">Tout commence dans votre espace.</h2>
-      <p>Un environnement simple pour configurer vos accès, lancer vos essais et retrouver vos résultats.</p>
-    </div>
-    <div class="feats">
-      <article class="feat"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 8 4 12l4 4M16 8l4 4-4 4M14 5l-4 14"/></svg></span><h3>Connectez votre API</h3><p>Ajoutez l'adresse de votre API, l'identifiant de votre projet et votre propre clé d'accès.</p></article>
-      <article class="feat"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 2 4 14h7l-1 8 10-13h-7z"/></svg></span><h3>Testez les fonctionnalités</h3><p>Vérifiez l'état du projet, consultez les fichiers et explorez les informations de consommation disponibles.</p></article>
-      <article class="feat"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span><h3>Gardez votre historique</h3><p>Retrouvez vos configurations et vos résultats lors de vos prochaines connexions.</p></article>
-    </div>
-  </section>
-
-  <section class="wrap sec sec--tight" id="faq" aria-labelledby="t-faq">
-    <div class="head"><span class="eyebrow">Questions fréquentes</span><h2 id="t-faq">Avant de commencer.</h2></div>
-    <div class="faq"><details><summary>NOVATECH est-il gratuit ?</summary><p>Oui, la création d'un compte de démonstration est gratuite. Les appels faits avec votre clé consomment les quotas de votre propre projet UDCShare.</p></details><details><summary>Où sont stockés mes fichiers ?</summary><p>Dans le Google Drive connecté à votre projet UDCShare. NOVATECH les relaie sans les enregistrer ; un envoi est limité à 50 Mo.</p></details><details><summary>Ma clé API est-elle protégée ?</summary><p>Elle est envoyée en HTTPS, chiffrée en AES-256-GCM avant enregistrement et n'est jamais renvoyée au navigateur.</p></details><details><summary>Puis-je utiliser de vraies données ?</summary><p>Non. C'est un environnement public de test : utilisez des fichiers fictifs et une clé Sandbox.</p></details><details><summary>Que faire si un test échoue ?</summary><p>Vérifiez l'identifiant api_client_id, la clé et la connexion Google Drive de votre projet, puis consultez le guide.</p></details></div>
-  </section>
-
-  <section class="wrap cta" aria-labelledby="t-cta">
-    <div><h2 id="t-cta">Prêt à commencer ?</h2><p>Créez votre compte NOVATECH et accédez à votre espace développeur personnel.</p></div>
-    <a class="btn btn--primary" href="/app.html">Ouvrir mon espace <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-  </section>
+<header class="barre"><details class="menu-tel"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><nav class="menu" aria-label="Menu"><a href="/" aria-current="page">Accueil</a><a href="/app.html">Mon espace</a><b>Essais</b><a href="/client-portal.html">Gérer des fichiers</a><a href="/app.html#playground">Tester les appels</a><a href="/oauth-login.html">Se connecter avec UDC Share</a><a href="/oauth-files.html">Connexion et fichiers</a><a href="/dropzone.html">Recevoir des candidatures</a><b>Aide</b><a href="/guide.html">Guide</a><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Documentation de l’API</a></nav></details><a class="brand" href="/"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="var(--vert)"/><path d="M9 30V10h4.5l9.5 13.5V10H27v20h-4.5L13 16.5V30z" fill="var(--sur)"/></svg>NOVATECH</a><button class="theme-toggle" type="button" data-theme-toggle>Auto</button><a class="btn small primary" href="/app.html" data-novatech-auth-link data-auth-state="unknown">Connexion</a></header>
+<div class="arret" role="status" data-arret hidden>Le serveur de NOVATECH ne répond pas pour le moment. Les essais et la connexion sont arrêtés. Le guide et le code source restent accessibles.</div>
+<div class="cadre"><nav class="menu" aria-label="Menu"><a href="/" aria-current="page">Accueil</a><a href="/app.html">Mon espace</a><b>Essais</b><a href="/client-portal.html">Gérer des fichiers</a><a href="/app.html#playground">Tester les appels</a><a href="/oauth-login.html">Se connecter avec UDC Share</a><a href="/oauth-files.html">Connexion et fichiers</a><a href="/dropzone.html">Recevoir des candidatures</a><b>Aide</b><a href="/guide.html">Guide</a><a href="https://udcshare.com/api/docs" target="_blank" rel="noopener">Documentation de l’API</a></nav><div>
+<main id="contenu" class="page">
+<h1>Essayez l’API UDC Share</h1>
+<p class="lead">Connectez votre projet, lancez de vrais appels et repartez avec le code.</p>
+<div class="actions"><a class="btn primary" href="/app.html">Ouvrir mon espace</a><a class="btn" href="/guide.html">Lire le guide</a></div>
+<h2 id="demonstrations">Cinq essais</h2>
+<ul class="lignes">
+<li><div><h3>Gérer des fichiers</h3><p>Envoyer, voir, télécharger et supprimer les fichiers de votre projet.</p><div class="stats" data-demo-engagement data-demo-record-view="true" data-demo-slug="portail-client"><span data-views></span><span data-likes></span><a data-like-login href="/app.html?next=%2Fclient-portal.html">Se connecter pour aimer</a><button data-like-toggle hidden type="button">J’aime</button></div></div><div class="liens"><a href="/client-portal.html">Essayer</a><a href="https://github.com/SALEMEDO/udcshare-api-examples/tree/staging/source-packs/demo-01-portail-client" target="_blank" rel="noopener">Code source</a><a href="/prompt.html?demo=demo-01">Prompt pour une IA</a></div></li>
+<li><div><h3>Tester les appels</h3><p>État du projet, liste des fichiers, consommation : la vraie réponse s’affiche.</p><div class="stats" data-demo-engagement data-demo-record-view="true" data-demo-slug="playground-api"><span data-views></span><span data-likes></span><a data-like-login href="/app.html?next=%2Fapp.html">Se connecter pour aimer</a><button data-like-toggle hidden type="button">J’aime</button></div></div><div class="liens"><a href="/app.html#playground">Essayer</a></div></li>
+<li><div><h3>Se connecter avec UDC Share</h3><p>Vos utilisateurs entrent avec leur compte UDC Share. Aucun accès aux fichiers.</p><div class="stats" data-demo-engagement data-demo-record-view="true" data-demo-slug="oauth-login"><span data-views></span><span data-likes></span><a data-like-login href="/app.html?next=%2Foauth-login.html">Se connecter pour aimer</a><button data-like-toggle hidden type="button">J’aime</button></div></div><div class="liens"><a href="/oauth-login.html">Essayer</a><a href="https://github.com/SALEMEDO/udcshare-api-examples/tree/staging/source-packs/demo-03-oauth-login" target="_blank" rel="noopener">Code source</a><a href="/prompt.html?demo=demo-03">Prompt pour une IA</a></div></li>
+<li><div><h3>Connexion et fichiers</h3><p>La même connexion, avec le droit de lire, envoyer et supprimer des fichiers.</p><div class="stats" data-demo-engagement data-demo-record-view="true" data-demo-slug="oauth-files"><span data-views></span><span data-likes></span><a data-like-login href="/app.html?next=%2Foauth-files.html">Se connecter pour aimer</a><button data-like-toggle hidden type="button">J’aime</button></div></div><div class="liens"><a href="/oauth-files.html">Essayer</a><a href="https://github.com/SALEMEDO/udcshare-api-examples/tree/staging/source-packs/demo-04-oauth-api" target="_blank" rel="noopener">Code source</a><a href="/prompt.html?demo=demo-04">Prompt pour une IA</a></div></li>
+<li><div><h3>Recevoir des candidatures</h3><p>Un lien public, un formulaire, le CV dans votre Drive et le suivi des dossiers.</p><div class="stats" data-demo-engagement data-demo-record-view="true" data-demo-slug="recrutement"><span data-views></span><span data-likes></span><a data-like-login href="/app.html?next=%2Fdropzone.html">Se connecter pour aimer</a><button data-like-toggle hidden type="button">J’aime</button></div></div><div class="liens"><a href="/dropzone.html">Essayer</a><a href="https://github.com/SALEMEDO/udcshare-api-examples/tree/staging/source-packs/demo-05-recrutement" target="_blank" rel="noopener">Code source</a><a href="/prompt.html?demo=demo-05">Prompt pour une IA</a></div></li>
+</ul>
+<h2 id="fonctionnement">Pour commencer</h2>
+<ol class="etapes"><li><h3>Créez un compte NOVATECH</h3><p>Il est gratuit et séparé de votre compte UDC Share.</p></li><li><h3>Ajoutez vos identifiants</h3><p>L’<code>api_client_id</code> et la clé API se créent dans la console UDC Share, page « Identifiants ». Une seule fois pour tous les essais de fichiers.</p></li><li><h3>Lancez un essai</h3><p>Vos appels sont réels : ils consomment les quotas de votre projet.</p></li></ol>
+<h2 id="faq">Questions</h2>
+<div class="faq"><details><summary>NOVATECH est-il gratuit ?</summary><p>Oui, la création d'un compte de démonstration est gratuite. Les appels faits avec votre clé consomment les quotas de votre propre projet UDC Share.</p></details><details><summary>Où sont stockés mes fichiers ?</summary><p>Dans le Google Drive connecté à votre projet UDC Share. NOVATECH les relaie sans les enregistrer ; un envoi est limité à 50 Mo.</p></details><details><summary>Ma clé API est-elle protégée ?</summary><p>Elle est envoyée en HTTPS, chiffrée en AES-256-GCM avant enregistrement et n'est jamais renvoyée au navigateur.</p></details><details><summary>Puis-je utiliser de vraies données ?</summary><p>Non. C'est un environnement public de test : utilisez des fichiers fictifs et une clé Sandbox.</p></details><details><summary>Que faire si un test échoue ?</summary><p>Vérifiez l'identifiant api_client_id, la clé et la connexion Google Drive de votre projet, puis consultez le guide.</p></details></div>
 </main>
-
-<footer>
-  <div class="wrap">
-    <span>© NOVATECH · Developer Playground</span>
-    <span class="powered-by" aria-label="Propulsé par UDCShare"><svg class="powered-by-icon" viewBox="0 0 26 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <path d="M13 2L3 7L13 12L23 7L13 2Z" fill="#FF3366"/>
-  <path d="M3 12L13 17L23 12" stroke="#FF3366" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <path d="M3 17L13 22L23 17" stroke="#FF3366" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-</svg><span>Propulsé par <strong>UDCShare</strong></span></span>
-    <span>Un environnement public · <a href="https://udcshare.com" target="_blank" rel="noopener">udcshare.com</a> · <a href="https://github.com/SALEMEDO/udcshare-api-examples" target="_blank" rel="noopener">Code source</a></span>
-    <nav class="flinks" aria-label="Aide et informations"><a href="/guide.html">Guide</a><a href="/confidentialite.html">Confidentialité et sécurité</a><a href="/conditions.html">Conditions</a><a href="https://udcshare.com/contact" target="_blank" rel="noopener">Contact</a></nav>
-  </div>
-</footer>
-
+<footer class="pied">NOVATECH est un espace d’essai de l’API <a href="https://udcshare.com">UDC Share</a><br><a href="/guide.html">Guide</a><a href="/confidentialite.html">Confidentialité</a><a href="/conditions.html">Conditions</a><a href="https://github.com/SALEMEDO/udcshare-api-examples" target="_blank" rel="noopener">Code source</a><a href="https://udcshare.com/contact" target="_blank" rel="noopener">Contact</a></footer>
+</div></div>
 <script src="/config.js" defer></script>
 <script src="/home-auth.js?v=20261201a" defer></script>
 <script src="/engagement.js?v=20261128c" defer></script>
+<script src="/nova.js?v=20261229a" defer></script>
 </body>
 </html>
