@@ -14,7 +14,7 @@
       ...options,
       credentials: "include",
       headers: { ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) }
-    });
+    }).catch(() => { throw new Error("Le serveur de NOVATECH ne répond pas pour le moment. Réessayez un peu plus tard."); });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       const error = new Error(data?.error?.message || data?.message || "Une erreur est survenue.");

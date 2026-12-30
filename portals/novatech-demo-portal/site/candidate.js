@@ -97,7 +97,7 @@
   }
   async function loadCampaign(){
     if(!API||!token)throw new Error("Lien de candidature incomplet. Utilisez le lien fourni par le responsable.");
-    const response=await fetch(API+"/api/dropzone/public/"+encodeURIComponent(token),{cache:"no-store",credentials:"omit"});
+    const response=await fetch(API+"/api/dropzone/public/"+encodeURIComponent(token),{cache:"no-store",credentials:"omit"}).catch(()=>{throw new Error("Le serveur de NOVATECH ne répond pas pour le moment. Réessayez un peu plus tard.");});
     const payload=await response.json().catch(()=>({}));
     if(!response.ok){
       if(response.status===404||response.status===410){
@@ -172,7 +172,7 @@
     try{
       const response=await fetch(API+"/api/dropzone/public/"+encodeURIComponent(token)+"/applications",{
         method:"POST",body,cache:"no-store",credentials:"omit"
-      });
+      }).catch(()=>{throw new Error("Votre dossier n’est pas parti : la connexion a été coupée. Vos informations sont toujours là, réessayez.");});
       const payload=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(payload?.error?.message||"La candidature n’a pas pu être transmise.");
       $("candidateFormCard").classList.add("hidden");$("candidateSuccess").classList.remove("hidden");

@@ -5,7 +5,7 @@
   function apply(){
     var dark=current==="dark"||(current==="auto"&&media.matches);
     root.dataset.theme=dark?"dark":"light";root.dataset.themeMode=current;
-    var meta=document.getElementById("theme-color-meta");if(meta)meta.content=dark?"#171918":"#ffffff";
+    var meta=document.getElementById("theme-color-meta");if(meta)meta.content=dark?"#191919":"#ffffff";
     var b=document.querySelector("[data-theme-toggle]");
     if(b){b.textContent=labels[current];b.setAttribute("aria-label","Thème : "+labels[current]+". Changer le thème");b.title="Thème : "+labels[current];}
   }
