@@ -13,7 +13,7 @@
   }
   function clearMessage(id){$(id).classList.add("hidden");$(id).classList.remove("error");}
   async function api(path,options={}){
-    const response=await fetch(API+path,{credentials:"include",cache:"no-store",...options,headers:{...(options.headers||{})}});
+    const response=await fetch(API+path,{credentials:"include",cache:"no-store",...options,headers:{...(options.headers||{})}}).catch(()=>{throw new Error("Le serveur de NOVATECH ne répond pas pour le moment. Réessayez un peu plus tard.");});
     const payload=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(payload?.error?.message||payload?.message||"La demande n’a pas abouti.");
     return payload;
@@ -127,7 +127,7 @@
     renderTemplateEditors("employment");
   }
   async function loadConnection(){
-    const me=await fetch(API+"/api/auth/me",{credentials:"include"});
+    const me=await fetch(API+"/api/auth/me",{credentials:"include"}).catch(()=>{throw new Error("Le serveur de NOVATECH ne répond pas pour le moment. Réessayez un peu plus tard.");});
     if(!me.ok){$("dropzoneLogin").classList.remove("hidden");return false;}
     $("dropzoneWorkspace").classList.remove("hidden");
     const result=await api("/api/connections");const connection=(result.connections||[])[0];
