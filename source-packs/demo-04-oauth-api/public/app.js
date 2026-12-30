@@ -1,58 +1,46 @@
 const $=id=>document.getElementById(id);
+function say(text){$("message").textContent=text||"";$("message").hidden=!text;}
+function size(n){const u=n<1024?[n,"octets"]:n<1048576?[n/1024,"Ko"]:[n/1048576,"Mo"];return u[0].toLocaleString("fr-FR",{maximumFractionDigits:1})+" "+u[1];}
 async function api(path,options={}){
   const response=await fetch(path,{credentials:"same-origin",cache:"no-store",...options});
   const body=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(body?.error?.message||body?.message||"La requête a échoué.");
+  if(!response.ok)throw Object.assign(new Error(body.error?.message||"La demande a échoué. Réessayez."),{code:body.error?.code,status:response.status});
   return body;
 }
-function message(text,error=false){$("message").textContent=text;$("message").className=error?"error":"";}
-function setConnected(yes){["list","upload"].forEach(id=>$(id).disabled=!yes);$("logout").hidden=!yes;}
-async function loadIdentity(){
-  try{
-    const data=await api("/api/me");$("identity").hidden=false;
-    $("name").textContent=data.identity?.name||"Utilisateur UDCShare";
-    $("email").textContent=data.identity?.email||"";
-    setConnected(true);message("Connexion OAuth active. Scopes : "+(data.scopes||[]).join(" "));
-  }catch{$("identity").hidden=true;setConnected(false);message("Connectez-vous avec UDCShare pour utiliser les fichiers.");}
+function row(file){
+  const li=document.createElement("li"),info=document.createElement("div"),small=document.createElement("small");li.className="ligne";
+  info.textContent=file.name;small.textContent=size(Number(file.size||0))+", "+new Date(file.created_at).toLocaleDateString("fr-FR");info.append(small);
+  const open=document.createElement("a");open.textContent="Télécharger";open.href="/api/files/"+encodeURIComponent(file.id)+"/download?name="+encodeURIComponent(file.name);
+  const remove=document.createElement("button");remove.type="button";remove.className="lien";remove.textContent="Supprimer";remove.setAttribute("aria-label","Supprimer "+file.name);
+  remove.addEventListener("click",async()=>{if(!confirm("Supprimer « "+file.name+" » ?"))return;try{await api("/api/files/"+encodeURIComponent(file.id),{method:"DELETE"});await list();}catch(error){say(error.message);}});
+  li.append(info,open,remove);return li;
 }
-function renderFiles(payload){
-  const files=Array.isArray(payload)?payload:(payload.files||payload.data?.files||[]);
-  const host=$("files");host.replaceChildren();
-  if(!files.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=3;td.textContent="Aucun fichier.";tr.append(td);host.append(tr);return;}
-  for(const file of files){
-    const tr=document.createElement("tr");
-    for(const value of [file.name||file.filename||"Fichier",file.id||"—"]){const td=document.createElement("td");td.textContent=value;tr.append(td);}
-    const td=document.createElement("td"),download=document.createElement("button");download.className="secondary";download.textContent="Télécharger";
-    download.addEventListener("click",()=>downloadFile(file.id,file.name||"fichier"));
-    const button=document.createElement("button");button.className="secondary";button.textContent="Supprimer";
-    button.addEventListener("click",async()=>{if(!confirm("Supprimer ce fichier ?"))return;try{await api("/api/files/"+encodeURIComponent(file.id),{method:"DELETE"});await listFiles();}catch(e){$("output").textContent=e.message;}});
-    td.append(download,button);tr.append(td);host.append(tr);
+async function list(){
+  const files=(await api("/api/files")).files||[];
+  $("files").replaceChildren(...files.map(row));$("vide").hidden=files.length>0;
+}
+$("ajouter").addEventListener("click",()=>$("file").click());
+$("file").addEventListener("change",async()=>{
+  const file=$("file").files[0];if(!file)return;
+  const form=new FormData();form.append("file",file,file.name);
+  $("ajouter").disabled=true;say("Envoi de « "+file.name+" »…");
+  try{await api("/api/files",{method:"POST",body:form});say("");await list();}catch(error){say(error.message);}
+  $("ajouter").disabled=false;$("file").value="";
+});
+const RETURN_MESSAGES={denied:"Vous avez refusé la connexion. Rien n’a été partagé.",state:"La demande a expiré. Recommencez.",authorization:"La connexion n’a pas abouti. Réessayez.",drive_denied:"Votre Google Drive n’est pas relié. Vous pouvez recommencer.",drive:"Google Drive n’a pas pu être relié. Réessayez."};
+async function start(){
+  const me=await fetch("/api/me",{credentials:"same-origin",cache:"no-store"});
+  const identity=me.ok?(await me.json()).identity:null;
+  $("guest").hidden=Boolean(identity);$("espace").hidden=!identity;
+  if(!identity)return;
+  $("email").textContent=identity.email||identity.name||"";
+  try{await list();$("dossier").hidden=false;}
+  catch(error){
+    const drive=/^GOOGLE_DRIVE_(NOT_CONNECTED|REAUTH_REQUIRED)$/.test(error.code||"");
+    $("drive").hidden=!drive;if(!drive)say(error.message);
   }
 }
-async function listFiles(){try{renderFiles(await api("/api/files"));}catch(e){$("output").textContent=e.message;}}
-async function downloadFile(id,name){
-  try{
-    const response=await fetch("/api/files/"+encodeURIComponent(id)+"/download?name="+encodeURIComponent(name),{credentials:"same-origin",cache:"no-store"});
-    if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body?.error?.message||"Téléchargement refusé.");}
-    const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement("a");
-    link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();
-    window.setTimeout(()=>URL.revokeObjectURL(url),30000);
-  }catch(error){$("output").textContent=error.message;}
-}
-$("login").addEventListener("click",()=>location.href="/auth/udcshare");
-$("refresh").addEventListener("click",loadIdentity);
-$("logout").addEventListener("click",async()=>{try{await api("/auth/logout",{method:"POST"});}finally{setConnected(false);$("identity").hidden=true;message("Session terminée.");}});
-$("list").addEventListener("click",listFiles);
-$("uploadForm").addEventListener("submit",async event=>{
-  event.preventDefault();const file=$("file").files?.[0];if(!file)return;
-  $("upload").disabled=true;
-  try{
-    const form=new FormData();form.append("file",file,file.name);
-    const response=await fetch("/api/files",{method:"POST",body:form,credentials:"same-origin"});
-    const body=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(body?.error?.message||"Dépôt refusé.");
-    $("output").textContent=JSON.stringify(body,null,2);$("file").value="";await listFiles();
-  }catch(e){$("output").textContent=e.message;}
-  finally{$("upload").disabled=false;}
-});
-loadIdentity();
+$("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST",credentials:"same-origin"});location.assign("/");});
+say(RETURN_MESSAGES[new URLSearchParams(location.search).get("erreur")]);
+history.replaceState(null,"",location.pathname);
+start().catch(()=>say("Le serveur de ce site ne répond pas. Réessayez."));

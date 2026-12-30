@@ -35,6 +35,8 @@ Construis un projet autonome qui permet à un utilisateur de se connecter avec U
 
 Dérive `X-External-User-ID` à partir de l'identité OIDC vérifiée ou du tenant authentifié ; elle doit être stable et opaque. Choisis Drive individuel ou Drive entreprise selon le besoin réel. Pour centraliser les fichiers d'une entreprise, utilise un tenant stable et vérifie les droits utilisateur dans ton application. Ne prends pas l'identité externe depuis un input libre.
 
+En Drive individuel, prévois « Relier mon Google Drive » : ton serveur appelle `POST https://udcshare.com/oauth/google/external/authorize` avec la clé API (client_id, external_user_id, redirect_uri, state), redirige vers `authorization_url`, puis compare `state` au retour. L'adresse de retour doit être enregistrée dans l'onglet Google Drive du projet.
+
 Les octets restent dans le Google Drive connecté à UDCShare. N'ajoute pas de stockage de fichiers parallèle dans PostgreSQL.
 
 ## Livrables
