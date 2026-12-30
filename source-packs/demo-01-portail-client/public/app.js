@@ -1,76 +1,30 @@
-const $ = id => document.getElementById(id);
-const fmtSize = value => {
-  const n=Number(value||0); if(n<1024)return n+" o";
-  if(n<1024*1024)return (n/1024).toFixed(1)+" Ko";
-  return (n/1024/1024).toFixed(1)+" Mo";
-};
-async function api(path, options={}) {
-  const response=await fetch(path,{cache:"no-store",...options});
+const $=id=>document.getElementById(id);
+function say(text){$("message").textContent=text||"";$("message").hidden=!text;}
+function size(n){const u=n<1024?[n,"octets"]:n<1048576?[n/1024,"Ko"]:[n/1048576,"Mo"];return u[0].toLocaleString("fr-FR",{maximumFractionDigits:1})+" "+u[1];}
+async function api(path,options={}){
+  const response=await fetch(path,{credentials:"same-origin",cache:"no-store",...options});
   const body=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(body?.error?.message||body?.message||"La requête a échoué.");
+  if(!response.ok)throw Object.assign(new Error(body.error?.message||"La demande a échoué. Réessayez."),{code:body.error?.code,status:response.status});
   return body;
 }
-function rowsFrom(payload) {
-  if(Array.isArray(payload))return payload;
-  return payload?.files||payload?.data?.files||payload?.data||[];
+function row(file){
+  const li=document.createElement("li"),info=document.createElement("div"),small=document.createElement("small");li.className="ligne";
+  info.textContent=file.name;small.textContent=size(Number(file.size||0))+", "+new Date(file.created_at).toLocaleDateString("fr-FR");info.append(small);
+  const open=document.createElement("a");open.textContent="Télécharger";open.href="/api/files/"+encodeURIComponent(file.id)+"/download?name="+encodeURIComponent(file.name);
+  const remove=document.createElement("button");remove.type="button";remove.className="lien";remove.textContent="Supprimer";remove.setAttribute("aria-label","Supprimer "+file.name);
+  remove.addEventListener("click",async()=>{if(!confirm("Supprimer « "+file.name+" » ?"))return;try{await api("/api/files/"+encodeURIComponent(file.id),{method:"DELETE"});await list();}catch(error){say(error.message);}});
+  li.append(info,open,remove);return li;
 }
-function renderFiles(payload) {
-  const rows=$("fileRows");rows.replaceChildren();
-  const files=rowsFrom(payload);
-  $("fileCount").textContent=files.length.toLocaleString("fr-FR");
-  if(!files.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent="Aucun fichier pour le moment.";tr.append(td);rows.append(tr);return;}
-  for(const file of files){
-    const tr=document.createElement("tr");
-    const cells=[file.name||file.filename||"Fichier",file.mime_type||file.mimeType||"—",fmtSize(file.size),file.created_at||file.createdAt||"—"];
-    cells.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
-    const action=document.createElement("td");
-    const download=document.createElement("button");download.textContent="Télécharger";
-    download.addEventListener("click",()=>downloadFile(file.id,file.name||"fichier"));
-    const remove=document.createElement("button");remove.textContent="Supprimer";remove.className="secondary";
-    remove.addEventListener("click",()=>deleteFile(file.id));
-    action.append(download,remove);tr.append(action);rows.append(tr);
-  }
+async function list(){
+  const files=(await api("/api/files")).files||[];
+  $("files").replaceChildren(...files.map(row));$("vide").hidden=files.length>0;
 }
-async function refresh(){
-  $("apiStatus").textContent="Vérification…";
-  try{
-    const [status,files,stats,usage]=await Promise.all([
-      api("/api/status"),api("/api/files"),api("/api/stats"),api("/api/usage")
-    ]);
-    $("apiStatus").textContent="API UDCShare connectée";
-    renderFiles(files);
-    $("used").textContent=fmtSize(usage?.usage?.storage_used||usage?.storage_used||stats?.storage_used||0);
-    const count=usage?.quota?.used??stats?.requests?.used??stats?.request_count;
-    const limit=usage?.quota?.limit??stats?.requests?.limit;
-    $("quota").textContent=count==null?"Voir détails API":String(count)+(limit==null?"":" / "+limit);
-    $("listMessage").textContent="Ressource active : "+(status?.project?.name||status?.name||"UDCShare");
-  }catch(error){$("apiStatus").textContent="API indisponible";$("listMessage").textContent=error.message;$("listMessage").className="message error";}
-}
-async function downloadFile(id,name){
-  try{
-    const response=await fetch("/api/files/"+encodeURIComponent(id)+"/download");
-    if(!response.ok)throw new Error("Téléchargement refusé.");
-    const blob=await response.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");
-    a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
-  }catch(error){$("listMessage").textContent=error.message;}
-}
-async function deleteFile(id){
-  if(!confirm("Supprimer définitivement ce fichier de la ressource UDCShare ?"))return;
-  try{await api("/api/files/"+encodeURIComponent(id),{method:"DELETE"});await refresh();}
-  catch(error){$("listMessage").textContent=error.message;}
-}
-$("uploadForm").addEventListener("submit",async event=>{
-  event.preventDefault();const file=$("fileInput").files?.[0];if(!file)return;
-  $("uploadButton").disabled=true;$("uploadMessage").textContent="Envoi en cours…";
-  try{
-    const form=new FormData();form.append("file",file,file.name);
-    const response=await fetch("/api/files",{method:"POST",body:form});
-    const body=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(body?.error?.message||"Le dépôt a échoué.");
-    $("uploadMessage").textContent="Fichier envoyé : "+(body.file?.name||file.name);
-    $("uploadForm").reset();await refresh();
-  }catch(error){$("uploadMessage").textContent=error.message;$("uploadMessage").className="message error";}
-  finally{$("uploadButton").disabled=false;}
+$("ajouter").addEventListener("click",()=>$("file").click());
+$("file").addEventListener("change",async()=>{
+  const file=$("file").files[0];if(!file)return;
+  const form=new FormData();form.append("file",file,file.name);
+  $("ajouter").disabled=true;say("Envoi de « "+file.name+" »…");
+  try{await api("/api/files",{method:"POST",body:form});say("");await list();}catch(error){say(error.message);}
+  $("ajouter").disabled=false;$("file").value="";
 });
-$("refreshButton").addEventListener("click",refresh);
-refresh();
+list().catch(error=>{$("ajouter").disabled=true;say(/^GOOGLE_DRIVE_(NOT_CONNECTED|REAUTH)/.test(error.code||"")?"Google Drive n’est pas encore relié à ce site. Reliez-le dans la console UDC Share, onglet Google Drive du projet.":error.message);});

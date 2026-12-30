@@ -8,6 +8,7 @@ Cette démo associe deux mécanismes distincts : OAuth / OpenID Connect pour aut
 2. Dans la Developer Console UDCShare, créez un projet configuré en mode **OAuth + API** et activez l'API fichiers.
 3. Créez un client OAuth lié à ce même projet.
 4. Le callback calculé par le serveur est `{APP_BASE_URL}/auth/udcshare/callback`. Enregistrez cette URI exacte une seule fois sur le client OAuth UDCShare.
+   En mode Drive individuel, enregistrez aussi `{APP_BASE_URL}/drive/callback` dans l'onglet Google Drive du projet : le client y revient après avoir relié son Google Drive.
 5. Associez la ressource API au client OAuth et activez les scopes requis : `openid profile email files:read files:write files:delete`.
 6. Générez la clé API privée de cette ressource. Elle est distincte du Client Secret OAuth.
 

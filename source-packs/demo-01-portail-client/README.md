@@ -30,9 +30,7 @@ La démo est volontairement mono-tenant : elle utilise une connexion API configu
 
 ## Appels UDCShare utilisés
 
-- `GET /apps/{clientId}/status` — état de la ressource.
 - `GET /apps/{clientId}/files` — liste des fichiers.
-- `GET /stats` et `GET /usage` — statistiques et consommation.
 - `POST /apps/{clientId}/files` — dépôt multipart, champ `file`.
 - `GET /apps/{clientId}/files/{fileId}/download` — téléchargement.
 - `DELETE /apps/{clientId}/files/{fileId}` — suppression.

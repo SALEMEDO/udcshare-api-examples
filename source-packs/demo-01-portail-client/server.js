@@ -16,7 +16,7 @@ const MAX_UPLOAD=Number(process.env.MAX_UPLOAD_MB||50)*1024*1024;
 const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:MAX_UPLOAD,files:1}});
 
 function ready(req,res,next){
-  if(!CLIENT_ID||!API_KEY||!EXTERNAL_USER_ID)return res.status(503).json({error:{message:"Configurez les paramètres API UDCShare côté serveur."}});
+  if(!CLIENT_ID||!API_KEY||!EXTERNAL_USER_ID)return res.status(503).json({error:{message:"Configurez les paramètres API UDC Share côté serveur."}});
   next();
 }
 async function udc(pathname,{method="GET",body}={}){
@@ -29,20 +29,17 @@ async function udc(pathname,{method="GET",body}={}){
   try{data=raw?JSON.parse(raw):null;}catch{data={message:raw.slice(0,300)};}
   if(!response.ok){
     const nested=data?.error;
-    const error=new Error(nested?.message||data?.message||"UDCShare a refusé la requête.");
+    const error=new Error(nested?.message||data?.message||"UDC Share a refusé la requête.");
     error.status=response.status;error.code=nested?.code||data?.code||"UDCSHARE_REQUEST_FAILED";throw error;
   }
   return data;
 }
 function handleError(res,error){
-  return res.status(error.status||502).json({error:{code:error.code||"UDCSHARE_ERROR",message:error.message||"Erreur UDCShare."}});
+  return res.status(error.status||502).json({error:{code:error.code||"UDCSHARE_ERROR",message:error.message||"Erreur UDC Share."}});
 }
 const appPath="/apps/"+encodeURIComponent(CLIENT_ID);
 
-app.get("/api/status",ready,async(req,res)=>{try{res.json(await udc(appPath+"/status"));}catch(e){handleError(res,e);}});
 app.get("/api/files",ready,async(req,res)=>{try{res.json(await udc(appPath+"/files?limit=50"));}catch(e){handleError(res,e);}});
-app.get("/api/stats",ready,async(req,res)=>{try{res.json(await udc("/stats"));}catch(e){handleError(res,e);}});
-app.get("/api/usage",ready,async(req,res)=>{try{res.json(await udc("/usage"));}catch(e){handleError(res,e);}});
 
 app.post("/api/files",ready,(req,res,next)=>upload.single("file")(req,res,error=>{
   if(!error)return next();
@@ -52,7 +49,7 @@ app.post("/api/files",ready,(req,res,next)=>upload.single("file")(req,res,error=
   if(!req.file)return res.status(400).json({error:{message:"Choisissez un fichier."}});
   try{
     const form=new FormData();
-    form.append("file",new Blob([req.file.buffer],{type:req.file.mimetype||"application/octet-stream"}),req.file.originalname);
+    form.append("file",new Blob([req.file.buffer],{type:req.file.mimetype||"application/octet-stream"}),Buffer.from(req.file.originalname,"latin1").toString("utf8"));
     const response=await fetch(API_BASE+appPath+"/files",{
       method:"POST",headers:{"X-API-Key":API_KEY,"X-External-User-ID":EXTERNAL_USER_ID,"Accept":"application/json"},
       body:form,cache:"no-store",redirect:"manual",signal:AbortSignal.timeout(120000)
@@ -62,6 +59,7 @@ app.post("/api/files",ready,(req,res,next)=>upload.single("file")(req,res,error=
     res.status(201).json(data);
   }catch(error){handleError(res,error);}
 });
+function attachment(value){return "attachment; filename*=UTF-8''"+encodeURIComponent(String(value||"fichier").replace(/[\\/\x00-\x1f\x7f]/g,"_").slice(0,160));}
 app.get("/api/files/:fileId/download",ready,async(req,res)=>{
   try{
     const upstream=await fetch(API_BASE+appPath+"/files/"+encodeURIComponent(req.params.fileId)+"/download",{
@@ -70,6 +68,7 @@ app.get("/api/files/:fileId/download",ready,async(req,res)=>{
     });
     if(!upstream.ok){const data=await upstream.json().catch(()=>({}));return res.status(upstream.status).json({error:data?.error||{message:"Téléchargement refusé."}});}
     res.setHeader("Content-Type",upstream.headers.get("content-type")||"application/octet-stream");
+    res.setHeader("Content-Disposition",attachment(req.query.name));
     res.setHeader("Cache-Control","private, no-store");
     return res.status(200).end(Buffer.from(await upstream.arrayBuffer()));
   }catch(error){handleError(res,error);}
@@ -79,4 +78,4 @@ app.delete("/api/files/:fileId",ready,async(req,res)=>{
   catch(error){handleError(res,error);}
 });
 
-app.listen(Number(process.env.PORT||3000),()=>console.log("Portail UDCShare prêt sur le port "+(process.env.PORT||3000)));
+app.listen(Number(process.env.PORT||3000),()=>console.log("Démo prête sur le port "+(process.env.PORT||3000)));
